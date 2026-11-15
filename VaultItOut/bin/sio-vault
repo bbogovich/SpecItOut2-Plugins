@@ -1,0 +1,5 @@
+#!/bin/sh
+# sio-vault — the SpecItOut vault client, bundled with the SpecItOut plugin. All output is JSON.
+set -e
+. "$(dirname "$0")/_py.sh"
+exec "$PYTHON_BIN" -m specitout.vault "$@"

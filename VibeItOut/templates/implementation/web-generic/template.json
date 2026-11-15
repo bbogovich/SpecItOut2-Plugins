@@ -1,0 +1,21 @@
+{
+  "id": "web-generic",
+  "title": "Web front end (web components, CSS, ES modules; no npm, no build step)",
+  "kind": "app",
+  "platforms": ["web"],
+  "framework": "web-components",
+  "language": "javascript",
+  "targets": ["desktop", "tablet", "mobile"],
+  "profiles": ["impl-common", "impl-app", "impl-web"],
+  "build": "python3 tools/check.py",
+  "test": "node --test",
+  "allow": ["python3 tools/check.py", "node --test", "python3 -m http.server"],
+  "gitignore": ["node_modules/"],
+  "scaffold": [],
+  "post": [],
+  "remove": [],
+  "status": "ready",
+  "preference": 2,
+  "verified": true,
+  "notes": "The default web front end. Static files in public/, served as they are (`python3 -m http.server --directory public`): custom elements with shadow DOM, plain CSS, native ES modules, no npm packages and no bundler. Pure modules under public/core/ are unit-tested with Node's built-in runner (`node --test`; package.json only sets `type: module` — Node is a development tool here, nothing ships with it; a JavaScript module needs a JavaScript engine to test, and a Python runner would need one too). `tools/check.py` (standard library) is the build gate: CSP present, no inline script, no innerHTML/eval, every module import resolves. The server must send the CSP and frame-ancestors as headers too."
+}

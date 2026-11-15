@@ -1,0 +1,4 @@
+#!/bin/sh
+# sio-cost — see scripts/cost.py
+. "$(dirname "$0")/_py.sh"
+exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/cost.py" "$@"

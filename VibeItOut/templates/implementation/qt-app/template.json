@@ -1,0 +1,28 @@
+{
+  "id": "qt-app",
+  "title": "Cross-platform desktop app (Qt 6, C++)",
+  "kind": "app",
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "framework": "qt",
+  "language": "cpp",
+  "targets": [
+    "desktop"
+  ],
+  "profiles": [
+    "impl-common",
+    "impl-app",
+    "impl-qt"
+  ],
+  "build": "cmake -S . -B build && cmake --build build",
+  "test": "ctest --test-dir build",
+  "gitignore": [
+    "build/"
+  ],
+  "scaffold": [],
+  "status": "ready",
+  "notes": "Qt open-source modules are LGPLv3 (some GPL): link dynamically and check each module's licence (policy impl-qt)."
+}

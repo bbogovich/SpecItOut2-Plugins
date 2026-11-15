@@ -1,0 +1,511 @@
+"""vg — vault graph CLI.
+
+Every command prints a single JSON object to stdout and nothing else. Errors are JSON
+too (`{"error": "..."}`) with exit code 2, so a skill can branch on the payload.
+Output is deterministic: the same query against the same index prints the same bytes.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+
+from ..config import init_config, load_config
+from .capture import append_daily_log, capture_memory, capture_note, capture_troubleshooting, link_notes
+from .indexer import index_vault
+from .jscompat import UNDEF, coalesce, dumps, js_str, now_ms, to_number, trim, truthy
+from .query import (
+    CONTEXT_DEPTH, CONTEXT_LIMIT, ROUTE_MAX_HOPS, ROUTE_MIN_LINK, ROUTE_MIN_STRENGTH,
+    context, doctor, find_path, list_area, list_keywords, list_recent, list_tags, neighborhood,
+    node_detail, normalise_keywords, read_note, route, search, session_check, stats, with_db,
+)
+from .semantics import NOTE_TYPES, RELATIONS, rel_groups
+from .telemetry import (
+    collect_hubs_skipped, collect_match, collect_results, note_created_event, publish_event, query_event,
+    should_log_query, take_log_only,
+)
+
+HELP = """vg — vault graph CLI (all output is JSON)
+
+READ
+  context <question>        FTS seeds + weighted graph expansion. Start here.
+  search <term>             Ranked note search (no bodies returned)
+  node <note>               One note: metadata, typed in/out links
+  neighborhood <note...>    Weighted typed expansion from seed notes
+  path <src> <dst>          Shortest semantic link path
+  route "<from>" "<to>"     EXPERIMENTAL: strongest link paths between the notes matching two
+                            queries (--from-keyword / --to-keyword, --limit routes, --depth hops,
+                            --min-strength (0.02); links touching an intermediate note must
+                            pass --min-link (0.6), --rel and --via-keyword)
+  tags [tag]                Tag inventory, or notes carrying a tag
+  keywords [keyword]        Keyword inventory, or notes carrying a keyword
+  area <Area>               Notes under a vault area
+  recent                    Recently updated notes
+  read <note>               Full note text (use --section to narrow; --raw adds the edit hash)
+  tree                      Every indexed note by folder, read-only notes marked
+
+WRITE (an unrecognised flag is refused before anything is written)
+  capture <title>           Create a note (--type --body --tags --keywords K[,K] --link
+                            --confidence --project --supersedes)
+  memory <decision>         AI-optimised memory note (--why --how-to-apply, plus capture's flags)
+  trouble <symptom>         Troubleshooting note (--root-cause --fix --prevention, plus capture's flags)
+  log <entry>               Append to today's daily work log (--tags --links --date --section)
+  link <note> <spec...>     Add or strengthen links (target:rel:weight:note, or --link); strong links
+                            are reciprocated; --replace re-types a link to the same target
+  unlink <note> <target[:rel]...>  Remove links (the target's reciprocal is kept)
+  meta <note>               Change keywords/tags in place: --add-keywords K[,K] --remove-keywords K
+                            --add-tags T --remove-tags T (nothing else in the note changes)
+  edit <note>               Replace a note (--expect HASH, --file PATH|- or --json)
+  --keywords K[,K]          Write commands: the note's scope keywords. Not --keyword, which is
+                            the query flag; a note without keywords is invisible to scoped queries
+                            (add them later with `vg meta <note> --add-keywords K`)
+  --allow-dangling          capture/memory/trouble/link/edit: allow a link to a note that does not
+                            exist yet (otherwise refused, naming the nearest notes)
+
+MAINTENANCE
+  index [--full]            Index the vault (incremental by default)
+  watch                     Reindex continuously as notes change
+  serve                     HTTP API for the desktop app
+  stats | doctor            Graph health
+  session-check             Whether today's work was captured and logged
+  curation [--days N]       Curator input from the query logs: busiest relates-to links,
+                            unlabelled hub candidates, zero-result and any-term queries;
+                            vg serve replays are left out unless --include-serve
+  vocab | config            Vocabulary and effective configuration
+  schema                    Index tables, columns, indexes and row counts
+  sql "<statement>"         Run one read-only SQL statement (--limit, default 200)
+
+COMMON FLAGS
+  --limit N --depth N --rel <rel|group,...> --type T --project P --tag T
+  --keyword K[,K]           Narrow the search scope; repeatable, ANDed
+  --typed-only --include-stale --pretty --vault PATH --db PATH
+  --skip P1,P2              neighborhood: walk through these notes but do not return them
+                            (the previous round's results, when expanding iteratively)
+  --include-hubs            Return and traverse index/MOC hubs (skipped by default)
+  --include-excluded        Ignore the config's exclude.folders / exclude.tags
+"""
+
+
+class _Exit(Exception):
+    def __init__(self, code):
+        self.code = code
+
+
+# Switches that never take a value, so `vg link A --replace B:implements:0.8` keeps B as a
+# positional argument instead of reading it as the switch's value.
+SWITCHES = {"replace", "allow-dangling"}
+
+
+def parse_argv(argv):
+    """Repeated flags collect into a list; `--flag` with no value is True."""
+    flags: dict = {}
+    positional = []
+    i = 0
+    while i < len(argv):
+        token = argv[i]
+        if not token.startswith("--"):
+            positional.append(token)
+            i += 1
+            continue
+        eq = token.find("=")
+        if eq != -1:
+            key, value = token[2:eq], token[eq + 1:]
+        else:
+            key = token[2:]
+            nxt = argv[i + 1] if i + 1 < len(argv) else None
+            if nxt is not None and not nxt.startswith("--") and key not in SWITCHES:
+                value = nxt
+                i += 1
+            else:
+                value = True
+        if key in flags:
+            prev = flags[key]
+            flags[key] = (prev if isinstance(prev, list) else [prev]) + [value]
+        else:
+            flags[key] = value
+        i += 1
+    return flags, positional
+
+
+def split_list(value):
+    if value is None:
+        return UNDEF
+    if isinstance(value, list):
+        return [part for v in value for part in js_str(v).split(",")]
+    return [p for p in (trim(s) for s in js_str(value).split(",")) if p]
+
+
+def parse_link_flags(f, extra):
+    out = []
+    if f.get("links-json") is not None:
+        try:
+            parsed = json.loads(js_str(f["links-json"]))
+        except ValueError as err:
+            raise ValueError(f"--links-json is not valid JSON: {err}") from err
+        if isinstance(parsed, list):
+            out.extend(parsed)
+    raw = f.get("link")
+    specs = [] if raw is None else (raw if isinstance(raw, list) else [raw])
+    for spec in [*specs, *(extra or [])]:
+        if not truthy(spec):
+            continue
+        parts = js_str(spec).split(":")
+        target = parts[0]
+        if not target:
+            continue
+        rel = parts[1] if len(parts) > 1 else ""
+        weight = parts[2] if len(parts) > 2 else ""
+        note = ":".join(parts[3:])
+        out.append({"target": target, "rel": rel or None,
+                    "weight": to_number(weight) if weight else None, "note": note or None})
+    return out
+
+
+def _flag(flags, key):
+    return flags.get(key, UNDEF)
+
+
+def _num_flag(flags, key):
+    return to_number(flags[key]) if flags.get(key) is not None else UNDEF
+
+
+def capture_input(f, positional_args):
+    title = f.get("title")
+    return {
+        "title": title if title is not None else (" ".join(positional_args) if positional_args else UNDEF),
+        "type": _flag(f, "type"),
+        "slug": _flag(f, "slug"),
+        "body": _flag(f, "body"),
+        "tags": split_list(f.get("tags")),
+        "keywords": split_list(f.get("keywords")),
+        "project": _flag(f, "project"),
+        "status": _flag(f, "status"),
+        "confidence": _flag(f, "confidence"),
+        "source": _flag(f, "source"),
+        "session": _flag(f, "session"),
+        "path": _flag(f, "path"),
+        "supersedes": split_list(f.get("supersedes")),
+        "overwrite": truthy(f.get("overwrite")),
+        "backlink": False if f.get("backlink") == "false" else UNDEF,
+        "links": parse_link_flags(f, []),
+        "allowDangling": truthy(f.get("allow-dangling")),
+    }
+
+
+# Write commands refuse a flag they do not define (SpecItOut#53): a silently ignored
+# `--keyword` wrote notes no scoped query could find. Read commands keep accepting extra flags.
+_GLOBAL_FLAGS = {"vault", "db", "config", "port", "pretty", "help"}
+_CAPTURE_FLAGS = {"title", "type", "slug", "body", "tags", "keywords", "project", "status", "confidence",
+                  "source", "session", "path", "supersedes", "overwrite", "backlink", "link", "links-json",
+                  "allow-dangling"}
+WRITE_FLAGS = {
+    "capture": _CAPTURE_FLAGS,
+    "memory": _CAPTURE_FLAGS | {"decision", "why", "how-to-apply", "apply", "alternatives", "evidence"},
+    "trouble": _CAPTURE_FLAGS | {"symptom", "root-cause", "cause", "fix", "prevention", "tried", "environment"},
+    "log": {"entry", "date", "time", "section", "tags", "links"},
+    "link": {"link", "links-json", "replace", "backlink", "allow-dangling"},
+    "unlink": set(),
+    "meta": {"add-keywords", "remove-keywords", "add-tags", "remove-tags"},
+}
+WRITE_FLAGS["troubleshooting"] = WRITE_FLAGS["trouble"]
+WRITE_FLAGS["daily"] = WRITE_FLAGS["log"]
+
+
+def unknown_write_flag(command, flags):
+    """The refusal message for the first flag `command` does not define, or None."""
+    allowed = WRITE_FLAGS.get(command)
+    if allowed is None:
+        return None
+    for key in flags:
+        if key in allowed or key in _GLOBAL_FLAGS:
+            continue
+        import difflib
+        near = difflib.get_close_matches(key, sorted(allowed), 1, 0.6)
+        hint = f" (did you mean --{near[0]}?)" if near else ""
+        return f"unknown flag --{key} for {command}{hint}. Nothing was written. Run `vg help` for the flags."
+    return None
+
+
+def _undef_to_none(d: dict) -> dict:
+    """Capture functions read absent values as None; UNDEF is only for JSON omission."""
+    return {k: (None if v is UNDEF else v) for k, v in d.items()}
+
+
+def describe_query(command, args):
+    def g(k, default):
+        v = args.get(k, UNDEF)
+        return default if v is UNDEF or v is None else v
+    # The keyword scope is part of what ran: without it, curation's zero_result list merges a
+    # mistyped scope with a real vault gap (R-VAULT-006, vault/api.md).
+    kws = normalise_keywords(g("keyword", None))
+    scope = f"; keyword={','.join(kws)}" if kws else ""
+    if command == "search":
+        return (f"FTS5 MATCH {dumps(g('term', ''))} + tag match, ranked by "
+                "fts x confidence x status x typeBoost x recency" + scope)
+    if command == "context":
+        rel = g("rel", None)
+        return (f"seed: FTS5 MATCH {dumps(g('question', ''))} (top {js_str(g('seeds', 3))}); "
+                f"expand: weighted traversal depth {js_str(g('depth', CONTEXT_DEPTH))}, limit {js_str(g('limit', CONTEXT_LIMIT))}, "
+                f"minRelevance {js_str(g('minRelevance', 0.15))}" + (f", rel={js_str(rel)}" if truthy(rel) else "")
+                + scope)
+    if command == "neighborhood":
+        seeds = g("seeds", [])
+        return (f"weighted expansion from {len(seeds)} seed(s), "
+                f"depth {js_str(g('depth', 2))}, limit {js_str(g('limit', 40))}" + scope)
+    if command == "route":
+        return (f"route {dumps(g('from', ''))} -> {dumps(g('to', ''))}: Dijkstra on -ln(weight x hop decay), "
+                f"maxHops {js_str(g('depth', ROUTE_MAX_HOPS))}, routes {js_str(g('limit', 3))}, "
+                f"minLink {js_str(g('minLink', ROUTE_MIN_LINK))}, minStrength {js_str(g('minStrength', ROUTE_MIN_STRENGTH))}")
+    if command == "path":
+        return f"shortest semantic path {js_str(args.get('from', UNDEF))} -> {js_str(args.get('to', UNDEF))}, maxHops {js_str(args.get('maxHops', UNDEF))}"
+    return None
+
+
+def _inspection_or_edit(cfg, command, flags, args, joined):
+    """`tree`, `schema`, `sql` (R-VAULT-035, R-VAULT-036) and `edit` (R-VAULT-034)."""
+    if command == "tree":
+        from .inspection import tree
+        return with_db(cfg, lambda db: tree(db, cfg))
+    if command == "schema":
+        from .inspection import schema
+        return with_db(cfg, schema)
+    if command == "sql":
+        from .inspection import run_sql
+        limit = flags.get("limit")
+        return run_sql(cfg, joined, None if limit is None else int(to_number(limit)))
+    from .edit import compose_from_json, edit_note
+    note = args[0] if args else None
+    if not note:
+        return {"error": "edit requires a note"}
+    source = flags.get("file")
+    if flags.get("json") is not None:
+        try:
+            payload = json.loads(js_str(flags["json"]))
+        except ValueError as err:
+            return {"error": f"--json is not valid JSON: {err}"}
+        text = compose_from_json(payload.get("front_matter") or {}, payload.get("body"))
+    elif source == "-" or source is True:
+        text = sys.stdin.read()
+    elif source is not None:
+        with open(js_str(source), "rb") as fh:
+            text = fh.read().decode("utf-8", errors="replace")
+    else:
+        text = None
+    return edit_note(cfg, note, text, flags.get("expect"),
+                     backlink=flags.get("backlink") != "false",
+                     allow_dangling=truthy(flags.get("allow-dangling")))
+
+
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    flags, positional = parse_argv(argv)
+    command = positional[0] if positional else None
+    args = positional[1:]
+    out = sys.stdout
+
+    def emit(data):
+        out.write(dumps(data, pretty=truthy(flags.get("pretty"))) + "\n")
+        out.flush()
+        if isinstance(data, dict) and "error" in data:
+            state["code"] = 2
+
+    def emit_error(err):
+        out.write(dumps({"error": str(err)}) + "\n")
+        out.flush()
+        raise _Exit(2)
+
+    state = {"code": 0}
+
+    if not command or command == "help" or truthy(flags.get("help")):
+        out.write(HELP)
+        return 0 if command else 1
+
+    try:
+        refused = unknown_write_flag(command, flags)
+        if refused:
+            emit_error(ValueError(refused))
+        try:
+            cfg = load_config({"vault": flags.get("vault"), "db": flags.get("db"),
+                               "config": flags.get("config"), "port": flags.get("port")})
+        except Exception as err:
+            emit_error(err)
+
+        query_opts = {
+            "limit": _num_flag(flags, "limit"),
+            "depth": _num_flag(flags, "depth"),
+            "rel": _flag(flags, "rel"),
+            "type": _flag(flags, "type"),
+            "project": _flag(flags, "project"),
+            "area": _flag(flags, "area"),
+            "tag": _flag(flags, "tag"),
+            "keyword": _flag(flags, "keyword"),
+            "status": _flag(flags, "status"),
+            "includeStale": truthy(flags.get("include-stale")),
+            "typedOnly": truthy(flags.get("typed-only")),
+            "includeHubs": truthy(flags.get("include-hubs")),
+            "includeExcluded": truthy(flags.get("include-excluded")),
+            "includeDaily": truthy(flags.get("include-daily")),
+            "hopDecay": _num_flag(flags, "hop-decay"),
+            "skip": _flag(flags, "skip"),
+            "fromKeyword": _flag(flags, "from-keyword"),
+            "minStrength": _num_flag(flags, "min-strength"),
+            "minLink": _num_flag(flags, "min-link"),
+            "viaKeyword": _flag(flags, "via-keyword"),
+            "toKeyword": _flag(flags, "to-keyword"),
+            "keywordExpand": False if _flag(flags, "keyword-expand") in ("off", "false", "0") else UNDEF,
+            "direction": _flag(flags, "direction"),
+            "minRelevance": _num_flag(flags, "min-relevance"),
+            "seeds": _num_flag(flags, "seeds"),
+            "section": _flag(flags, "section"),
+            "raw": truthy(flags.get("raw")),
+        }
+        # From config, not a flag: the scope every query runs in. Kept out of query_opts'
+        # logged arguments below so each log line does not repeat the whole config.
+        scoped_opts = {**query_opts, "exclude": cfg["exclude"], "dailyDir": cfg["dailyDir"]}
+        command_start = now_ms()
+
+        def emit_query(cmd, qargs, result):
+            log_only = take_log_only(result)
+            emit(result)
+            if not should_log_query(result):
+                return
+            pruned = {k: v for k, v in qargs.items() if v is not UNDEF}
+            publish_event(cfg, query_event(cmd, pruned, describe_query(cmd, qargs),
+                                           collect_results(result), now_ms() - command_start,
+                                           collect_hubs_skipped(result), collect_match(result, log_only)))
+
+        def emit_capture(cmd, result):
+            emit(result)
+            if not isinstance(result, dict) or "error" in result:
+                return
+            publish_event(cfg, note_created_event(cmd, result))
+
+        joined = " ".join(args)
+        a0 = args[0] if args else UNDEF   # a missing argument prints as "undefined" (see jscompat)
+        a1 = args[1] if len(args) > 1 else UNDEF
+
+        try:
+            if command in ("search", "topic"):
+                emit_query("search", {"term": joined, **query_opts},
+                           with_db(cfg, lambda db: search(db, joined, scoped_opts)))
+            elif command in ("context", "ask"):
+                emit_query("context", {"question": joined, **query_opts},
+                           with_db(cfg, lambda db: context(db, joined, scoped_opts)))
+            elif command in ("node", "info"):
+                emit(with_db(cfg, lambda db: node_detail(db, a0)))
+            elif command in ("neighborhood", "graph"):
+                # Spread first, seed paths last, so `seeds` is the path list, not the --seeds count.
+                emit_query("neighborhood", {**query_opts, "seeds": args},
+                           with_db(cfg, lambda db: neighborhood(db, args, scoped_opts)))
+            elif command == "route":
+                emit_query("route", {"from": a0, "to": a1, **query_opts},
+                           with_db(cfg, lambda db: route(db, a0 if a0 is not UNDEF else None,
+                                                         a1 if a1 is not UNDEF else None, scoped_opts)))
+            elif command == "path":
+                max_hops = coalesce(None if query_opts["depth"] is UNDEF else query_opts["depth"], 6)
+                emit_query("path", {"from": a0, "to": a1, "maxHops": max_hops},
+                           with_db(cfg, lambda db: find_path(db, a0, a1, {"maxHops": max_hops})))
+            elif command == "keywords":
+                emit(with_db(cfg, lambda db: list_keywords(db, a0, query_opts)))
+            elif command == "tags":
+                emit(with_db(cfg, lambda db: list_tags(db, a0, query_opts)))
+            elif command == "area":
+                emit(with_db(cfg, lambda db: list_area(db, a0, query_opts)))
+            elif command == "recent":
+                emit(with_db(cfg, lambda db: list_recent(db, query_opts)))
+            elif command == "read":
+                emit(with_db(cfg, lambda db: read_note(db, cfg, a0, query_opts)))
+            elif command == "capture":
+                emit_capture("capture", capture_note(cfg, _undef_to_none(capture_input(flags, args))))
+            elif command == "memory":
+                inp = capture_input(flags, args)
+                inp.update({
+                    "decision": coalesce(flags.get("decision"), joined),
+                    "why": _flag(flags, "why"),
+                    "howToApply": coalesce(flags.get("how-to-apply"), flags.get("apply")),
+                    "alternatives": _flag(flags, "alternatives"),
+                    "evidence": _flag(flags, "evidence"),
+                })
+                emit_capture("memory", capture_memory(cfg, _undef_to_none(inp)))
+            elif command in ("trouble", "troubleshooting"):
+                inp = capture_input(flags, args)
+                inp.update({
+                    "symptom": coalesce(flags.get("symptom"), joined),
+                    "rootCause": coalesce(flags.get("root-cause"), flags.get("cause")),
+                    "fix": _flag(flags, "fix"),
+                    "prevention": _flag(flags, "prevention"),
+                    "tried": _flag(flags, "tried"),
+                    "environment": _flag(flags, "environment"),
+                })
+                emit_capture("trouble", capture_troubleshooting(cfg, _undef_to_none(inp)))
+            elif command in ("log", "daily"):
+                emit_capture("log", append_daily_log(cfg, coalesce(flags.get("entry"), joined), _undef_to_none({
+                    "date": _flag(flags, "date"),
+                    "time": _flag(flags, "time"),
+                    "section": _flag(flags, "section"),
+                    "tags": split_list(flags.get("tags")),
+                    "links": split_list(flags.get("links")),
+                })))
+            elif command == "link":
+                emit(link_notes(cfg, a0, parse_link_flags(flags, args[1:]), replace=truthy(flags.get("replace")),
+                                backlink=flags.get("backlink") != "false",
+                                allow_dangling=truthy(flags.get("allow-dangling"))))
+            elif command == "unlink":
+                from .capture import unlink_note
+                emit(unlink_note(cfg, a0, args[1:]))
+            elif command == "meta":
+                from .meta import meta_note
+
+                def listed(key):
+                    v = split_list(flags.get(key))
+                    return [] if v is UNDEF else v
+                emit(meta_note(cfg, a0, listed("add-keywords"), listed("remove-keywords"),
+                               listed("add-tags"), listed("remove-tags")))
+            elif command in ("tree", "schema", "sql", "edit"):
+                emit(_inspection_or_edit(cfg, command, flags, args, joined))
+            elif command == "index":
+                import os
+                if not os.path.isdir(cfg["vault"]):
+                    # A misconfigured vault path must be an error, not an "indexed 0" that a
+                    # --full run would turn into an emptied index (R-MON-009, R-APP-004).
+                    emit_error(ValueError(f"Vault not found: {cfg['vault']} is not a directory. "
+                                          "Check `vault` in the configuration or pass --vault."))
+                paths = split_list(flags.get("paths"))
+                emit(index_vault(cfg, full=truthy(flags.get("full")), paths=None if paths is UNDEF else paths))
+            elif command == "stats":
+                emit(with_db(cfg, stats))
+            elif command == "doctor":
+                emit(with_db(cfg, lambda db: doctor(db, query_opts)))
+            elif command == "curation":
+                from .curation import curation_report
+                days = _num_flag(flags, "days")
+                emit(curation_report(cfg, days=7 if days is UNDEF else int(days),
+                                     limit=15 if query_opts["limit"] is UNDEF else int(query_opts["limit"]),
+                                     include_serve=truthy(flags.get("include-serve"))))
+            elif command == "session-check":
+                emit(with_db(cfg, lambda db: session_check(db, {"dailyDir": cfg["dailyDir"]})))
+            elif command == "vocab":
+                emit({
+                    "relations": {rel: {"weight": m["weight"], "inverse": m["inverse"], "group": m["kind"]}
+                                  for rel, m in RELATIONS.items()},
+                    "groups": rel_groups(),
+                    "note_types": NOTE_TYPES,
+                })
+            elif command == "config":
+                emit(init_config(force=truthy(flags.get("force"))) if truthy(flags.get("init")) else dict(cfg))
+            elif command == "watch":
+                from .watch import watch_vault
+                deb = flags.get("debounce")
+                watch_vault(cfg, debounce_ms=to_number(deb) if deb is not None else None)
+            elif command == "serve":
+                from .server import start_server
+                start_server(cfg, port=cfg["port"], host=flags.get("host"))
+            else:
+                emit_error(ValueError(f"Unknown command: {command}. Run `vg help` for the list."))
+        except _Exit:
+            raise
+        except Exception as err:
+            emit_error(err)
+    except _Exit as ex:
+        return ex.code
+    return state["code"]

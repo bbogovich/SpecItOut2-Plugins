@@ -1,0 +1,174 @@
+{
+ "_comment": "VibeItOut's own agents. build_vibeitout.py generates agents/<name>.md from this, src/agents/bodies/<name>.md and the shared blocks in src/agents/shared/ (copied from SpecItOut). vault-librarian and vault-scribe are copied whole.",
+ "agents": [
+  {
+   "name": "prototype-planner",
+   "description": "Reads an ingest batch (ING-n) and the prototype's current definition, specification and open issues, and writes a staged implementation plan that forms or amends the queue. Delegated by vibe-plan.",
+   "role": "planner",
+   "input": "ING-n",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Write"
+   ],
+   "policies": [
+    "vibe-flow",
+    "vibe-queue",
+    "definition"
+   ],
+   "never": [
+    "Create, edit, label or enqueue issues: the plan is applied by vibe-plan after the developer confirms it",
+    "Edit definition or specification items, or code",
+    "Plan beyond what the sources support without listing it as a question"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "prototype-implementer",
+   "description": "Builds one queued VibeItOut issue end to end in a clean context: tests first, code, documents corrected as built, implementation pages and ledger, sio commit. Give it the issue number and run id.",
+   "role": "runner",
+   "input": "issue and run",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+   ],
+   "policies": [
+    "vibe-flow",
+    "agent-contract",
+    "issues-client",
+    "spec-format",
+    "change-control",
+    "docs-sites"
+   ],
+   "never": [
+    "Guess at a decision the documents do not settle: ask through needs-clarification",
+    "Change a feature or requirement in a refactor issue",
+    "Use `git reset`, or discard another session's work"
+   ],
+   "shared": [
+    "queue",
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "definition-auditor",
+   "description": "Audits a VibeItOut prototype's definition: merges duplicate features, sharpens vague acceptance criteria, adds missing requires, and lists questions for the developer. Delegated by vibe-audit.",
+   "role": "auditor",
+   "input": "health JSON",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+   ],
+   "policies": [
+    "vibe-audit",
+    "definition",
+    "change-control"
+   ],
+   "never": [
+    "Add or remove a capability: that is the developer's prompt",
+    "Edit code"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "specification-auditor",
+   "description": "Audits a VibeItOut prototype's specification for completeness and precision against the code: fixes clauses and missing test cases, queues spec-sync issues where code and specification disagree. Delegated by vibe-audit.",
+   "role": "auditor",
+   "input": "health JSON",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+   ],
+   "policies": [
+    "vibe-audit",
+    "spec-format",
+    "change-control",
+    "issues-client"
+   ],
+   "never": [
+    "Edit code",
+    "Change what a requirement obliges without a change record"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "code-auditor",
+   "description": "Reads a VibeItOut prototype's health report and code and files behaviour-preserving refactor issues: what, why, which files, which tests guard it. Changes nothing itself. Delegated by vibe-audit.",
+   "role": "auditor",
+   "input": "health JSON",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "vibe-audit",
+    "issues-client"
+   ],
+   "never": [
+    "Edit any file",
+    "File a refactor that changes behaviour"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "site-auditor",
+   "description": "Audits a VibeItOut prototype's implementation site against the code: fixes stale pages, adds missing module pages, repairs citations, and follows the build-and-run page literally. Delegated by vibe-audit.",
+   "role": "auditor",
+   "input": "health JSON",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+   ],
+   "policies": [
+    "vibe-audit",
+    "docs-sites"
+   ],
+   "never": [
+    "Edit code, the definition or the specification"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  }
+ ]
+}

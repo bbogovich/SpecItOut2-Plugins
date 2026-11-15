@@ -1,0 +1,30 @@
+[package]
+name = "{{lower}}"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "{{name}} command-line tool"
+license = "UNLICENSED"
+publish = false
+
+[[bin]]
+name = "{{lower}}"
+path = "src/main.rs"
+
+[lib]
+name = "{{pkg}}"
+path = "src/lib.rs"
+
+# Every dependency pinned exactly and justified under the `dependencies` policy.
+[dependencies]
+serde_json = "=1.0.154"   # JSON output: correct escaping is not worth re-implementing
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

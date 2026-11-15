@@ -1,0 +1,5 @@
+#!/bin/sh
+# sio-docs — the SpecItOut documents tool: Tier A items, change records, the compiled site. Standard library only.
+set -e
+. "$(dirname "$0")/_py.sh"
+exec "$PYTHON_BIN" "$PLUGIN_ROOT/lib/sio_docs.py" "$@"

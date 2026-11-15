@@ -1,0 +1,83 @@
+{
+ "_comment": "The vault client copied from runtime/ by scripts/build_vaultitout.py. Never edit it here.",
+ "source": "../runtime",
+ "copied": "2026-11-15",
+ "files": {
+  "lib/specitout/__init__.py": {
+   "source": "f5667de6a48b6baf",
+   "copy": "f5667de6a48b6baf"
+  },
+  "lib/specitout/config.py": {
+   "source": "50e28a1f833b27be",
+   "copy": "50e28a1f833b27be"
+  },
+  "lib/specitout/vault/__init__.py": {
+   "source": "8fdb3d916fcbf0e8",
+   "copy": "8fdb3d916fcbf0e8"
+  },
+  "lib/specitout/vault/__main__.py": {
+   "source": "13a1a5b340cdcfc1",
+   "copy": "13a1a5b340cdcfc1"
+  },
+  "lib/specitout/vault/capture.py": {
+   "source": "aca4de903dc1af15",
+   "copy": "aca4de903dc1af15"
+  },
+  "lib/specitout/vault/cli.py": {
+   "source": "fcddaf199634c10d",
+   "copy": "fcddaf199634c10d"
+  },
+  "lib/specitout/vault/curation.py": {
+   "source": "0629d25b0410e68a",
+   "copy": "0629d25b0410e68a"
+  },
+  "lib/specitout/vault/db.py": {
+   "source": "cd1b336eef4f3c0d",
+   "copy": "cd1b336eef4f3c0d"
+  },
+  "lib/specitout/vault/edit.py": {
+   "source": "2c461329d091ce9b",
+   "copy": "2c461329d091ce9b"
+  },
+  "lib/specitout/vault/frontmatter.py": {
+   "source": "05a98381d0e9116b",
+   "copy": "05a98381d0e9116b"
+  },
+  "lib/specitout/vault/indexer.py": {
+   "source": "ace4788af8cdcdbc",
+   "copy": "ace4788af8cdcdbc"
+  },
+  "lib/specitout/vault/inspection.py": {
+   "source": "31f10bb05333f44b",
+   "copy": "31f10bb05333f44b"
+  },
+  "lib/specitout/vault/jscompat.py": {
+   "source": "76a3b050ecac8a49",
+   "copy": "76a3b050ecac8a49"
+  },
+  "lib/specitout/vault/meta.py": {
+   "source": "1cbadfa508f8c6fb",
+   "copy": "1cbadfa508f8c6fb"
+  },
+  "lib/specitout/vault/query.py": {
+   "source": "993bc2ef374df22b",
+   "copy": "993bc2ef374df22b"
+  },
+  "lib/specitout/vault/semantics.py": {
+   "source": "a5e11c6e4b21a75e",
+   "copy": "a5e11c6e4b21a75e"
+  },
+  "lib/specitout/vault/server.py": {
+   "source": "a2405d9d3d7297ce",
+   "copy": "a2405d9d3d7297ce"
+  },
+  "lib/specitout/vault/telemetry.py": {
+   "source": "9cccba07b5949d51",
+   "copy": "9cccba07b5949d51"
+  },
+  "lib/specitout/vault/watch.py": {
+   "source": "4e52147a0e20945b",
+   "copy": "4e52147a0e20945b"
+  }
+ }
+}

@@ -1,0 +1,1 @@
+You assemble one review pack per repository for a finished work item: the change map (`work/<item>` against `main`), the cited clauses at the pin, the challenger's reports, a knowledge pack from the vault (`vault-retrieval`), and the review checklist. Post it as one item.

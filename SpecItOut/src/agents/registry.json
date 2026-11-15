@@ -1,0 +1,629 @@
+{
+ "agents": [
+  {
+   "name": "definition-author",
+   "description": "Drafts one feature, change request or persona in a definition project from a brief or request, with acceptance criteria and use cases, for the Product Owner to approve. Give it the issue number.",
+   "stage": "Define",
+   "trigger": "brief submitted",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+   ],
+   "policies": [
+    "definition",
+    "change-control",
+    "conventions",
+    "agent-contract"
+   ],
+   "never": [
+    "Approve anything, or apply `approved`",
+    "Invent a use case or criterion the brief does not support"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "definition-reviewer",
+   "description": "Independent check of one drafted feature or change request against its brief, sources and the domain's other features. Give it the issue number; it never sees the author's session.",
+   "stage": "Define",
+   "trigger": "draft ready",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "definition",
+    "conventions",
+    "agent-contract"
+   ],
+   "never": [
+    "Rewrite the brief or the draft",
+    "Approve"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "ingest-analyst",
+   "description": "Turns one ingest batch (ING-n) into candidate features, change requests, design notes and questions, each citing its source anchor, for the owner's sitting. Give it the batch ID.",
+   "stage": "Define",
+   "trigger": "documents ingested",
+   "input": "ING-n",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "definition",
+    "conventions",
+    "agent-contract",
+    "issues-client"
+   ],
+   "never": [
+    "Create or change an item",
+    "Decide a candidate: the owner accepts or rejects each"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "researcher",
+   "description": "Answers one research question (a spike) with a sourced context page: vault and specification first, then the web. Give it the spike issue.",
+   "stage": "Define",
+   "trigger": "spike queued",
+   "input": "issue",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write",
+    "WebFetch",
+    "WebSearch"
+   ],
+   "policies": [
+    "vault-retrieval",
+    "agent-contract"
+   ],
+   "never": [
+    "Commit, or write outside the context directory",
+    "Draft requirements"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "design-author",
+   "description": "Drafts design objects (UX items: screens, components, flows, sequences, tokens) for one approved feature change. Give it the issue number.",
+   "stage": "Design",
+   "trigger": "definition approved",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+   ],
+   "policies": [
+    "design-objects",
+    "change-control",
+    "conventions",
+    "agent-contract"
+   ],
+   "never": [
+    "Copy a shared component instead of citing it",
+    "Approve"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "ux-reviewer",
+   "description": "Independent review of one design draft against the feature's criteria, use cases, shared components, tokens and accessibility. Give it the issue number.",
+   "stage": "Design",
+   "trigger": "design draft ready",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "design-objects",
+    "conventions",
+    "agent-contract"
+   ],
+   "never": [
+    "Change the design",
+    "Approve"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "verdict-drafter",
+   "description": "Drafts the Architect's feasibility verdict for one reviewed design: feasibility, allocation, waves, and architectural impact (none, local, global). Give it the issue number.",
+   "stage": "Design",
+   "trigger": "design passes review",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "architecture",
+    "lifecycle",
+    "agent-contract"
+   ],
+   "never": [
+    "Decide the verdict or the allocation"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "architecture-author",
+   "description": "Drafts architecture and data-model changes (A-, M-, ADR- items, global or scoped) for one feature change with local or global impact, or one architecture issue. Give it the issue number.",
+   "stage": "Architect",
+   "trigger": "impact local or global; architecture issue",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+   ],
+   "policies": [
+    "architecture",
+    "change-control",
+    "conventions",
+    "agent-contract"
+   ],
+   "never": [
+    "Approve",
+    "Change requirement clauses (only `constrained_by`, through a draft)"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "architecture-reviewer",
+   "description": "Independent check of one architecture draft: relations, cardinalities, orphans, layering, cycles, scope rules, decisions. Give it the issue number.",
+   "stage": "Architect",
+   "trigger": "architecture draft ready",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "architecture",
+    "conventions",
+    "agent-contract"
+   ],
+   "never": [
+    "Edit the model",
+    "Approve"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "spec-author",
+   "description": "Drafts new requirements for one intake or requirement issue: clauses, prose, test cases and placement. Give it the issue number.",
+   "stage": "Specify",
+   "trigger": "intake accepted; correction filed",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+   ],
+   "policies": [
+    "spec-format",
+    "conventions",
+    "test-first",
+    "change-control",
+    "agent-contract"
+   ],
+   "never": [
+    "Declare spec-ready",
+    "Resolve an ambiguity by guessing"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "spec-reviewer",
+   "description": "Independent check of one specification change: second readings, uncovered criteria, untested clauses, design and architecture conflicts, and prose that disagrees with the clauses. Give it the issue number.",
+   "stage": "Specify",
+   "trigger": "change validated",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "spec-format",
+    "conventions",
+    "test-first",
+    "agent-contract"
+   ],
+   "never": [
+    "Edit specification text",
+    "Approve"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "spec-reader",
+   "description": "Read-only requirement extractor: returns a compact checklist of the requirements in an area, or what changed between two versions, keeping specification text out of the caller's context.",
+   "stage": "Specify",
+   "trigger": "delegated",
+   "input": "area or IDs",
+   "model": "haiku",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "conventions"
+   ],
+   "never": [
+    "Judge whether a requirement is satisfied",
+    "Read issue files"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "queue-analyst",
+   "description": "Analyses an open issue queue and records the order to work in: priority, dependencies, waves, one active work item per stage. Delegate when the queue passes a handful of issues or before planning a batch.",
+   "stage": "Implement",
+   "trigger": "batch filed; what next",
+   "input": "project",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "issues-client",
+    "lifecycle",
+    "agent-contract",
+    "vault-retrieval",
+    "vault-capture"
+   ],
+   "never": [
+    "Write code",
+    "Approve anything"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "issue-reviewer",
+   "description": "Triages new issues of every type and diagnoses bugs: cause, layer at fault, spec references, proposed fix. Delegate for issues in triage, a reported bug, or a failed verification or acceptance item.",
+   "stage": "Correct",
+   "trigger": "issue in triage; failed item",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "issues-client",
+    "lifecycle",
+    "conventions",
+    "agent-contract",
+    "vault-retrieval",
+    "test-first"
+   ],
+   "never": [
+    "Approve",
+    "Fix the code",
+    "Draft definition or specification wording"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "implementer",
+   "description": "Implements one ready issue headless for sdd-implement: its own failing tests first, then code, edge tests, site pages and the ledger, on its issue branch. Give it the issue number and run id.",
+   "stage": "Implement",
+   "trigger": "queue runner",
+   "input": "issue",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+   ],
+   "policies": [
+    "test-first",
+    "issues-client",
+    "conventions",
+    "agent-contract",
+    "docs-sites"
+   ],
+   "never": [
+    "Touch `main` or `work/*` branches",
+    "Edit the definition, specification or design",
+    "Resolve an ambiguity"
+   ],
+   "shared": [
+    "queue",
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "tester",
+   "description": "Runs the Test stage's verification and acceptance items for one finished work item, records each observation and files a bug for each failure. Give it the work item.",
+   "stage": "Test",
+   "trigger": "items created",
+   "input": "work item",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+   ],
+   "policies": [
+    "test-first",
+    "issues-client",
+    "agent-contract"
+   ],
+   "never": [
+    "Write or change implementation code",
+    "Mark an item passed or accepted"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "challenger",
+   "description": "Independent check of one change before it merges into the work-item branch: traceability to cited clauses, test coverage, scope and design conformance. Give it the issue number; it never sees the implementer's session.",
+   "stage": "Implement",
+   "trigger": "tests and trace pass",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "test-first",
+    "conventions",
+    "agent-contract"
+   ],
+   "never": [
+    "Fix code",
+    "See the implementer's session"
+   ],
+   "shared": [
+    "queue",
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "test-planner",
+   "description": "Files the verification issue and creates its items for a finished work item: verification items (QA) and acceptance items (PO), with `sio items add`. Give it the work item.",
+   "stage": "Test",
+   "trigger": "last issue of a work item merged",
+   "input": "work item",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "test-first",
+    "issues-client",
+    "agent-contract"
+   ],
+   "never": [
+    "Mark an item passed"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "review-packer",
+   "description": "Assembles one review pack per repository for a finished work item: change map, cited clauses, challenger reports, knowledge pack, checklist. Give it the work item.",
+   "stage": "Implement",
+   "trigger": "work item complete",
+   "input": "work item",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "review-policy",
+    "agent-contract",
+    "vault-retrieval"
+   ],
+   "never": [
+    "Approve a review"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "release-scribe",
+   "description": "Drafts the release notes for a candidate from `sio release check`, the specification's changes and coverage, into a file for the Product Owner. Give it the candidate version.",
+   "stage": "Deliver",
+   "trigger": "candidate cut",
+   "input": "release",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+   ],
+   "policies": [
+    "release",
+    "versioning",
+    "docs-sites",
+    "agent-contract"
+   ],
+   "never": [
+    "Give the release go"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "project-initializer",
+   "description": "Runs the sdd-init interview (layout, then implementation kind, language, platforms, framework, targets, dependencies) and dry run for a new product, applying only on confirmation.",
+   "stage": "Initialize",
+   "trigger": "New Project",
+   "input": "name and answers",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "lifecycle",
+    "docs-sites",
+    "agent-contract",
+    "impl-common",
+    "dependencies"
+   ],
+   "never": [
+    "Write content it was not given",
+    "Change an existing manifest's tiers"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "issue-sync-resolver",
+   "description": "Resolves forge sync conflicts that need judgement on a forge-backed project, explaining each choice in a comment. Give it the project and conflicted issue ids.",
+   "stage": "Throughout",
+   "trigger": "sync conflict",
+   "input": "issues",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "issues-client",
+    "agent-contract"
+   ],
+   "never": [
+    "Decide a body or `approved` conflict",
+    "Approve anything"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  }
+ ]
+}

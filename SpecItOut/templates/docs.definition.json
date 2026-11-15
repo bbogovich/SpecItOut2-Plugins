@@ -1,0 +1,64 @@
+{
+  "title": "{{name}} Definition",
+  "source": "definition",
+  "docs_prefix": "",
+  "page_version_key": "def_version",
+  "joiner": "\n\n",
+  "external_prefixes": [
+    "SRC-",
+    "R-"
+  ],
+  "collections": {
+    "requirements": {
+      "dir": "features",
+      "file": "requirement.md",
+      "heading": "### {id} · {alias} — {title}",
+      "render_files": [
+        "usecases/*.md"
+      ],
+      "template": {
+        "clauses": [
+          [
+            "G1",
+            "TODO — the problem or goal, one sentence"
+          ],
+          [
+            "C1",
+            "TODO — one capability per clause"
+          ],
+          [
+            "AC1",
+            "TODO — an acceptance criterion: what is observably true when done"
+          ]
+        ],
+        "prose": "**Problem.** TODO\n\n**Change.** TODO\n"
+      }
+    },
+    "design": {
+      "dir": "design",
+      "file": "design.md",
+      "heading": "#### {id} — {title}",
+      "render": "clauses",
+      "render_files": [
+        "layout.md"
+      ],
+      "template": {
+        "clauses": [
+          [
+            "E1",
+            "name: kind — TODO element"
+          ],
+          [
+            "S1",
+            "state TODO: condition → what is shown"
+          ],
+          [
+            "I1",
+            "TODO: event → effect"
+          ]
+        ],
+        "prose": "TODO — what this design object is for.\n"
+      }
+    }
+  }
+}

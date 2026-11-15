@@ -1,0 +1,8 @@
+#!/bin/sh
+# vg — short alias of sio-vault (the vault client). All output is JSON.
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case "$LINK" in /*) SELF="$LINK" ;; *) SELF="$(dirname "$SELF")/$LINK" ;; esac
+done
+exec "$(dirname "$SELF")/sio-vault" "$@"

@@ -1,0 +1,41 @@
+# Audits, health and refactoring
+
+## Cadence
+
+An audit is due every `health.audit_every` completed issues (default 10), whenever `sio health` turns
+amber or red, before graduation, and on request. `vibe-audit` runs the four auditors as parallel
+subagents; each commits its own fixes with `sio commit`. Afterwards, `sio health --mark-audit`.
+
+## sio health
+
+Deterministic, language-neutral signals from git and the files: issues since the last audit and the last
+refactor, churn hot spots, files over the size limit, duplicated blocks (normalized-line hashing),
+TODO/FIXME markers, the test-file ratio, suspect citations, items with many change records, and source
+files no `Spec-Ref` commit has touched. Thresholds: `health.thresholds` in the manifest — `"defaults"`, or
+an object overriding keys such as `large_file_lines`, `dup_amber`, `todo_amber`, `test_ratio_min`,
+`unstable_changes`. **Amber**: something to clean up. **Red**: clean up before adding features.
+
+## The auditors
+
+| Agent | Fixes directly | Files |
+|---|---|---|
+| definition-auditor | duplicates merged, vague criteria sharpened, missing `requires`, wording | questions for the developer |
+| specification-auditor | clause precision, prose against clauses, missing test cases, cycles, A-/M- gaps | spec-sync issues where code and specification disagree |
+| code-auditor | nothing | refactor issues |
+| site-auditor | stale or missing module pages, broken citations, the build-and-run page | — |
+
+Auditors correct documents with `editorial` or `clarification` records (`correction` when the meaning
+was wrong). They never change what the product does: that takes a prompt.
+
+## The completeness test (specification)
+
+For each module, an A- element; for each stored entity, an M- item; for each external interface and
+configuration value, a clause; for each user-visible behaviour, a requirement with a test case; error
+handling, limits and platforms specified. Each gap becomes a clause or a recorded gap.
+
+## Refactor issues
+
+Type `feature`, label `refactor`, priority `high`, spec-refs to the A- items concerned. The body names
+what changes, why, which files, and the tests that guard the behaviour. A refactor is done when the
+floors hold and also: the tests are unchanged and pass, no feature or requirement changed, the A- items
+and implementation pages are updated, and it was committed with `sio commit --refactor`.

@@ -1,0 +1,22 @@
+{
+  "project": "{{name}}",
+  "kind": "implementation",
+  "forge": "none",
+  "specVersion": null,
+  "upstream": {},
+  "review": {
+    "preset": "standard"
+  },
+  "implementation": {
+    "kind": "{{kind}}",
+    "language": "{{language}}",
+    "build": "{{build}}",
+    "test": "{{test}}",
+    "dependencies": [],
+    "lockfiles": "committed",
+    "site": {
+      "branch": "docs",
+      "worktree": "../{{name}}.docs"
+    }
+  }
+}

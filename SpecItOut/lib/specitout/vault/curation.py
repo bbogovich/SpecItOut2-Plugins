@@ -1,0 +1,183 @@
+"""`vg curation` — turn the query logs into work for the vault-curator.
+
+The daily query logs (telemetry.py, R-TEL-005) record, for every expanded note, the link
+that brought it in (`viaPath`, `viaRel`) and the hubs each query skipped. Aggregated over
+the retention window, that answers the three questions curation needs answered and the
+static graph cannot, because they depend on what is actually asked:
+
+- which `relates-to` links carry the most query traffic — retype these first;
+- which notes fan out into many results without being labelled as hubs — likely unlabelled
+  hubs (tag them `moc`) or topic pages that need their `part-of` children retyped;
+- which queries found nothing — vault gaps, or keywords that are missing — and which were
+  answered only by the any-term fallback (`matchMode: any`), the gaps that look like hits.
+
+Read-only: it reads log files and the index, and writes nothing.
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+import json
+import os
+import re
+from collections import Counter, defaultdict
+
+from .db import open_db
+from .query import safe_json
+from .semantics import is_hub
+
+_LOG = re.compile(r"^vault-(\d{4}-\d{2}-\d{2})\.jsonl$")
+
+# A note that brings this many results into ONE query is behaving like a hub.
+FANOUT_MIN = 4
+# Queries cited per ranked link or hub.
+EXAMPLES = 3
+
+
+def _events(log_dir: str, days: int):
+    if not log_dir or not os.path.isdir(log_dir):
+        return
+    cutoff = _dt.date.today() - _dt.timedelta(days=days)
+    for name in sorted(os.listdir(log_dir)):
+        m = _LOG.match(name)
+        if not m or _dt.date.fromisoformat(m.group(1)) < cutoff:
+            continue
+        with open(os.path.join(log_dir, name), encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                try:
+                    event = json.loads(line)
+                except ValueError:
+                    continue   # a torn or foreign line never stops the report
+                if isinstance(event, dict) and event.get("event") == "query":
+                    yield event
+
+
+def _from_serve(event) -> bool:
+    args = event.get("arguments")
+    return isinstance(args, dict) and args.get("via") == "serve"
+
+
+def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bool = False) -> dict:
+    queries = zero = with_via = any_term = serve_excluded = 0
+    zero_queries: Counter = Counter()
+    any_queries: Counter = Counter()
+    relates: dict = defaultdict(lambda: {"count": 0, "queries": set()})
+    fanout: dict = defaultdict(lambda: {"queries": 0, "notes": 0})
+    hubs_skipped: Counter = Counter()
+    rel_mix: Counter = Counter()
+    by_command: Counter = Counter()
+    applicable = unrelated = 0
+    # Up to EXAMPLES distinct queries behind each ranked link and hub, so every finding built
+    # on this report can cite the queries that support it (R-VAULT-037).
+    examples: dict = defaultdict(list)
+
+    def cite(key, query):
+        if query and query not in examples[key] and len(examples[key]) < EXAMPLES:
+            examples[key].append(query)
+
+    for n, event in enumerate(_events(cfg.get("logs", {}).get("dir"), days)):
+        if not include_serve and _from_serve(event):
+            # The app replaying logged queries (often at limit 200) is not agent retrieval;
+            # counted, so the exclusion stays visible (SpecItOut#44).
+            serve_excluded += 1
+            continue
+        queries += 1
+        by_command[event.get("command") or "?"] += 1
+        query_string = event.get("queryString")
+        results = event.get("results") or []
+        for r in results:
+            # R-MON-007: a direct match, or a note reached over a typed relation other than
+            # relates-to, is likely applicable; one reached over relates-to or an untyped link
+            # (no viaRel) is likely unrelated.
+            if not r.get("depth") or (r.get("viaRel") and r.get("viaRel") != "relates-to"):
+                applicable += 1
+            else:
+                unrelated += 1
+        if not results:
+            zero += 1
+            zero_queries[event.get("queryString") or ""] += 1
+        elif event.get("matchMode") == "any":
+            # No note matched every term; the OR fallback filled the answer. A gap as
+            # surely as a zero, but it looks like a hit (SpecItOut#52).
+            any_term += 1
+            any_queries[event.get("queryString") or ""] += 1
+        for hub in event.get("hubsSkipped") or []:
+            hubs_skipped[hub] += 1
+            cite(("hub", hub), query_string)
+        per_src: Counter = Counter()
+        for r in results:
+            src, rel = r.get("viaPath"), r.get("viaRel")
+            if not src or not rel:
+                continue
+            with_via += 1
+            rel_mix[rel] += 1
+            per_src[src] += 1
+            if rel == "relates-to":
+                # Undirected: one key per pair, so traffic in either direction adds up.
+                key = tuple(sorted((src, r.get("path"))))
+                relates[key]["count"] += 1
+                relates[key]["queries"].add(n)
+                cite(("rel", key), query_string)
+        for src, k in per_src.items():
+            if k >= FANOUT_MIN:
+                fanout[src]["queries"] += 1
+                fanout[src]["notes"] += k
+                cite(("fan", src), query_string)
+
+    db = open_db(cfg["db"], readonly=True, create=False)
+    try:
+        def label(path):
+            row = db.get("SELECT type, tags FROM nodes WHERE path = ?", path)
+            if not row:
+                return None
+            tags = safe_json(row["tags"])
+            return is_hub(path, row["type"], tags if isinstance(tags, list) else [])
+
+        def fan_in(path):
+            return db.get("SELECT COUNT(*) AS c FROM edges WHERE dst_path = ? AND rel = 'part-of'", path)["c"]
+
+        hub_candidates = []
+        for src, v in sorted(fanout.items(), key=lambda kv: (-kv[1]["queries"], -kv[1]["notes"], kv[0])):
+            if label(src):
+                continue   # already a hub; it only fanned out because it was a seed
+            hub_candidates.append({"path": src, "queries": v["queries"], "notes_pulled_in": v["notes"],
+                                   "part_of_fan_in": fan_in(src), "example_queries": examples[("fan", src)]})
+            if len(hub_candidates) >= limit:
+                break
+    finally:
+        db.close()
+
+    top_relates = sorted(relates.items(), key=lambda kv: (-len(kv[1]["queries"]), -kv[1]["count"], kv[0]))[:limit]
+    report = {
+        "window_days": days,
+        "queries": queries,
+        "by_command": dict(by_command.most_common()),
+        "zero_result_queries": zero,
+        "any_term_queries": any_term,
+        "approximate_applicable": {
+            "likely_applicable": applicable,
+            "likely_unrelated": unrelated,
+            "share": round(applicable / (applicable + unrelated), 3) if applicable + unrelated else None,
+            "derivation": ("approximate (R-MON-007): a returned note counts as likely applicable when it was "
+                           "a direct match (depth 0) or reached over a typed relation other than relates-to, "
+                           "and likely unrelated when reached over relates-to or an untyped link. Not a "
+                           "measured relevance (R-VAULT-028)."),
+        },
+        "expansions_with_link_info": with_via,
+        "hint": (None if with_via else
+                 "No link info in the logs yet — it is recorded from this version on. Run queries, then re-run."),
+        "expansion_rel_mix": dict(rel_mix.most_common()),
+        "retype_candidates": [{"notes": list(k), "traversals": v["count"], "queries": len(v["queries"]),
+                               "example_queries": examples[("rel", k)]}
+                              for k, v in top_relates],
+        "hub_candidates": hub_candidates,
+        "hubs_skipped": [{"path": p, "queries": c, "example_queries": examples[("hub", p)]}
+                         for p, c in hubs_skipped.most_common(limit)],
+        "zero_result": [{"query": q, "times": c} for q, c in zero_queries.most_common(limit)],
+        "any_term": [{"query": q, "times": c} for q, c in any_queries.most_common(limit)],
+    }
+    if report["hint"] is None:
+        del report["hint"]
+    if serve_excluded:
+        report["serve_excluded"] = serve_excluded
+    return report

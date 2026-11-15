@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""VaultItOut hooks — `vault_hook.py session-start|stop`. Reads the hook event on stdin; never fails a session.
+
+session-start: puts bin/ on the PATH (CLAUDE_ENV_FILE), and injects the vault's state, the configured vault
+               path (~/.claude/specitout.json) and both vault policies, so every context — including after
+               /clear and compaction — runs on them.
+stop:          a nudge, never a block, when notes were captured today without a daily-log entry since.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+VAULT = ROOT / "bin" / "sio-vault"
+CONFIG = Path.home() / ".claude" / "specitout.json"
+
+
+def vault_path() -> str:
+    try:
+        return json.loads(CONFIG.read_text()).get("vault") or "(not set)"
+    except Exception:
+        return "(no ~/.claude/specitout.json)"
+
+
+def stats_line() -> str:
+    try:
+        d = json.loads(subprocess.run([str(VAULT), "stats"], capture_output=True, text=True, timeout=8).stdout)
+        return (f"Vault `{vault_path()}`: {d.get('nodes')} notes, {d.get('edges')} links "
+                f"({d.get('typed_edges')} typed), indexed {str(d.get('last_indexed', ''))[:10]}.")
+    except Exception:
+        return (f"Vault `{vault_path()}`: UNAVAILABLE (sio-vault did not respond) — say so rather than "
+                "skipping vault-first retrieval; check with `sio-vault doctor`.")
+
+
+def session_start() -> None:
+    env = os.environ.get("CLAUDE_ENV_FILE")
+    if env:
+        with open(env, "a") as f:
+            f.write(f'export VAULTITOUT_ROOT="{ROOT}"\nexport PATH="{ROOT}/bin:$PATH"\n')
+    parts = [stats_line(),
+             "Use only this vault, through `sio-vault` (alias `vg`); never grep or Read the vault folder directly. "
+             "The vault policies follow (reprint with `vault-policy`)."]
+    for t in ("vault-retrieval", "vault-capture"):
+        p = ROOT / "policies" / f"{t}.md"
+        if p.exists():
+            parts.append(p.read_text().strip())
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
+                                             "additionalContext": "\n\n".join(parts)}}))
+
+
+def stop() -> None:
+    try:
+        d = json.loads(subprocess.run([str(VAULT), "session-check"], capture_output=True, text=True, timeout=8).stdout)
+    except Exception:
+        return
+    if d.get("ok") or not d.get("captured"):
+        return
+    print(json.dumps({"systemMessage": f"Vault: {d['captured']} note(s) captured today without a daily-log entry "
+                                       "since. If this turn's work is meaningful: `sio-vault log \"<outcome>\" --tags <project>`."}))
+
+
+def main() -> int:
+    try:
+        sys.stdin.read()
+    except Exception:
+        pass
+    try:
+        {"session-start": session_start, "stop": stop}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: None)()
+    except Exception:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

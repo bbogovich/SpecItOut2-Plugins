@@ -1,0 +1,11 @@
+<Project>
+  <!-- Central package management: every version in one place, each package evaluated under `dependencies`.
+       Only Microsoft first-party packages and the xUnit test framework. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+</Project>

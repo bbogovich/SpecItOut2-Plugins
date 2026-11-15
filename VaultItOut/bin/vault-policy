@@ -1,0 +1,14 @@
+#!/bin/sh
+# vault-policy [topic...] — print the vault policies (vault-retrieval, vault-capture; default: both).
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case "$LINK" in /*) SELF="$LINK" ;; *) SELF="$(dirname "$SELF")/$LINK" ;; esac
+done
+DIR="$(cd "$(dirname "$SELF")/../policies" && pwd)"
+[ $# -eq 0 ] && set -- vault-retrieval vault-capture
+for t in "$@"; do
+  f="$DIR/$t.md"
+  [ -f "$f" ] || { echo "vault-policy: unknown topic '$t' (vault-retrieval, vault-capture)" >&2; exit 2; }
+  cat "$f"; echo
+done

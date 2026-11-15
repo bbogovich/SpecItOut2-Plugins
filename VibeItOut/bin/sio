@@ -1,0 +1,24 @@
+#!/bin/sh
+# sio — VibeItOut's dispatcher (its own file; everything it calls besides scripts/vibe.py is copied from SpecItOut).
+#   run | commit | health | graduate      → scripts/vibe.py (P71)
+#   init --layout prototype               → scripts/vibe.py; any other layout → the copied scripts/lifecycle.py
+#   env | context | change | handoff | reconcile | source → scripts/lifecycle.py
+#   templates                             → scripts/templates.py
+#   everything else (issues, spec, …)     → the copied issue client, through scripts/issues.py
+set -e
+. "$(dirname "$0")/_py.sh"
+case "${1:-}" in
+  run|commit|health|graduate)
+    exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/vibe.py" "$@" ;;
+  init)
+    case " $* " in
+      *" --layout prototype "*|*" --layout=prototype "*) exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/vibe.py" "$@" ;;
+      *) exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/lifecycle.py" "$@" ;;
+    esac ;;
+  env|context|change|handoff|reconcile|source)
+    exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/lifecycle.py" "$@" ;;
+  templates)
+    shift; exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/templates.py" "$@" ;;
+  *)
+    exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/issues.py" "$@" ;;
+esac

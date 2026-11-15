@@ -1,0 +1,29 @@
+# Changelog
+
+## 2.0.0-proposal.16 — 2026-11-15
+- Policy `docs-sites`: every MkDocs site keeps a `requirements.txt` beside `mkdocs.yml` naming its Python dependencies; `sio-docs build` writes a first one if missing (from the theme, extensions and plugins it uses), the `docs-site` template ships one, and `publish-pages` refuses a site without it.
+- Runtime tests that checked the 1.x skill documents removed (`test_sdd_init`, `test_skills_queue`, `test_skills_sync`); the runtime suite passes.
+
+## 2.0.0-proposal.15 — 2026-11-15
+- The vault moved out: skills `vault-query`, `vault-capture`, `vault-maintain`, agents `vault-librarian`, `vault-scribe`, `vault-curator`, policies `vault-retrieval`, `vault-capture`, `bin/sio-vault`, the session-start vault line and the end-of-turn nudge now live only in VaultItOut, which SpecItOut requires. The guard no longer gates `sio-vault`; agents load vault policies with `vault-policy`.
+
+## 2.0.0-proposal.14 — 2026-11-15
+- Moved into the SpecItOut-Plugins repository; the Python runtime is now `../runtime` (default of `build_plugin.py`, no `--runtime` needed); the frozen SpecItOut repository is no longer used.
+- One marketplace for all three plugins: `specitout-plugins` (repository root).
+
+## 2.0.0-proposal.11 — 2026-11-15
+- Implementation projects (P75): `sio init --impl-kind … --lang … --platform … --framework … --targets … --deps … --template …`;
+  `sio templates list|show|match`; 11 bootstrap templates (libraries include a reference app with integration tests);
+  the implementation site on a `docs` worktree with the ledger and costs.
+- Twelve policy topics: `impl-common`, `impl-app`, `impl-library`, `impl-headless`, `impl-macos`, `impl-windows`,
+  `impl-linux`, `impl-mobile`, `impl-electron`, `impl-positron` (provisional), `impl-qt`, `delegation`. The guard
+  requires a project's profiles before its first source edit.
+- `sio-delegate` (P76) and `sio-cost` (P77).
+- Skills and agents cleaned up: contradictions resolved, repeated rules moved into one policy each, stale names fixed;
+  author, tester, implementer and initializer agents wired to their skills; three unused agents removed.
+- Folder renamed from `AI/` to `Plugin/`; `LICENSE`, `CHANGELOG.md`, `icon.svg`, `.gitignore`; strict validation passes.
+- `sio-docs`: `ledger` (P74), `order` and `requires` (P72), `additive` records for definitions; release stamps new items.
+
+## 2.0.0-proposal.1–10
+- The plugin architecture (P70), the policy guard, host adapters for Qwen Code and OpenCode, and the rename of the
+  clients to `sio-*`.

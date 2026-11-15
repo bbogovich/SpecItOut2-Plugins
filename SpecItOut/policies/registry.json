@@ -1,0 +1,236 @@
+{
+  "_comment": "Policy topics. A topic loads when a skill or agent asks for it (sio-policy need|show), or when the guard stops a Bash command matching `bash` or an edit to a project-relative path matching `paths`. Each rule lives in exactly one policy (policy.py audit checks).",
+  "version": 1,
+  "topics": {
+    "lifecycle": {
+      "file": "lifecycle.md",
+      "summary": "Nine stages, activities, roles, gates, issue types, layers at fault",
+      "bash": [
+        "\\bsio\\s+correct\\s+(file|status)\\b"
+      ]
+    },
+    "conventions": {
+      "file": "conventions.md",
+      "summary": "IDs, prefixes, qualification, the citation grammar"
+    },
+    "spec-format": {
+      "file": "spec-format.md",
+      "summary": "Tier A items: front matter, clauses, prose, status, pages, generated files",
+      "paths": [
+        "(^|/)(spec|definition)/(requirements|features|architecture|model|decisions|views|design|personas)/"
+      ]
+    },
+    "definition": {
+      "file": "definition.md",
+      "summary": "Features, acceptance criteria, use cases, personas, sources, overview pages",
+      "paths": [
+        "(^|/)definition/(features|personas|decisions|sources)/"
+      ],
+      "bash": [
+        "\\bsio\\s+source\\s+ingest\\b"
+      ]
+    },
+    "design-objects": {
+      "file": "design-objects.md",
+      "summary": "UX items: levels, element/state/interaction clauses, layouts",
+      "paths": [
+        "(^|/)design/UX-\\d+/"
+      ]
+    },
+    "architecture": {
+      "file": "architecture.md",
+      "summary": "The Architect stage: A-/M-/ADR- items, impact, scope rules, promotion",
+      "paths": [
+        "(^|/)spec/(architecture|model|decisions|views)/",
+        "/requirements/[^/]+/(architecture|model|views)/"
+      ],
+      "bash": [
+        "\\bsio-docs\\s+promote\\b"
+      ]
+    },
+    "change-control": {
+      "file": "change-control.md",
+      "summary": "Drafts, change records, kinds, change sets, approval, corrections",
+      "bash": [
+        "\\bsio-docs\\s+(draft|record|new)\\b",
+        "\\bsio\\s+change\\s+(start|record)\\b"
+      ],
+      "paths": [
+        "/\\.draft/"
+      ]
+    },
+    "versioning": {
+      "file": "versioning.md",
+      "summary": "Version bumps, pins, handoff stamps, reconciliation",
+      "bash": [
+        "\\bsio-docs\\s+release\\b",
+        "\\bsio\\s+(handoff|reconcile)\\b",
+        "\\bsio\\s+change\\s+apply\\b"
+      ]
+    },
+    "review-policy": {
+      "file": "review-policy.md",
+      "summary": "Who approves each stage, presets (standard, fast-track, prototype, full-automatic), floors"
+    },
+    "prototype": {
+      "file": "prototype.md",
+      "summary": "The prototype workflow: request to running record to queue, in one pass",
+      "bash": [
+        "\\bsio\\s+init\\b.*--layout\\s+(standalone|prototype)"
+      ]
+    },
+    "test-first": {
+      "file": "test-first.md",
+      "summary": "Specification test cases, levels, red-green-expand, implementation tests, Test stage items",
+      "paths": [
+        "(^|/)TC-M?\\d+\\.md$"
+      ],
+      "bash": [
+        "\\bsio\\s+items\\s+(add|result|accept)\\b"
+      ]
+    },
+    "agent-contract": {
+      "file": "agent-contract.md",
+      "summary": "Rules every agent run follows; how agents are invoked and bounded"
+    },
+    "issues-client": {
+      "file": "issues-client.md",
+      "summary": "sio: actors, lifecycle labels, the queue and run ownership, comments",
+      "bash": [
+        "\\bsio\\s+issues\\s+(create|comment|label|edit|close|reopen|enqueue|start|finish|cancel|dispatch)\\b"
+      ]
+    },
+    "docs-sites": {
+      "file": "docs-sites.md",
+      "summary": "Narrative pages, page IDs, navigation, the implementation site and its ledger, publishing",
+      "paths": [
+        "(^|/)(spec|definition)/narrative/",
+        "(^|/)(spec|definition)/site\\.yml$",
+        "(^|/)site\\.yml$"
+      ],
+      "bash": [
+        "\\bsio-docs\\s+ledger\\s+(record|page)\\b"
+      ]
+    },
+    "dependencies": {
+      "file": "dependencies.md",
+      "summary": "Third-party dependencies avoided by default; licences; languages",
+      "bash": [
+        "\\b(pip3?|npm|pnpm|yarn|brew|cargo|gem)\\s+(install|add)\\b",
+        "\\bswift\\s+package\\s+add-dependency\\b",
+        "\\bpoetry\\s+add\\b"
+      ]
+    },
+    "impl-common": {
+      "file": "impl-common.md",
+      "summary": "Implementation projects: manifest choices, structure, work, builds, releases",
+      "profile": true,
+      "bash": [
+        "\\bsio\\s+init\\b.*--impl-kind\\b",
+        "\\bsio\\s+templates\\s+(match|show)\\b"
+      ]
+    },
+    "impl-app": {
+      "file": "impl-app.md",
+      "summary": "Applications: layers, screens and states, accessibility, settings, startup",
+      "profile": true
+    },
+    "impl-library": {
+      "file": "impl-library.md",
+      "summary": "Libraries: library, tests, reference app with integration tests; API rules",
+      "profile": true
+    },
+    "impl-headless": {
+      "file": "impl-headless.md",
+      "summary": "Command-line tools and services: output, exit codes, config, logs, health",
+      "profile": true
+    },
+    "impl-macos": {
+      "file": "impl-macos.md",
+      "summary": "Native macOS and Apple platforms: Swift, SwiftUI, SPM, sandbox, distribution",
+      "profile": true
+    },
+    "impl-windows": {
+      "file": "impl-windows.md",
+      "summary": "Native Windows: C#/.NET, WinUI 3 or WPF, analyzers, MSIX",
+      "profile": true
+    },
+    "impl-linux": {
+      "file": "impl-linux.md",
+      "summary": "Native Linux: GTK 4 via Rust, XDG, Flatpak, systemd",
+      "profile": true
+    },
+    "impl-mobile": {
+      "file": "impl-mobile.md",
+      "summary": "Mobile and tablet: what iOS/iPadOS and Android share; iOS specifics",
+      "profile": true
+    },
+    "impl-electron": {
+      "file": "impl-electron.md",
+      "summary": "Electron: security settings, web components, lean npm",
+      "profile": true
+    },
+    "impl-positron": {
+      "file": "impl-positron.md",
+      "summary": "Positron (.NET host, web UI): provisional rules",
+      "profile": true
+    },
+    "impl-qt": {
+      "file": "impl-qt.md",
+      "summary": "Qt 6: C++/CMake, licensing, layers",
+      "profile": true
+    },
+    "delegation": {
+      "file": "delegation.md",
+      "summary": "Model allocation per agent; delegating functions to subagents or other harnesses; result convention; token cost",
+      "bash": [
+        "\\bsio-delegate\\s+(run|which|answer)\\b",
+        "\\bsio-cost\\s+(mark|record)\\b"
+      ]
+    },
+    "release": {
+      "file": "release.md",
+      "summary": "The Deliver stage: candidate, readiness, notes, go/no-go, record, tag, publish",
+      "bash": [
+        "\\bsio\\s+release\\s+record\\b"
+      ]
+    },
+    "setup": {
+      "file": "setup.md",
+      "summary": "Global configuration: the context block, specitout.json (delegation, pricing), per-host setup",
+      "bash": [
+        "\\bsio\\s+config\\s+set\\b"
+      ]
+    },
+    "impl-rust": {
+      "file": "impl-rust.md",
+      "summary": "Rust: MSRV, workspace with a core crate, exact pins, cargo-deny, errors, async",
+      "profile": true
+    },
+    "impl-go": {
+      "file": "impl-go.md",
+      "summary": "Go: standard library first, cmd/internal layout, errors, contexts, govulncheck",
+      "profile": true
+    },
+    "impl-web": {
+      "file": "impl-web.md",
+      "summary": "Web front ends: web components by default, framework rules, CSP, npm hygiene, static builds",
+      "profile": true
+    },
+    "impl-server": {
+      "file": "impl-server.md",
+      "summary": "Production servers: allowed stacks (no Node/PHP), ASVS baseline, auth, headers, supply chain, containers",
+      "profile": true
+    },
+    "impl-game": {
+      "file": "impl-game.md",
+      "summary": "Games: engine pins, fixed-timestep simulation, deterministic headless tests, assets, platform hooks",
+      "profile": true
+    },
+    "impl-android": {
+      "file": "impl-android.md",
+      "summary": "Android: Kotlin, Compose, single activity, :core JVM module, version catalog, locking, SDK levels",
+      "profile": true
+    }
+  }
+}

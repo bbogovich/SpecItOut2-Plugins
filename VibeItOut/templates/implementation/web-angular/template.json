@@ -1,0 +1,21 @@
+{
+  "id": "web-angular",
+  "title": "Web front end (Angular: standalone components, signals, zoneless; static build)",
+  "kind": "app",
+  "platforms": ["web"],
+  "framework": "angular",
+  "language": "typescript",
+  "targets": ["desktop", "tablet", "mobile"],
+  "profiles": ["impl-common", "impl-app", "impl-web"],
+  "build": "npm run build",
+  "test": "npm test -- --watch=false",
+  "allow": ["npm run build", "npm test", "npm start", "npx ng", "npm ci", "npm audit"],
+  "gitignore": ["node_modules/", "dist/", ".angular/", "coverage/", "out-tsc/"],
+  "scaffold": ["npx -y @angular/cli@latest new {{lower}} --directory . --routing --style=css --ssr=false --skip-git --defaults"],
+  "post": [],
+  "remove": [],
+  "status": "ready",
+  "preference": -1,
+  "verified": true,
+  "notes": "Used only when the client requires Angular (the developer's default is web components). Scaffolded by the current Angular CLI (verified with 22.2): standalone components, signals and zoneless change detection are its defaults, strict TypeScript, routing, no SSR, Vitest unit tests through `ng test`. The build is static (dist/<name>/browser), so no Node at runtime; the API lives in a production server template. The CLI installs packages during `ng new`; package-lock.json is committed. Pure logic goes in src/app/core/ with no Angular import."
+}

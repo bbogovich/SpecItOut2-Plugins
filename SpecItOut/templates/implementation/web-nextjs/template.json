@@ -1,0 +1,21 @@
+{
+  "id": "web-nextjs",
+  "title": "Web front end (Next.js App Router, TypeScript) — front end / BFF only",
+  "kind": "app",
+  "platforms": ["web"],
+  "framework": "nextjs",
+  "language": "typescript",
+  "targets": ["desktop", "tablet", "mobile"],
+  "profiles": ["impl-common", "impl-app", "impl-web"],
+  "build": "npm run build",
+  "test": "npm test",
+  "allow": ["npm run build", "npm test", "npm run dev", "npm run lint", "npm ci", "npm audit"],
+  "gitignore": ["node_modules/", ".next/", "out/", "next-env.d.ts", "*.tsbuildinfo"],
+  "scaffold": ["npx -y create-next-app@latest {{lower}} --ts --app --eslint --no-tailwind --src-dir --import-alias @/* --use-npm --disable-git --yes && cp -R {{lower}}/. . && rm -rf {{lower}}"],
+  "post": ["npm pkg set scripts.test=\"node --test test/*.test.mjs\""],
+  "remove": [],
+  "status": "ready",
+  "preference": -2,
+  "verified": true,
+  "notes": "Front end / backend-for-frontend only: Node runs it in production only as the web tier, never as the API — the API lives in go-service, dotnet-service or rust-service. Prefer `output: 'export'` (static) in next.config.ts when no server features are needed. Never rely on middleware alone for authorization (CVE-2025-29927): check access in every server action, route handler and data access. Keep Next.js and React patched — at least the releases fixing CVE-2025-55182 (React2Shell: Next 15.5.7 / 16.0.7) and whatever is current; `npm audit` at every release. Scaffolded with create-next-app (verified with 16.4); pure logic in src/lib/ is tested with Node's built-in runner (no test framework added). create-next-app also writes AGENTS.md (Next.js agent rules pointing at the docs bundled in node_modules/next); keep it."
+}

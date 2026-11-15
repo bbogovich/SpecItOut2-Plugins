@@ -1,0 +1,26 @@
+# Changelog
+
+## 0.1.0-proposal.7 — 2026-11-15
+- Re-copied from SpecItOut 2.0.0-proposal.16 (MkDocs `requirements.txt` rule).
+
+## 0.1.0-proposal.6 — 2026-11-15
+- No longer copies the vault skills, agents, policies or `sio-vault` from SpecItOut; they come from VaultItOut, which VibeItOut requires.
+
+## 0.1.0-proposal.5 — 2026-11-15
+- Skill `vibe-plan` and agent `prototype-planner`: ingest documents into a staged implementation plan (stages as milestones) that forms or amends the queue.
+- Moved into SpecItOut-Plugins; `build_vibeitout.py` copies from `../SpecItOut` by default; marketplace `specitout-plugins`.
+
+## 0.1.0-proposal.4 — 2026-11-15
+- Re-copied the shared files from SpecItOut-Plugin 2.0.0-proposal.13 (refreshed bundled runtime).
+
+## 0.1.0-proposal.1 — 2026-11-15
+- First build of the VibeItOut plugin (proposal P71, `SpecItOut-VibeItOut.pdf`, sections 3–10 and 13).
+- `sio init --layout prototype`: one repository — code on `main`, the definition, specification and
+  implementation tiers on an orphan `docs` branch checked out at `../<name>.docs`, an orphan `issues` branch.
+- `sio run play|pause|stop|status|next`, `sio commit`, `sio health`, `sio graduate --check|--freeze|--to`
+  (scripts/vibe.py); `tests/test_vibe.py`.
+- Skills `vibe-init`, `vibe-change`, `vibe-run`, `vibe-answer`, `vibe-audit`, `vibe-status`, `vibe-graduate`,
+  plus the shared `vault-query` and `vault-capture`. Agents `prototype-implementer`, `definition-auditor`,
+  `specification-auditor`, `code-auditor`, `site-auditor`, plus the shared `vault-librarian` and `vault-scribe`.
+- Policies `vibe-flow`, `vibe-queue`, `vibe-audit`, `graduation`; shared topics copied from SpecItOut
+  2.0.0-proposal.11 (see `shared.json`).

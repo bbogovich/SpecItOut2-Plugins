@@ -1,0 +1,312 @@
+"""Vault → graph indexer.
+
+Incremental by default: a file whose mtime is unchanged is skipped.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import sys
+
+from .db import open_db, set_meta
+from .frontmatter import (
+    extract_keywords, extract_tags, extract_wikilinks, parse_note, strip_wikilink, utf16_key,
+)
+from .jscompat import (
+    DOT, ML_END, ML_START, S, coalesce, dumps, iso_from_ms, js_str, mtime_ms, now_iso, now_ms,
+    trim, truthy,
+)
+from .semantics import DEFAULT_CONFIDENCE, DEFAULT_STATUS, NOTE_TYPES, STATUSES, UNTYPED_REL, UNTYPED_WEIGHT, rel_weight
+
+
+def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False) -> dict:
+    started = now_ms()
+    db = open_db(cfg["db"])
+    summary = {"indexed": 0, "skipped": 0, "removed": 0, "edges": 0,
+               "annotated_edges": 0, "dangling": 0, "invalid_rel": 0, "legacy_rel": 0}
+    vault = cfg["vault"]
+
+    if paths:
+        files = [p if p.startswith(vault) else os.path.join(vault, p) for p in paths]
+    else:
+        files = walk_vault(vault, cfg["ignoreDirs"])
+    name_index = build_name_index(vault, cfg["ignoreDirs"])
+
+    def index_one(abs_path):
+        rel_path = os.path.relpath(abs_path, vault)
+        try:
+            st = os.stat(abs_path)
+        except OSError:
+            return
+        mtime = iso_from_ms(mtime_ms(st))
+
+        if not full:
+            existing = db.get("SELECT updated_at, content_hash FROM nodes WHERE path = ?", rel_path)
+            if existing and existing["updated_at"] == mtime:
+                summary["skipped"] += 1
+                return
+
+        with open(abs_path, "rb") as fh:
+            raw = fh.read().decode("utf-8", errors="replace")
+        digest = hashlib.sha1(raw.encode("utf-8", errors="surrogatepass")).hexdigest()[:16]
+
+        if not full:
+            existing = db.get("SELECT updated_at, content_hash FROM nodes WHERE path = ?", rel_path)
+            if existing and existing["content_hash"] == digest:
+                db.run("UPDATE nodes SET updated_at = ?, indexed_at = datetime('now') WHERE path = ?", mtime, rel_path)
+                summary["skipped"] += 1
+                return
+
+        parsed = parse_note(raw)
+        fm, body, semantic_links = parsed["frontmatter"], parsed["body"], parsed["links"]
+        tags = extract_tags(fm, body)
+        keywords = extract_keywords(fm)
+        segments = rel_path.split(os.sep)
+
+        fm_title = fm.get("title")
+        node = {
+            "path": rel_path,
+            "title": js_str(fm_title if truthy(fm_title) else _basename_md(rel_path)),
+            "type": _normalize_enum(fm.get("type"), list(NOTE_TYPES.keys()), ""),
+            "area": segments[0] if len(segments) > 1 else "",
+            "project": js_str(coalesce(fm.get("project"), _infer_project(segments), "")),
+            "status": _normalize_enum(fm.get("status"), STATUSES, DEFAULT_STATUS),
+            "confidence": js_str(coalesce(fm.get("confidence"), DEFAULT_CONFIDENCE)).lower(),
+            "source": js_str(coalesce(fm.get("source"), "")),
+            "tags": dumps(tags),
+            "keywords": dumps(keywords),
+            "summary": _first_meaningful_line(body),
+            "word_count": _count_words(body),
+            "created": js_str(coalesce(fm.get("created"), "")),
+            "updated_at": mtime,
+            "content_hash": digest,
+        }
+        db.run_named("""
+      INSERT INTO nodes (path, title, type, area, project, status, confidence, source,
+                         tags, keywords, summary, word_count, created, updated_at, content_hash)
+      VALUES (:path, :title, :type, :area, :project, :status, :confidence, :source,
+              :tags, :keywords, :summary, :word_count, :created, :updated_at, :content_hash)
+      ON CONFLICT(path) DO UPDATE SET
+        title = excluded.title, type = excluded.type, area = excluded.area,
+        project = excluded.project, status = excluded.status,
+        confidence = excluded.confidence, source = excluded.source,
+        tags = excluded.tags, keywords = excluded.keywords, summary = excluded.summary,
+        word_count = excluded.word_count, created = excluded.created,
+        updated_at = excluded.updated_at, content_hash = excluded.content_hash,
+        indexed_at = datetime('now')
+    """, node)
+        db.run("DELETE FROM node_fts WHERE path = ?", rel_path)
+        fts_body = _utf16_slice(body, cfg["maxFtsBytes"]) if st.st_size > cfg["maxFtsBytes"] else body
+        db.run("INSERT INTO node_fts (path, title, tags, headings, body) VALUES (?, ?, ?, ?, ?)",
+               rel_path, node["title"], " ".join(tags), " · ".join(_extract_headings(body)), fts_body)
+
+        db.run("DELETE FROM edges WHERE src_path = ?", rel_path)
+        db.run("DELETE FROM tags WHERE path = ?", rel_path)
+        db.run("DELETE FROM issues WHERE path = ?", rel_path)
+        for tag in tags:
+            db.run("INSERT OR IGNORE INTO tags (path, tag) VALUES (?, ?)", rel_path, tag)
+        db.run("DELETE FROM keywords WHERE path = ?", rel_path)
+        for kw in keywords:
+            db.run("INSERT OR IGNORE INTO keywords (path, keyword) VALUES (?, ?)", rel_path, kw)
+
+        def issue(kind, detail):
+            db.run("INSERT OR IGNORE INTO issues (path, kind, detail) VALUES (?, ?, ?)", rel_path, kind, detail)
+
+        annotations = set()
+        for link in semantic_links:
+            annotations.add(strip_wikilink(link["target"]).lower())
+            if not link["relValid"]:
+                summary["invalid_rel"] += 1
+                issue("invalid-rel", js_str(coalesce(link["relRaw"], "")))
+            elif link["relLegacy"]:
+                summary["legacy_rel"] += 1
+                issue("legacy-rel", f"{js_str(link['relRaw'])} -> {link['rel']}")
+
+        body_links = extract_wikilinks(body)
+        emitted = set()
+
+        def write_edge(target_raw, rel, weight, annotated, link_text=None, is_embed=False, note=None):
+            resolved = resolve_link(target_raw, rel_path, name_index)
+            key = f"{resolved['path']}|{rel}"
+            if key in emitted:
+                return
+            emitted.add(key)
+            db.run("""
+      INSERT OR REPLACE INTO edges (src_path, dst_path, rel, weight, link_text, is_embed, annotated, note)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, rel_path, resolved["path"], rel, weight, coalesce(link_text, ""),
+                   1 if is_embed else 0, 1 if annotated else 0, coalesce(note, ""))
+            summary["edges"] += 1
+            if annotated:
+                summary["annotated_edges"] += 1
+            if not resolved["exists"]:
+                summary["dangling"] += 1
+                issue("dangling-link", resolved["path"])
+            if resolved["ambiguous"]:
+                issue("ambiguous-link", target_raw)
+
+        for link in semantic_links:
+            write_edge(link["target"], link["rel"], link["weight"], True, note=link["note"])
+        for link in body_links:
+            if strip_wikilink(link["target"]).lower() in annotations:
+                continue
+            write_edge(link["target"], UNTYPED_REL,
+                       rel_weight("part-of") if link["isEmbed"] else UNTYPED_WEIGHT,
+                       False, link_text=link["alias"], is_embed=link["isEmbed"])
+        summary["indexed"] += 1
+
+    on_disk = set()
+    for abs_path in files:
+        on_disk.add(os.path.relpath(abs_path, vault))
+        try:
+            with db.transaction():
+                index_one(abs_path)
+        except Exception as err:  # one bad note must not stop the index
+            if not quiet:
+                print(f"WARN {os.path.relpath(abs_path, vault)}: {err}", file=sys.stderr)
+
+    if not paths:
+        stored = [r["path"] for r in db.all("SELECT path FROM nodes")]
+        for path in stored:
+            if path in on_disk:
+                continue
+            with db.transaction():
+                db.run("DELETE FROM nodes WHERE path = ?", path)
+                db.run("DELETE FROM node_fts WHERE path = ?", path)
+                db.run("DELETE FROM issues WHERE path = ?", path)
+                summary["removed"] += 1
+
+    set_meta(db, "last_indexed", now_iso())
+    set_meta(db, "vault_path", vault)
+    if full:
+        set_meta(db, "last_full_index", now_iso())
+    result = {**summary, "elapsed_ms": now_ms() - started, "vault": vault, "db": cfg["db"]}
+    db.close()
+    return result
+
+
+# ── helpers ──────────────────────────────────────────────────────────────────
+
+
+def walk_vault(root: str, ignore_dirs) -> list[str]:
+    ignore = set(ignore_dirs)
+    out = []
+    stack = [root]
+    while stack:
+        d = stack.pop()
+        try:
+            entries = list(os.scandir(d))
+        except OSError:
+            continue
+        for entry in entries:
+            if entry.name.startswith(".") or entry.name in ignore:
+                continue
+            full = os.path.join(d, entry.name)
+            # Dirent types, not stat: a symlink is neither file nor directory.
+            if entry.is_dir(follow_symlinks=False):
+                stack.append(full)
+            elif entry.is_file(follow_symlinks=False) and os.path.splitext(entry.name)[1].lower() == ".md":
+                out.append(full)
+    return sorted(out, key=utf16_key)
+
+
+def build_name_index(root, ignore_dirs) -> dict:
+    index: dict = {}
+    for abs_path in walk_vault(root, ignore_dirs):
+        rel = os.path.relpath(abs_path, root)
+        index.setdefault(_basename_md(rel).lower(), []).append(rel)
+    return index
+
+
+def _basename_md(p: str) -> str:
+    """path.basename(p, '.md')"""
+    b = p.rstrip("/").rsplit("/", 1)[-1]
+    return b[:-3] if b.endswith(".md") and b != ".md" else b
+
+
+def resolve_link(target_raw, source_rel, name_index) -> dict:
+    target = strip_wikilink(target_raw)
+
+    # Relative targets resolve against the LINKING note's directory first.
+    if target.startswith("./") or target.startswith("../") or "/../" in target:
+        with_ext = target if target.endswith(".md") else f"{target}.md"
+        resolved = "/".join(os.path.normpath(os.path.join(os.path.dirname(source_rel) or ".", with_ext)).split(os.sep))
+        # A link escaping the vault root cannot refer to a note; report it instead.
+        if not resolved.startswith(".."):
+            candidates = name_index.get(_basename_md(resolved).lower(), [])
+            return {"path": resolved, "exists": resolved in candidates, "ambiguous": False}
+
+    if "/" in target:
+        with_ext = target if target.endswith(".md") else f"{target}.md"
+        candidates = name_index.get(_basename_md(with_ext).lower(), [])
+        if with_ext in candidates:
+            return {"path": with_ext, "exists": True, "ambiguous": False}
+        suffix = next((c for c in candidates if c.endswith(f"/{with_ext}")), None)
+        if suffix:
+            return {"path": suffix, "exists": True, "ambiguous": False}
+        return {"path": with_ext, "exists": False, "ambiguous": False}
+
+    candidates = name_index.get(_basename_md(target).lower())
+    if not candidates:
+        return {"path": f"{target}.md", "exists": False, "ambiguous": False}
+    if len(candidates) == 1:
+        return {"path": candidates[0], "exists": True, "ambiguous": False}
+
+    # Ambiguous: prefer the candidate sharing the longest directory prefix with the source.
+    src_dir = (os.path.dirname(source_rel) or ".").split(os.sep)
+    best, best_score = candidates[0], -1
+    for candidate in candidates:
+        parts = (os.path.dirname(candidate) or ".").split(os.sep)
+        score = 0
+        while score < len(parts) and score < len(src_dir) and parts[score] == src_dir[score]:
+            score += 1
+        if score > best_score:
+            best_score, best = score, candidate
+    return {"path": best, "exists": True, "ambiguous": True}
+
+
+def _normalize_enum(value, allowed, fallback):
+    v = trim(js_str(coalesce(value, ""))).lower()
+    return v if v in allowed else fallback
+
+
+def _infer_project(segments) -> str:
+    if len(segments) >= 3 and segments[0] == "Projects":
+        return segments[1]
+    return ""
+
+
+def _count_words(body: str) -> int:
+    return len([w for w in re.split(S + "+", body) if w])
+
+
+_HEADING = re.compile(ML_START + r"#{1,6}[ \t]+(" + DOT + r"+)" + ML_END)
+
+
+def _extract_headings(body: str) -> list[str]:
+    return [trim(m.group(1)) for m in _HEADING.finditer(body)]
+
+
+def _utf16_slice(s: str, n: int) -> str:
+    """String.prototype.slice(0, n) — counts UTF-16 code units. A pair split in half leaves
+    a lone surrogate, which SQLite stores as U+FFFD (as a JS UTF-8 encoder does)."""
+    units = s.encode("utf-16-le", "surrogatepass")
+    if len(units) <= 2 * n:
+        return s
+    cut = units[: 2 * n].decode("utf-16-le", "surrogatepass")
+    if cut and 0xD800 <= ord(cut[-1]) <= 0xDBFF:
+        cut = cut[:-1] + "�"
+    return cut
+
+
+def _first_meaningful_line(body: str) -> str:
+    for line in re.split(r"\r?\n", body):
+        t = trim(line)
+        if not t or t.startswith("#") or t.startswith(">") or t.startswith("---"):
+            continue
+        if re.match(r"\A!?\[\[", t):
+            continue
+        return _utf16_slice(t.replace("**", ""), 220)
+    return ""

@@ -1,0 +1,5 @@
+#!/bin/sh
+# sio-policy — the policy guard and on-demand policies (scripts/policy.py)
+set -e
+. "$(dirname "$0")/_py.sh"
+exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/policy.py" "$@"

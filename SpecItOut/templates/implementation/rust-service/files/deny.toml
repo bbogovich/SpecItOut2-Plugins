@@ -1,0 +1,21 @@
+# cargo-deny: `cargo deny check` in CI and before every release (policy impl-rust).
+[graph]
+all-features = true
+
+[advisories]
+# RustSec advisories: vulnerable and unmaintained crates fail the check.
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Permissive licences only. No GPL; LGPL/MPL need a recorded `dependencies` decision before they are added.
+allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib", "CC0-1.0"]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

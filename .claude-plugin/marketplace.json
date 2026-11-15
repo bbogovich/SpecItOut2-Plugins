@@ -1,0 +1,10 @@
+{
+  "name": "specitout-plugins",
+  "owner": { "name": "DevTooling" },
+  "description": "SpecItOut plugins: VaultItOut (knowledge vault, enable globally), SpecItOut (spec-driven lifecycle) and VibeItOut (prototype workflow), enabled per project.",
+  "plugins": [
+    { "name": "vaultitout", "source": "./VaultItOut", "description": "Knowledge-vault graph for every session: policies, sio-vault, vault skills and agents" },
+    { "name": "specitout", "source": "./SpecItOut", "description": "SpecItOut lifecycle, formats, issues, policies and implementation templates" },
+    { "name": "vibeitout", "source": "./VibeItOut", "description": "VibeItOut prototype workflow: plan, queue, build, documents as built, graduation" }
+  ]
+}

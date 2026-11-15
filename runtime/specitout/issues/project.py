@@ -1,0 +1,159 @@
+"""Resolve a project: its root, backend, worktree location and workspace membership.
+
+`.specitout/sdd.json` is the sole marker that a project is set up for SpecItOut
+(R-ISSUE-001, R-WS-004): absent means *not configured*, never "forge-less".
+
+Workspace definitions are owned by the app, in ~/.claude/specitout-workspaces.json
+(see app Core/Workspace.swift, WorkspaceStore). This module only reads that file.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import gitops
+from .model import KINDS, LIFECYCLE, IssueError
+
+WORKSPACES_PATH = Path.home() / ".claude" / "specitout-workspaces.json"
+BACKENDS = ("none", "github", "gitea")
+# Forges the specification names but this client does not implement. A project declaring
+# one is reported as having an *unsupported* backend — never as forge-less (`none`) or as
+# unconfigured: either reading would split its issue record in two (R-ISSUE-022).
+UNSUPPORTED_BACKENDS = ("gitlab",)
+
+
+class UnsupportedBackend(IssueError):
+    """A project declares a forge this client does not support. `details` is merged into
+    the CLI's error document, so a caller can tell this apart from a misconfiguration."""
+
+    def __init__(self, message: str, *, backend: str, root: Path):
+        super().__init__(message)
+        self.details = {"backend": backend, "backend_status": "unsupported", "project_root": str(root)}
+
+
+@dataclass
+class Project:
+    root: Path
+    key: str                       # normalised absolute path — the project's identity
+    name: str
+    backend: str                   # none | github | gitea
+    sdd: dict
+    worktree: Path
+    workspaces: list[dict] = field(default_factory=list)   # [{id, name, role}]
+
+    @property
+    def owner(self) -> str:
+        return "local" if self.backend == "none" else self.sdd.get("owner", "")
+
+    @property
+    def repo(self) -> str:
+        return self.name if self.backend == "none" else self.sdd.get("repo", "")
+
+    @property
+    def kind(self) -> str:
+        """`specification` or `implementation` (R-ISSUE-009). Never guessed: a project that
+        does not declare it is misconfigured, and every operation that depends on it says so."""
+        kind = self.sdd.get("kind")
+        if kind not in KINDS:
+            found = "has no 'kind'" if kind is None else f"has kind {kind!r}"
+            raise IssueError(f"project {self.name} is misconfigured: {self.root}/.specitout/sdd.json {found}; "
+                             f"it must declare \"kind\": \"specification\" or \"implementation\" (R-ISSUE-009)")
+        return kind
+
+    def declared_labels(self) -> list[dict]:
+        """The topical labels a local project declares: sdd.json `labels: [{name, description}]`
+        (R-ISSUE-010). Lifecycle names are not topical, so they are never offered here."""
+        raw = self.sdd.get("labels")
+        if raw is None:
+            return []
+        if not isinstance(raw, list) or not all(isinstance(x, dict) and isinstance(x.get("name"), str)
+                                                and x["name"].strip() for x in raw):
+            raise IssueError(f"project {self.name} is misconfigured: sdd.json 'labels' must be a list of "
+                             "{\"name\": ..., \"description\": ...} objects (R-ISSUE-010)")
+        return [{"name": x["name"], "description": x.get("description") or ""}
+                for x in raw if x["name"] not in LIFECYCLE]
+
+    @property
+    def spec_path(self) -> Path:
+        rel = self.sdd.get("spec") or "../SpecItOut-Specification/docs"
+        return (self.root / rel).resolve()
+
+
+def normalise(path: str | Path) -> str:
+    """Canonical project identity: symlinks resolved.
+
+    realpath, not abspath: the same project is routinely reached by more than one path
+    — macOS maps /var to /private/var, and SpecItOut itself is also reached through the
+    ~/.claude/specitout-repo alias. Without resolving, one project reads as two, and a
+    workspace member never matches the repository it names.
+    """
+    p = os.path.realpath(os.path.expanduser(str(path)))
+    return p.rstrip("/") or "/"
+
+
+def worktree_path(worktrees_dir: str, key: str, name: str) -> Path:
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-") or "project"
+    digest = hashlib.sha1(key.encode()).hexdigest()[:10]
+    return Path(worktrees_dir) / f"{slug}-{digest}"
+
+
+def load_workspaces(path: Path = WORKSPACES_PATH) -> list[dict]:
+    """The app's workspace store; missing or unreadable means no workspaces (not an error)."""
+    try:
+        doc = json.loads(Path(path).read_text())
+    except (OSError, json.JSONDecodeError):
+        return []
+    return doc.get("workspaces", []) if isinstance(doc, dict) else []
+
+
+def memberships(key: str, workspaces: list[dict]) -> list[dict]:
+    out = []
+    for ws in workspaces:
+        roles = []
+        spec = (ws.get("specification") or {}).get("path")
+        if spec and normalise(spec) == key:
+            roles.append("specification")
+        for impl in ws.get("implementations") or []:
+            if impl.get("path") and normalise(impl["path"]) == key:
+                roles.append("implementation")
+        for role in roles:
+            out.append({"id": ws.get("id"), "name": ws.get("name"), "role": role})
+    return out
+
+
+def resolve(path: str | Path | None, cfg: dict, workspaces_path: Path | None = None) -> Project:
+    start = Path(path or os.getcwd())
+    if not start.exists():
+        raise IssueError(f"project path does not exist: {start}")
+    root = gitops.toplevel(start)
+    sdd_file = root / ".specitout" / "sdd.json"
+    if not sdd_file.exists():
+        raise IssueError(f"{root} is not configured for SpecItOut: no .specitout/sdd.json "
+                         "(the project has not been set up; see R-WS-004)")
+    try:
+        sdd = json.loads(sdd_file.read_text())
+    except json.JSONDecodeError as err:
+        raise IssueError(f"{sdd_file} is not valid JSON: {err}") from err
+    backend = sdd.get("forge", "none") or "none"
+    if backend in UNSUPPORTED_BACKENDS:
+        raise UnsupportedBackend(
+            f"{root}: the project's issue backend {backend!r} is unsupported — this client "
+            f"supports {', '.join(BACKENDS)}. Its issues are not read or written here, and it is "
+            "not treated as a project without a forge (R-ISSUE-022)", backend=backend, root=root)
+    if backend not in BACKENDS:
+        raise IssueError(f"{sdd_file}: unknown forge {backend!r}; expected one of {', '.join(BACKENDS)}")
+    if backend != "none" and not (sdd.get("owner") and sdd.get("repo")):
+        raise IssueError(f"{sdd_file}: forge {backend!r} requires 'owner' and 'repo'")
+    key = normalise(root)
+    name = sdd.get("project") or root.name
+    ws = load_workspaces(workspaces_path or WORKSPACES_PATH)
+    return Project(
+        root=root, key=key, name=name, backend=backend, sdd=sdd,
+        worktree=worktree_path(cfg["issues"]["worktrees"], key, name),
+        workspaces=memberships(key, ws),
+    )

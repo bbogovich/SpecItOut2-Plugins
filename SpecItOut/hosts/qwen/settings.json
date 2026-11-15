@@ -1,0 +1,46 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "name": "specitout-start",
+            "timeout": 15,
+            "command": "python3 \"<plugin>/scripts/policy.py\" hook session-start"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "specitout-guard",
+            "timeout": 10,
+            "command": "python3 \"<plugin>/scripts/policy.py\" hook pre-tool"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "specitout-mark",
+            "timeout": 10,
+            "command": "python3 \"<plugin>/scripts/policy.py\" hook post-tool"
+          }
+        ]
+      }
+    ]
+  },
+  "env": {
+    "SPECITOUT_PLUGIN_ROOT": "<plugin>",
+    "SPECITOUT_DATA": "~/.qwen/specitout"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "macos-swiftui-app",
+  "title": "Native macOS app (SwiftUI)",
+  "kind": "app",
+  "platforms": [
+    "macos"
+  ],
+  "framework": "swiftui",
+  "language": "swift",
+  "targets": [
+    "desktop"
+  ],
+  "profiles": [
+    "impl-common",
+    "impl-app",
+    "impl-macos"
+  ],
+  "build": "swift build",
+  "test": "swift test",
+  "gitignore": [
+    ".build/",
+    "*.xcuserstate",
+    "DerivedData/"
+  ],
+  "scaffold": [],
+  "status": "ready",
+  "notes": "An Xcode app project (signing, entitlements, assets) is added when distribution starts; the package keeps core and UI apart. Builds with `swift build` under the Command Line Tools; SwiftUI property-wrapper macros such as @State need Xcode."
+}

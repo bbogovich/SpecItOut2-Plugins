@@ -1,0 +1,18 @@
+{
+  "id": "generic",
+  "title": "Other / generic repository",
+  "kind": "other",
+  "platforms": [],
+  "framework": null,
+  "language": "unspecified",
+  "targets": [],
+  "profiles": [
+    "impl-common"
+  ],
+  "build": "",
+  "test": "",
+  "gitignore": [],
+  "scaffold": [],
+  "status": "ready",
+  "notes": "No structure beyond src/ and tests/; record the real choices in .specitout/sdd.json when they are made."
+}

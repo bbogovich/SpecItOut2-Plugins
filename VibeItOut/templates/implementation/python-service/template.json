@@ -1,0 +1,28 @@
+{
+  "id": "python-service",
+  "title": "Service / server backend (Python, standard library)",
+  "kind": "service",
+  "platforms": [
+    "linux",
+    "macos",
+    "windows"
+  ],
+  "framework": null,
+  "language": "python",
+  "targets": [
+    "service"
+  ],
+  "profiles": [
+    "impl-common",
+    "impl-headless"
+  ],
+  "build": "python3 -m {{pkg}}.service",
+  "test": "python3 -m unittest discover -s tests",
+  "gitignore": [
+    "__pycache__/",
+    ".venv/"
+  ],
+  "scaffold": [],
+  "status": "ready",
+  "notes": ""
+}

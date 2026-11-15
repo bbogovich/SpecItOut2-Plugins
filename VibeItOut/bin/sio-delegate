@@ -1,0 +1,4 @@
+#!/bin/sh
+# sio-delegate — see scripts/delegate.py
+. "$(dirname "$0")/_py.sh"
+exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/delegate.py" "$@"

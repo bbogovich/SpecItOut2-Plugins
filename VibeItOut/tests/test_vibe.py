@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""VibeItOut's own commands, end to end in a scratch directory under $TMPDIR:
+init → issues → run control → commit → health → graduate --check / --freeze / --to.
+
+    python3 tests/test_vibe.py
+
+Needs git (2.42 or later, for `git worktree add --orphan`). The steps that need the bundled issue client
+(lib/specitout) are skipped when it does not run. HOME points at the scratch directory, so the issue
+client's database and worktrees, and git's identity, never touch the developer's own.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SIO = str(ROOT / "bin" / "sio")
+SIO_DOCS = str(ROOT / "bin" / "sio-docs")
+
+
+def have_git() -> bool:
+    if not shutil.which("git"):
+        return False
+    v = subprocess.run(["git", "--version"], capture_output=True, text=True).stdout.split()[2].split(".")
+    return (int(v[0]), int(v[1])) >= (2, 42)
+
+
+@unittest.skipUnless(have_git(), "git 2.42+ is required")
+class VibeFlow(unittest.TestCase):
+    tmp: Path
+    env: dict
+    client = False
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="vibeitout-test-")).resolve()
+        (cls.tmp / "home").mkdir()
+        cls.env = {**os.environ, "HOME": str(cls.tmp / "home"), "SPECITOUT_ACTOR": "agent:test",
+                   "GIT_CONFIG_NOSYSTEM": "1"}
+        cls.env.pop("SPECITOUT_RUN", None)
+        cls.repo, cls.docs = cls.tmp / "acme", cls.tmp / "acme.docs"
+
+    @classmethod
+    def tearDownClass(cls):
+        if not os.environ.get("VIBE_KEEP"):
+            shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def sio(self, *args, cwd=None, ok=True) -> tuple[int, dict]:
+        r = subprocess.run([SIO, *args], cwd=cwd or self.repo, env=self.env, capture_output=True, text=True, timeout=300)
+        try:
+            data = json.loads(r.stdout)
+        except json.JSONDecodeError:
+            self.fail(f"sio {' '.join(args)}: not JSON: {r.stdout[-300:]} {r.stderr[-300:]}")
+        if ok:
+            self.assertEqual(r.returncode, 0, f"sio {' '.join(args)}: {data}")
+        return r.returncode, data
+
+    def git(self, cwd, *args) -> str:
+        return subprocess.run(["git", *args], cwd=cwd, env=self.env, capture_output=True, text=True, check=True).stdout.strip()
+
+    # -- init -------------------------------------------------------------------------------------
+
+    def test_01_init_dry_run_writes_nothing(self):
+        _, d = self.sio("init", "--name", "acme", "--layout", "prototype", "--dir", str(self.tmp),
+                        "--impl-kind", "cli", "--lang", "python", "--description", "An expense tracker.", cwd=self.tmp)
+        self.assertTrue(d["dry_run"])
+        self.assertIn(".specitout/sdd.json", d["main"])
+        self.assertIn(".specitout/docs.json", d["docs"])
+        self.assertIn("definition/sources/SRC-1.md", d["docs"])
+        self.assertFalse(self.repo.exists())
+
+    def test_02_init_apply(self):
+        _, d = self.sio("init", "--name", "acme", "--layout", "prototype", "--dir", str(self.tmp),
+                        "--impl-kind", "cli", "--lang", "python", "--description", "An expense tracker.", "--apply", cwd=self.tmp)
+        self.assertTrue(d["applied"])
+        self.assertEqual(d["docs_check"], "OK")
+        branches = self.git(self.repo, "branch", "--format=%(refname:short)").split()
+        self.assertEqual(sorted(branches), ["docs", "issues", "main"])
+        self.assertEqual(self.git(self.docs, "rev-parse", "--abbrev-ref", "HEAD"), "docs")
+        m = json.loads((self.repo / ".specitout" / "sdd.json").read_text())
+        self.assertEqual(m["kind"], "prototype")
+        self.assertEqual(m["docs"], {"branch": "docs", "worktree": "../acme.docs",
+                                     "tiers": ["definition", "specification", "implementation"]})
+        self.assertEqual(m["review"], {"preset": "prototype"})
+        self.assertIn("audit_every", m["health"])
+        s = json.loads((self.repo / ".claude" / "settings.json").read_text())
+        self.assertTrue(s["enabledPlugins"]["vibeitout@specitout-plugins"])
+        self.assertIn("VibeItOut", (self.repo / "CLAUDE.md").read_text())
+        dj = json.loads((self.docs / ".specitout" / "docs.json").read_text())
+        self.assertEqual(list(dj["tiers"]), ["definition", "specification", "implementation"])
+        for t in ("definition", "specification", "implementation"):
+            self.assertTrue((self.docs / t).is_dir(), t)
+        self.assertFalse((self.repo / "definition").exists(), "documents must not be on main")
+        # the main branch never carries documentation tiers; the docs branch never carries code
+        self.assertNotIn("src", self.git(self.docs, "ls-files").split("/"))
+        # a second init over it is refused
+        rc, d = self.sio("init", "--name", "acme", "--layout", "prototype", "--dir", str(self.tmp), "--apply",
+                         cwd=self.tmp, ok=False)
+        self.assertEqual(rc, 1)
+        self.assertIn("error", d)
+
+    # -- issues and run control ----------------------------------------------------------------------
+
+    def test_03_issues_and_run_control(self):
+        rc, d = self.sio("issues", "create", "--title", "Export CSV", "--type", "feature", "--spec-ref", "R-EXP-001",
+                         "--body", "> Add CSV export", ok=False)
+        type(self).client = rc == 0
+        if not self.client:
+            self.skipTest(f"issue client unavailable: {d.get('error')}")
+        self.sio("issues", "label", "1", "--set", "ready")
+        self.sio("issues", "create", "--title", "Filter", "--type", "feature", "--spec-ref", "R-EXP-002", "--depends-on", "1")
+        self.sio("issues", "label", "2", "--set", "ready")
+        self.sio("issues", "enqueue", "1", "2", "--action", "implement", "--plan")
+        _, d = self.sio("run", "status")
+        self.assertEqual(d["state"], "stopped")
+        _, d = self.sio("run", "play")
+        self.assertEqual(d["state"], "playing")
+        self.assertEqual(d["dispatched"], 2)
+        run = d["run"]
+        _, d = self.sio("run", "next")
+        self.assertEqual(d["issue"], 1, d)            # #2 depends on #1
+        self.sio("issues", "start", "1", "--run", run)
+        _, d = self.sio("run", "pause")
+        self.assertEqual(d["state"], "pausing")
+        _, d = self.sio("run", "stop")
+        self.assertEqual(d["state"], "interrupted")    # #1 is held
+        _, d = self.sio("run", "play")
+        self.assertTrue(d["resume_first"])
+        self.assertEqual(d["run"], run)
+        _, d = self.sio("run", "next")
+        self.assertTrue(d.get("held"))
+        _, d = self.sio("run", "status")
+        self.assertEqual(d["queue"].get("in-progress"), 1)
+        self.assertTrue((self.repo / ".specitout" / "run.json").exists())
+        self.assertNotIn("run.json", self.git(self.repo, "status", "--porcelain"))
+
+    # -- commit ---------------------------------------------------------------------------------------
+
+    def test_04_commit_refuses_code_without_documents(self):
+        with open(self.repo / "src" / "acme" / "cli.py", "a") as f:
+            f.write("\n# CSV export\n")
+        rc, d = self.sio("commit", "1", "--summary", "CSV export", ok=False)
+        self.assertEqual(rc, 1)
+        self.assertIn("no document", d["error"])
+
+    def test_05_commit_links_docs_and_code(self):
+        with open(self.docs / "implementation" / "narrative" / "index.md", "a") as f:
+            f.write("\nThe CLI exports CSV.\n")
+        _, d = self.sio("commit", "1", "--summary", "CSV export")
+        docs_head = self.git(self.docs, "rev-parse", "HEAD")
+        self.assertEqual(d["docs_commit"], docs_head)
+        body = self.git(self.repo, "log", "-1", "--format=%B")
+        self.assertIn("Issue: #1", body)
+        self.assertIn(f"Docs: {docs_head}", body)
+        if self.client:
+            self.assertIn("Spec-Ref: R-EXP-001", body)
+        self.assertIn("Issue: #1", self.git(self.docs, "log", "-1", "--format=%B"))
+        self.assertEqual(self.git(self.repo, "status", "--porcelain"), "")
+        self.assertEqual(self.git(self.docs, "status", "--porcelain"), "")
+
+    def test_06_commit_no_doc_change_and_refactor(self):
+        with open(self.repo / "README.md", "a") as f:
+            f.write("\nTypo fixed.\n")
+        _, d = self.sio("commit", "1", "--summary", "Fix a typo", "--no-doc-change", "typo", "--refactor")
+        self.assertNotIn("docs_commit", d)
+        body = self.git(self.repo, "log", "-1", "--format=%B")
+        self.assertIn("No-Doc-Change: typo", body)
+        self.assertIn("Refactor: yes", body)
+
+    def test_07_commit_refuses_failing_check(self):
+        bad = self.docs / "definition" / "features" / "F-1"
+        bad.mkdir(parents=True)
+        (bad / "requirement.md").write_text("---\nid: F-9\ntitle: wrong id\n---\n")
+        head = self.git(self.docs, "rev-parse", "HEAD")
+        rc, d = self.sio("commit", "1", "--summary", "broken", ok=False)
+        self.assertEqual(rc, 1)
+        self.assertIn("check fails", d["error"])
+        self.assertEqual(self.git(self.docs, "rev-parse", "HEAD"), head)
+        shutil.rmtree(self.docs / "definition" / "features")
+        subprocess.run([SIO_DOCS, "--root", str(self.docs), "build"], env=self.env, capture_output=True, check=True)
+        self.assertEqual(self.git(self.docs, "status", "--porcelain"), "")
+
+    def test_08_commit_refuses_documents_on_main(self):
+        (self.repo / "definition").mkdir()
+        (self.repo / "definition" / "x.md").write_text("misplaced\n")
+        rc, d = self.sio("commit", "1", "--summary", "misplaced", ok=False)
+        self.assertEqual(rc, 1)
+        self.assertIn("belong in", d["error"])
+        shutil.rmtree(self.repo / "definition")
+
+    # -- health ---------------------------------------------------------------------------------------
+
+    def test_09_health(self):
+        dup = "\n".join(f"    total_{i} = compute_value(items, index={i})" for i in range(8)) + "\n"
+        (self.repo / "src" / "acme" / "a.py").write_text("def a(items):\n" + dup + "    # TODO tidy\n")
+        (self.repo / "src" / "acme" / "b.py").write_text("def b(items):\n" + dup + "    # FIXME later\n")
+        with open(self.docs / "implementation" / "narrative" / "architecture" / "index.md", "a") as f:
+            f.write("\n- `a.py`, `b.py`: totals.\n")
+        self.sio("commit", "1", "--summary", "Totals")
+        _, h = self.sio("health")
+        for k in ("since_audit", "churn_hot", "large_files", "duplicate_blocks", "todo", "tests", "suspects",
+                  "unstable_items", "status", "advice"):
+            self.assertIn(k, h)
+        self.assertGreaterEqual(h["duplicate_blocks"], 2)
+        self.assertEqual(h["todo"], 2)
+        self.assertGreaterEqual(h["since_audit"], 3)
+        self.assertIn(h["status"], ("green", "amber", "red"))
+        _, h = self.sio("health", "--mark-audit")
+        self.assertIn("audit_marked", h)
+        _, h = self.sio("health")
+        self.assertEqual(h["since_audit"], 0)
+
+    def test_10_health_thresholds_from_manifest(self):
+        m = json.loads((self.repo / ".specitout" / "sdd.json").read_text())
+        m["health"]["thresholds"] = {"dup_amber": 1, "dup_red": 2}
+        (self.repo / ".specitout" / "sdd.json").write_text(json.dumps(m, indent=2) + "\n")
+        _, h = self.sio("health")
+        self.assertEqual(h["status"], "red")
+        self.assertIn("duplicated blocks", h["advice"])
+        self.git(self.repo, "checkout", "-q", ".specitout/sdd.json")
+
+    # -- graduation ------------------------------------------------------------------------------------
+
+    def test_11_graduate_check(self):
+        _, d = self.sio("graduate", "--check")
+        names = {c["name"]: c["ok"] for c in d["checks"]}
+        self.assertTrue(names["sio-docs check (all three tiers, requires acyclic)"])
+        self.assertTrue(names["main worktree clean"])
+        self.assertFalse(names["every requirement has a test case"])   # nothing specified yet
+        self.assertFalse(d["ready"])
+
+    def test_12_graduate_freeze(self):
+        if self.client:
+            self.sio("run", "stop")
+        _, d = self.sio("graduate", "--freeze")
+        self.assertTrue(d["dry_run"])
+        self.assertEqual(self.git(self.repo, "tag", "-l"), "")
+        _, d = self.sio("graduate", "--freeze", "--apply")
+        self.assertEqual(sorted(self.git(self.repo, "tag", "-l").split()), ["proto-v0.1.0", "proto-v0.1.0-docs"])
+        self.assertEqual(self.git(self.repo, "rev-list", "-n1", "proto-v0.1.0-docs"), self.git(self.docs, "rev-parse", "HEAD"))
+        rc, d = self.sio("run", "play", ok=False)
+        self.assertEqual(rc, 1)
+        rc, d = self.sio("graduate", "--freeze", "--apply", ok=False)
+        self.assertEqual(rc, 1)
+
+    def test_13_graduate_to_specitout(self):
+        prod = self.tmp / "prod"
+        _, d = self.sio("graduate", "--to", str(prod), "--name", "Acme", "--layout", "federated")
+        self.assertTrue(d["dry_run"])
+        self.assertFalse(prod.exists())
+        _, d = self.sio("graduate", "--to", str(prod), "--name", "Acme", "--layout", "federated", "--apply")
+        for repo in ("Acme-Definition", "Acme-Specification", "Acme"):
+            m = json.loads((prod / repo / ".specitout" / "sdd.json").read_text())
+            proto = next(r for r in m["references"] if r["name"] == "Proto")
+            self.assertEqual(proto["tag"], "proto-v0.1.0")
+            self.assertTrue((prod / repo / proto["repository"]).resolve().samefile(self.repo))
+            self.assertTrue(json.loads((prod / repo / ".claude" / "settings.json").read_text())
+                            ["enabledPlugins"]["specitout@specitout-plugins"])
+        srcs = sorted(p.name for p in (prod / "Acme-Definition" / "definition" / "sources").glob("SRC-*.md"))
+        self.assertEqual(srcs, ["SRC-1.md", "SRC-2.md", "SRC-3.md"])
+        self.assertIn("specification/", (prod / "Acme-Definition" / "definition" / "sources" / "SRC-2.md").read_text())
+
+    def test_14_usage_errors_are_json_exit_2(self):
+        rc, d = self.sio("graduate", "--to", str(self.tmp / "x"), ok=False)
+        self.assertEqual(rc, 2)
+        rc, d = self.sio("run", "sideways", ok=False)
+        self.assertEqual(rc, 2)
+        self.assertIn("error", d)
+        rc, d = self.sio("health", cwd=self.tmp, ok=False)
+        self.assertEqual(rc, 1)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

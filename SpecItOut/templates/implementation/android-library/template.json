@@ -1,0 +1,20 @@
+{
+  "id": "android-library",
+  "title": "Android library (Kotlin) with reference app and integration tests",
+  "kind": "library",
+  "platforms": ["android"],
+  "framework": null,
+  "language": "kotlin",
+  "targets": ["library"],
+  "profiles": ["impl-common", "impl-library", "impl-android"],
+  "build": "./gradlew assembleDebug",
+  "test": "./gradlew :lib:testDebugUnitTest lint",
+  "allow": ["./gradlew", "gradle wrapper"],
+  "gitignore": [".gradle/", "build/", "local.properties", ".kotlin/", "captures/", "*.apk", "*.aab", "*.aar", "*.jks", "*.keystore"],
+  "scaffold": [],
+  "post": ["gradle wrapper --gradle-version 9.9.1 --distribution-type bin"],
+  "remove": [],
+  "status": "ready",
+  "verified": false,
+  "notes": "Three parts: :lib (Android library, Kotlin explicit-API mode, JVM unit tests in src/test), :reference (a Compose app using the public API only) and its androidTest source set — the integration tests, run on a device or emulator with `./gradlew :reference:connectedDebugAndroidTest`. If the library has no Android dependency, make :lib a pure Kotlin/JVM module instead (the kotlin-jvm plugin is in the catalog). Same Gradle setup, wrapper generation and versions to verify as android-compose-app. NOT VERIFIED: no JDK, Gradle or Android SDK on the machine that wrote it."
+}
