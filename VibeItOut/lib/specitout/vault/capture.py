@@ -167,12 +167,21 @@ def capture_note(cfg, inp: dict) -> dict:
     if not body:
         body = _template_for(type_, inp)
     contents = f"{serialize_frontmatter(fm, links)}\n\n# {js_str(inp['title'])}\n\n{body}\n{_related_section(links)}"
+    from .vectors import write_check
+    check = write_check(cfg, contents, exclude=[rel_path], allow_similar=truthy(_g(inp, "allowSimilar")))
+    if "refuse" in check:
+        raise CaptureError(check["refuse"])
     _write_file(cfg, rel_path, contents)
 
     backlinked = [] if _g(inp, "backlink") is False else _add_backlinks(cfg, rel_path, links, inp["title"])
     index_result = _reindex(cfg, [rel_path, *backlinked])
     result = {"status": "created", "path": rel_path, "type": type_, "links": len(links),
               "backlinked": backlinked, "indexed": index_result["indexed"]}
+    if check.get("similar"):
+        # Close but not a copy: candidates to link (or to supersede) rather than a second answer.
+        result["similar"] = check["similar"]
+    elif "similarity" in check:
+        result["similarity"] = check["similarity"]
     if not keywords:
         # Not refused — a note may genuinely belong to no scope — but every scoped query
         # (the default way to query) will now miss it.

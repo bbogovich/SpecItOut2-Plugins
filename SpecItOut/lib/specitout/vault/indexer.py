@@ -21,12 +21,22 @@ from .jscompat import (
 from .semantics import DEFAULT_CONFIDENCE, DEFAULT_STATUS, NOTE_TYPES, STATUSES, UNTYPED_REL, UNTYPED_WEIGHT, rel_weight
 
 
-def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False) -> dict:
+def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, embedder=None,
+                backfill: bool | None = None, progress=None) -> dict:
+    """`backfill` (default: only for whole-vault runs) embeds every chunk still without a vector —
+    the catch-up for notes written while no embedder was available or on another machine."""
+    from . import vectors
     started = now_ms()
     db = open_db(cfg["db"])
+    vectors.ensure_schema(db)
     summary = {"indexed": 0, "skipped": 0, "removed": 0, "edges": 0,
                "annotated_edges": 0, "dangling": 0, "invalid_rel": 0, "legacy_rel": 0}
     vault = cfg["vault"]
+    vectors._VAULT_ROOT["root"] = vault
+    own_embedder = embedder is None
+    emb = embedder if embedder is not None else vectors.Embedder(cfg)
+    reembed = vectors.check_model(db, emb)
+    vec_sum = {"embedded": 0, "pending_written": 0}
 
     if paths:
         files = [p if p.startswith(vault) else os.path.join(vault, p) for p in paths]
@@ -44,7 +54,7 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False) 
 
         if not full:
             existing = db.get("SELECT updated_at, content_hash FROM nodes WHERE path = ?", rel_path)
-            if existing and existing["updated_at"] == mtime:
+            if existing and existing["updated_at"] == mtime and vectors.has_chunks(db, rel_path):
                 summary["skipped"] += 1
                 return
 
@@ -54,7 +64,7 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False) 
 
         if not full:
             existing = db.get("SELECT updated_at, content_hash FROM nodes WHERE path = ?", rel_path)
-            if existing and existing["content_hash"] == digest:
+            if existing and existing["content_hash"] == digest and vectors.has_chunks(db, rel_path):
                 db.run("UPDATE nodes SET updated_at = ?, indexed_at = datetime('now') WHERE path = ?", mtime, rel_path)
                 summary["skipped"] += 1
                 return
@@ -101,6 +111,10 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False) 
         fts_body = _utf16_slice(body, cfg["maxFtsBytes"]) if st.st_size > cfg["maxFtsBytes"] else body
         db.run("INSERT INTO node_fts (path, title, tags, headings, body) VALUES (?, ?, ?, ?, ?)",
                rel_path, node["title"], " ".join(tags), " · ".join(_extract_headings(body)), fts_body)
+
+        cr = vectors.write_chunks(db, rel_path, vectors.chunk_note(node["title"], keywords, body), emb)
+        vec_sum["embedded"] += cr["embedded"]
+        vec_sum["pending_written"] += cr["pending"]
 
         db.run("DELETE FROM edges WHERE src_path = ?", rel_path)
         db.run("DELETE FROM tags WHERE path = ?", rel_path)
@@ -176,8 +190,23 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False) 
                 db.run("DELETE FROM nodes WHERE path = ?", path)
                 db.run("DELETE FROM node_fts WHERE path = ?", path)
                 db.run("DELETE FROM issues WHERE path = ?", path)
+                vectors.remove(db, path)
                 summary["removed"] += 1
 
+    if backfill is None:
+        backfill = not paths
+    vec_out = {"available": emb.available, "embedded": vec_sum["embedded"], "reembed_all": reembed}
+    if backfill:
+        bf = vectors.backfill(db, emb, progress=progress)
+        vec_out["embedded"] += bf["embedded"]
+        if bf.get("reason"):
+            vec_out["reason"] = bf["reason"]
+    vec_out["pending"] = db.get("SELECT COUNT(*) AS c FROM chunks WHERE vec IS NULL")["c"]
+    if not emb.available:
+        vec_out["reason"] = emb.reason
+    summary["vectors"] = vec_out
+    if own_embedder:
+        emb.close()
     set_meta(db, "last_indexed", now_iso())
     set_meta(db, "vault_path", vault)
     if full:

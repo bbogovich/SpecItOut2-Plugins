@@ -100,6 +100,7 @@ def _dict_row(cursor, row):
 
 
 class Db:
+    kind = "sqlite"
     """A thin wrapper giving better-sqlite3's shape: all / get / run / transaction."""
 
     def __init__(self, conn: sqlite3.Connection):
@@ -146,7 +147,23 @@ def _bind(params):
     return tuple(_bind_one(p) for p in params)
 
 
+_STORE: dict = {"kind": "sqlite"}
+
+
+def configure_store(cfg: dict) -> None:
+    """Select the index store for this process from cfg["store"] (sqlite | postgres)."""
+    global _STORE
+    _STORE = dict(cfg.get("store") or {"kind": "sqlite"})
+
+
+def store_kind() -> str:
+    return _STORE.get("kind", "sqlite")
+
+
 def open_db(db_path: str, readonly: bool = False, create: bool | None = None) -> Db:
+    if store_kind() == "postgres":
+        from .pgstore import PgDb
+        return PgDb(_STORE)
     if create is None:
         create = not readonly
     path = Path(db_path)

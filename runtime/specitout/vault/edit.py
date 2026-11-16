@@ -95,7 +95,8 @@ def compose_from_json(front_matter: dict, body) -> str:
     return f"{fm}{separator}{body_text}"
 
 
-def edit_note(cfg, path_input, new_text, expect, backlink=True, allow_dangling=False) -> dict:
+def edit_note(cfg, path_input, new_text, expect, backlink=True, allow_dangling=False,
+              allow_similar=False) -> dict:
     if not truthy(expect):
         return {"error": "edit requires --expect <hash> (the `hash` from `vg read --raw`)"}
     if new_text is None:
@@ -131,6 +132,10 @@ def edit_note(cfg, path_input, new_text, expect, backlink=True, allow_dangling=F
 
     text = _stamp_updated(new_text)
     _assert_writable(rel_path, cfg)
+    from .vectors import write_check   # R-VAULT-046: an edit may not turn a note into a copy of another
+    check = write_check(cfg, text, exclude=[rel_path], allow_similar=allow_similar)
+    if "refuse" in check:
+        return {"error": check["refuse"], "path": rel_path, "similar": check.get("similar")}
     with open(abs_path, "w", encoding="utf-8", newline="") as fh:
         fh.write(text)
 

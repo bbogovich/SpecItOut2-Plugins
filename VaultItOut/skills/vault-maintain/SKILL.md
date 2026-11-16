@@ -5,7 +5,8 @@ description: Index, inspect and repair the vault graph: when queries look stale 
 
 # vault-maintain
 
-1. `sio-vault index` (incremental) — or `sio-vault index --full` after a reorganisation.
+1. `sio-vault vectors sync` (incremental catch-up) — or `sio-vault vectors build` (full) only on first access
+   or after a curation run; never at session end.
 2. `sio-vault doctor` and `sio-vault stats`; report problems in a short list.
 3. For link curation, contradictions or duplicates, delegate to the `vault-curator` agent.
 

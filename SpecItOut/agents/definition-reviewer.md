@@ -4,7 +4,7 @@ description: Independent check of one drafted feature or change request against 
 tools: Bash, Read, Glob, Grep
 model: opus
 specitout:
-  plugin_version: 2.0.0-proposal.16
+  plugin_version: 2.0.0-proposal.17
   stage: Define
   trigger: draft ready
   input: issue

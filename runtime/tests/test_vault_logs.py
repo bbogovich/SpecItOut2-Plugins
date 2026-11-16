@@ -7,6 +7,7 @@ Uses a temporary vault, database and log directory throughout; the real vault an
 from __future__ import annotations
 
 import json
+import re
 import os
 import shutil
 import stat
@@ -86,7 +87,8 @@ class TestNeverBreaksTheCommand(LogTestBase):
         os.chmod(self.logs, stat.S_IRUSR | stat.S_IXUSR)   # read-only directory
         p, _ = run_vg(["context", "graph traversal"], self.env)
         self.assertEqual(p.returncode, 0)
-        self.assertEqual(p.stdout, baseline.stdout, "stdout identical with a failing log")
+        strip = lambda o: re.sub(r'"queryId":"[^"]*",?', "", o)   # each run gets its own transaction id
+        self.assertEqual(strip(p.stdout), strip(baseline.stdout), "stdout identical with a failing log")
         self.assertEqual(p.stderr.strip(), "", "no stderr noise either")
 
     def test_log_dir_that_is_a_file(self):

@@ -4,7 +4,7 @@ description: Reads an ingest batch (ING-n) and the prototype's current definitio
 tools: Bash, Read, Glob, Grep, Write
 model: opus
 vibeitout:
-  plugin_version: 0.1.0-proposal.7
+  plugin_version: 0.1.0-proposal.8
   role: planner
   input: ING-n
 ---

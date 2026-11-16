@@ -161,28 +161,48 @@ def search(db, term, opts=None):
     # Scope is applied INSIDE the FTS query, so the candidate window ranks only notes that
     # can be returned. Filtering after a fixed window let out-of-scope long notes fill it,
     # and a scoped query came back empty although in-scope matches existed.
-    window = sql_int(max(limit * 4, 40))
-    for joiner in ("AND", "OR"):
-        result = _search_pass(db, term, opts, limit, window, joiner, keyword_filter, scope)
-        if result["results"] or joiner == "OR":
-            break
+    # R-VAULT-007: one any-term pass with a window of at least 200 rows, ranked by query coverage
+    # (R-VAULT-008). An all-terms-first pass was measured to suppress better any-term matches.
+    ranking = fts_ranking(opts)
+    if ranking == "coverage":
+        window = sql_int(max(limit * 4, COVERAGE_WINDOW))
+        joiner = "OR"
+        result = _search_pass(db, term, opts, limit, window, joiner, keyword_filter, scope, ranking)
+    else:   # bm25: all terms first, any term as the fallback (measured better, 2026-11-15)
+        window = sql_int(max(limit * 4, 40))
+        for joiner in ("AND", "OR"):
+            result = _search_pass(db, term, opts, limit, window, joiner, keyword_filter, _Scope(opts), ranking)
+            if result["results"] or joiner == "OR":
+                break
     saturated = result.pop("_fts_rows") >= window
     total = result["candidates_considered"]
     if saturated:
         # The window cut the candidates short, so count every in-scope match for the log
         # (SpecItOut#44). A separate pass: widening the window itself would change ranking.
-        total = _search_pass(db, term, opts, -1, -1, joiner, keyword_filter, _Scope(opts))["candidates_considered"]
+        total = _search_pass(db, term, opts, -1, -1, joiner, keyword_filter, _Scope(opts), ranking)["candidates_considered"]
     # For the query log only; the CLI and vg serve strip it before output (LOG_ONLY).
     result[LOG_ONLY] = {"matchesTotal": total, "matchesReturned": result["count"]}
+    result["ranking"] = ranking
     return result
+
+
+def fts_ranking(opts) -> str:
+    """Full-text ranking: "bm25" (default — all terms, then any term, bm25 order) or "coverage" (R-VAULT-008).
+    VG_FTS_RANKING or the configuration's `ranking` chooses; measured with runtime/eval before changing."""
+    cfg = _opt(opts, "_cfg")
+    v = os.environ.get("VG_FTS_RANKING") or (cfg.get("ranking") if isinstance(cfg, dict) else None) or "bm25"
+    return "coverage" if str(v).lower() == "coverage" else "bm25"
 
 
 # Key of a result's log-only fields: recorded in the query event, never printed.
 LOG_ONLY = "_log"
 
 
-def _search_pass(db, term, opts, limit, window, joiner, keyword_filter, scope):
+def _search_pass(db, term, opts, limit, window, joiner, keyword_filter, scope, ranking="coverage"):
+    _LAST_TERM["t"] = term
+    _LAST_TERM["joiner"] = joiner
     fts_rows = _scoped_fts(db, _fts_query(term, joiner), window, keyword_filter, scope)
+    terms = query_terms(term)
     lowered = term.lower()
     tag_rows = db.all("""
     SELECT n.path, n.title, n.type, n.area, n.project, n.status, n.confidence,
@@ -196,21 +216,30 @@ def _search_pass(db, term, opts, limit, window, joiner, keyword_filter, scope):
   """, lowered, f"%{lowered}%", sql_int(limit * 2))
 
     merged: dict = {}
-    # bm25() is negative and MORE negative is a BETTER match. The previous 1/(1+|rank|)
-    # therefore scored the strongest matches lowest; it went unnoticed while the candidate
-    # window was a dozen similar rows. Relative to the best match in this pass instead:
-    # 1.0 for the best, proportionally less for the rest.
+    # R-VAULT-008: the text-match component is query coverage — the mean over the query's terms of
+    # 1.0 (title, tags or headings), 0.4 (body only) or 0, length-normalised; bm25 breaks ties.
     best = max((abs(r["fts_rank"]) for r in fts_rows), default=0) or 1
+    all_n = len(terms) if joiner == "AND" else 0
     for row in fts_rows:
-        merged[row["path"]] = {**row, "base": abs(row["fts_rank"]) / best, "matched_tags": []}
+        if ranking == "coverage":
+            cov, n_found = coverage(terms, row.get("f_title"), row.get("f_tags"), row.get("f_headings"),
+                                    row.get("f_body"), row["word_count"])
+        else:   # bm25 relative to the best match in this pass
+            cov, n_found = abs(row["fts_rank"]) / best, all_n
+        merged[row["path"]] = {**row, "base": cov, "found": n_found, "matched_tags": []}
     for row in tag_rows:
         existing = merged.get(row["path"])
         matched = row["matched_tags"].split(",") if row["matched_tags"] else []
         if existing is not None:
             existing["matched_tags"] = matched
-            existing["base"] = min(1, existing["base"] * 1.6)
+            if ranking != "coverage":
+                existing["base"] = min(1, existing["base"] * 1.6)
+        elif ranking != "coverage":
+            merged[row["path"]] = {**row, "base": 0.45, "found": 0, "matched_tags": matched, "fts_rank": 0}
         else:
-            merged[row["path"]] = {**row, "base": 0.45, "matched_tags": matched}
+            cov, n_found = coverage(terms, row["title"], " ".join(safe_json(row["tags"]) or []), "", "",
+                                    row["word_count"])
+            merged[row["path"]] = {**row, "base": cov, "found": n_found, "matched_tags": matched, "fts_rank": 0}
 
     # A term that IS a note's file name (slug) or vault path names that note (SpecItOut#46).
     # The path is not in the FTS index, so the named note could rank below notes that only
@@ -261,14 +290,22 @@ def _search_pass(db, term, opts, limit, window, joiner, keyword_filter, scope):
             "words": row["word_count"],
             "updated": row["updated_at"][:10] if row["updated_at"] is not None else UNDEF,
             "score": round_to(score),
+            "_bm25": row.get("fts_rank") or 0,
+            "_found": row.get("found", 0),
         })
 
-    results.sort(key=lambda r: (r["path"] not in exact, -r["score"], collation_key(r["path"])))
+    results.sort(key=lambda r: (r["path"] not in exact, -r["score"], r["_bm25"], collation_key(r["path"])))
+    all_found = bool(results) and bool(terms) and results[0]["_found"] >= len(terms)
+    for r in results:
+        r.pop("_bm25", None)
+        r.pop("_found", None)
     top = results[:js_slice_end(limit, len(results))]
     return scope.report({
         "_fts_rows": len(fts_rows),
         "query": term,
-        "match_mode": "all terms" if joiner == "AND" else "any term",
+        # "all terms" when the top match covers every query term; "any term" when even the best
+        # candidate shares only some of them (SpecItOut#52: it may share one word with the question).
+        "match_mode": "all terms" if all_found else "any term",
         "count": len(top),
         # Not a total match count and not comparable across --limit values: the
         # candidate window grows with limit. Use `count` with a high --limit instead.
@@ -277,6 +314,49 @@ def _search_pass(db, term, opts, limit, window, joiner, keyword_filter, scope):
         "hint": (_no_match_hint(keyword_filter) if not top else
                  "Read at most the top 1-3 paths. Use `vg neighborhood <path>` to expand context without reading files."),
     })
+
+
+COVERAGE_WINDOW = 200
+_LAST_TERM: dict = {}   # the raw term, for stores that build their own full-text query
+STOPWORDS = frozenset("""a about an and are as at be by can do does for from has have how i in into is it its
+of on or that the their there this to was what when where which who why will with without you your vs not
+no did should would could""".split())
+_WORD = re.compile(r"[a-z0-9]+")
+
+
+def query_terms(term) -> list[str]:
+    """The query's terms for coverage: lower-cased, punctuation stripped, stopwords removed (all
+    kept when every term is a stopword). Each term is a tuple of its alphanumeric parts."""
+    raw = [t for t in re.split(S + "+", trim(js_str(term)).lower()) if t]
+    parts = [tuple(_WORD.findall(t)) for t in raw]
+    parts = [p for p in parts if p]
+    kept = [p for p in parts if not (len(p) == 1 and p[0] in STOPWORDS)]
+    return list(dict.fromkeys(kept or parts))
+
+
+def _found_in(term_parts, words) -> bool:
+    return all(any(w.startswith(p) for w in words) for p in term_parts)
+
+
+def coverage(terms, title, tags, headings, body, word_count):
+    """(score, terms found anywhere) per R-VAULT-008."""
+    if not terms:
+        return 0.0, 0
+    strong = set(_WORD.findall(" ".join(x or "" for x in (title, tags, headings)).lower()))
+    weak = None
+    total, found = 0.0, 0
+    for t in terms:
+        if _found_in(t, strong):
+            total += 1.0
+            found += 1
+            continue
+        if weak is None:
+            weak = set(_WORD.findall((body or "").lower()))
+        if _found_in(t, weak):
+            total += 0.4
+            found += 1
+    words = word_count or 0
+    return (total / len(terms)) / (1 + math.log(1 + words / 300)), found
 
 
 def _no_match_hint(keywords):
@@ -336,7 +416,9 @@ def _exact_name_rows(db, term):
 _FTS_SQL = """
     SELECT n.path, n.title, n.type, n.area, n.project, n.status, n.confidence,
            n.tags, n.keywords, n.summary, n.word_count, n.updated_at,
-           bm25(node_fts, 8.0, 6.0, 4.0, 1.0) AS fts_rank
+           node_fts.title AS f_title, node_fts.tags AS f_tags, node_fts.headings AS f_headings,
+           node_fts.body AS f_body,
+           bm25(node_fts, 0.0, 8.0, 6.0, 4.0, 1.0) AS fts_rank
     FROM node_fts
     JOIN nodes n ON n.path = node_fts.path
     WHERE node_fts MATCH ?
@@ -346,6 +428,10 @@ _FTS_SQL = """
 
 
 def _scoped_fts(db, query, limit, keywords, scope):
+    if getattr(db, "kind", "sqlite") == "postgres":
+        from .pgstore import fts_rows
+        return fts_rows(db, _LAST_TERM.get("t", ""), limit, keywords, scope.folders, scope.include_daily,
+                        scope.daily_prefix, _LAST_TERM.get("joiner", "OR"))
     sql, args = _FTS_SQL.replace("WHERE node_fts MATCH ?", "WHERE node_fts MATCH ?{extra}"), [query]
     extra = []
     for kw in keywords:
@@ -597,14 +683,162 @@ def normalise_keywords(value) -> list[str]:
     return out
 
 
+FUSE_DEPTH = 50   # full-text candidates taken into the fusion
+
+
+def _db_file(db) -> str:
+    for r in db.all("PRAGMA database_list"):
+        if r.get("name") == "main":
+            return r.get("file") or ""
+    return ""
+
+
+def _eligible_paths(db, opts) -> set:
+    """Every note the scope and filters allow (R-VAULT-007), so the vector list is scoped before fusion."""
+    scope = _Scope(opts)
+    kw = normalise_keywords(_opt(opts, "keyword"))
+    o = {k: _opt(opts, k) for k in ("type", "project", "area", "status", "tag")}
+    out = set()
+    for r in db.all("SELECT path, type, project, area, status, tags, keywords FROM nodes"):
+        if truthy(o["type"]) and r["type"] != o["type"]:
+            continue
+        if truthy(o["project"]) and r["project"] != o["project"]:
+            continue
+        if truthy(o["area"]) and r["area"] != o["area"]:
+            continue
+        if truthy(o["status"]) and r["status"] != o["status"]:
+            continue
+        if not truthy(_opt(opts, "includeStale")) and not truthy(o["status"]) and r["status"] in ("superseded", "wrong"):
+            continue
+        if truthy(o["tag"]) and o["tag"].lower() not in (safe_json(r["tags"]) or []):
+            continue
+        if kw and not all(k in (safe_json(r["keywords"]) or []) for k in kw):
+            continue
+        if scope.skip(r["path"], r["type"], r["tags"]):
+            continue
+        out.add(r["path"])
+    return out
+
+
+def _vector_list(db, term, opts):
+    """(notes ranked by best-chunk cosine, retrieval-mode note). Never raises: without an embedder or
+    vectors the caller falls back to full-text seeds and says so (R-VAULT-027, R-VAULT-045)."""
+    from .vectors import Embedder, EmbedderUnavailable
+    cfg = _opt(opts, "_cfg")
+    if not isinstance(cfg, dict):
+        return None, "full-text only: no configuration passed for the embedder"
+    try:
+        have = db.get("SELECT COUNT(*) AS c FROM chunks WHERE vec IS NOT NULL")["c"]
+    except Exception:
+        have = 0
+    emb = _opt(opts, "_embedder")
+    if not emb or emb is UNDEF:
+        emb = Embedder(cfg)
+    if not emb.available:
+        return None, f"full-text only: vector retrieval unavailable — {emb.reason}"
+    if not have:
+        return None, "full-text only: the index has no vectors yet — run `sio-vault vectors sync`"
+    try:
+        if getattr(db, "kind", "sqlite") == "postgres":
+            from .pgstore import vector_hits
+            exact = (cfg.get("store") or {}).get("vectorIndex") == "exact"
+            resp = {"hits": vector_hits(db, emb.embed([term])[0], k=300, paths=_eligible_paths(db, opts),
+                                        exact=exact)}
+        else:
+            resp = emb.search(_db_file(db), query=term, k=300, paths=_eligible_paths(db, opts))
+    except EmbedderUnavailable as err:
+        return None, f"full-text only: {err}"
+    best: dict = {}
+    for h in resp["hits"]:
+        if h["path"] not in best:
+            best[h["path"]] = (h["score"], h["heading"])
+    ranked = sorted(best.items(), key=lambda kv: -kv[1][0])
+    return ranked, "hybrid: full-text coverage + chunk vectors, reciprocal rank fusion (k=60)"
+
+
+def _rows_by_path(db, paths):
+    if not paths:
+        return {}
+    marks = ",".join("?" * len(paths))
+    return {r["path"]: r for r in db.all(f"""
+    SELECT n.path, n.title, n.type, n.area, n.project, n.status, n.confidence,
+           n.tags, n.keywords, n.summary, n.word_count, n.updated_at
+    FROM nodes n WHERE n.path IN ({marks})""", *paths)}
+
+
+def _hybrid_seeds(db, term, opts, n_seeds):
+    from .vectors import RRF_K, VECTOR_FLOOR, WEAK_MATCH
+    fts = search(db, term, {**opts, "limit": max(FUSE_DEPTH, n_seeds)})
+    if "error" in fts:
+        return fts, None
+    want = js_str(_opt(opts, "retrieval") or "hybrid").lower()   # text | vector | hybrid
+    if want == "text":
+        vec, mode = None, "full-text only: --retrieval text"
+    else:
+        vec, mode = _vector_list(db, term, opts)
+    if want == "vector" and vec is None:
+        return {**fts, "results": [], "count": 0, "hint": mode}, {"mode": "vector", "note": mode}
+    if vec is None:
+        out = dict(fts)
+        out["results"] = fts["results"][:n_seeds]
+        out["count"] = len(out["results"])
+        out[LOG_ONLY] = {**fts.get(LOG_ONLY, {}), "matchesReturned": out["count"]}
+        return out, {"mode": "full-text", "note": mode}
+    top_sim = vec[0][1][0] if vec else 0.0
+    # A vector hit below the floor is not evidence of anything: without it, every question would
+    # seed from the nearest note however unrelated (measured: absent topics still score 0.5–0.7).
+    vec = [v for v in vec if v[1][0] >= VECTOR_FLOOR]
+    fused: dict = {}
+    for rank, r in enumerate(fts["results"] if want != "vector" else []):
+        fused[r["path"]] = fused.get(r["path"], 0) + 1 / (RRF_K + rank + 1)
+    for rank, (path, _) in enumerate(vec[:FUSE_DEPTH * 2]):
+        fused[path] = fused.get(path, 0) + 1 / (RRF_K + rank + 1)
+    order = sorted(fused, key=lambda p: (-fused[p], collation_key(p)))[:n_seeds]
+    by_fts = {r["path"]: r for r in fts["results"]}
+    vec_info = dict(vec)
+    missing = [p for p in order if p not in by_fts]
+    rows = _rows_by_path(db, missing)
+    results = []
+    for p in order:
+        if p in by_fts:
+            r = dict(by_fts[p])
+        else:
+            row = rows.get(p)
+            if not row:
+                continue
+            r = {"path": p, "title": row["title"], "type": row["type"] or None, "project": row["project"] or None,
+                 "status": row["status"], "confidence": row["confidence"], "tags": safe_json(row["tags"]),
+                 "keywords": safe_json(row["keywords"]), "matched_tags": [], "summary": row["summary"],
+                 "words": row["word_count"], "updated": (row["updated_at"] or "")[:10] or UNDEF, "score": 0}
+        r["score"] = round_to(fused[p] * 100)
+        if p in vec_info:
+            sim, heading = vec_info[p]
+            r["similarity"] = round_to(sim)
+            if heading:
+                r["section"] = heading
+        results.append(r)
+    out = dict(fts)
+    out["results"] = results
+    out["count"] = len(results)
+    out[LOG_ONLY] = {**fts.get(LOG_ONLY, {}), "matchesReturned": len(results)}
+    info = {"mode": "vector" if want == "vector" else "hybrid",
+            "note": mode if want != "vector" else "vector only: notes ranked by best-chunk similarity",
+            "best_similarity": round_to(top_sim)}
+    if top_sim < WEAK_MATCH:
+        # Similarity alone cannot prove absence, but a low best score is the strongest signal there is.
+        info["weak_match"] = True
+        info["note"] += f"; best similarity {top_sim:.2f} is below {WEAK_MATCH} — the vault may not hold this"
+    return out, info
+
+
 def context(db, term, opts=None):
     opts = opts or {}
-    hits = search(db, term, {**opts, "limit": coalesce(_opt(opts, "seeds"), 3)})
+    hits, retrieval = _hybrid_seeds(db, term, opts, coalesce(_opt(opts, "seeds"), 3))
     if "error" in hits:
         return hits
     if not hits["results"]:
         return {"query": term, "seeds": [], "node_count": 0, "nodes": [], "edges": [], "hint": hits["hint"],
-                LOG_ONLY: hits[LOG_ONLY]}
+                "retrieval": retrieval, LOG_ONLY: hits[LOG_ONLY]}
     # Depth 1 / limit 10 by default: measured 42% precision at ~1.7k tokens against 29% at
     # ~3.4k for depth 2 / limit 25. Retrieval is iterative instead — when the first answer is
     # not enough, expand from the notes that were relevant (`vg neighborhood … --skip …`).
@@ -632,6 +866,7 @@ def context(db, term, opts=None):
         # "any term" means no note matched every term and the OR fallback chose the seeds:
         # they may share one word with the question (SpecItOut#52).
         "match_mode": hits["match_mode"],
+        "retrieval": retrieval,
         "matches": hits["results"],
         "graph": {
             "node_count": graph.get("node_count", UNDEF),
@@ -639,7 +874,8 @@ def context(db, term, opts=None):
             "edges": graph.get("edges", UNDEF),
         },
         "hint": ("The matches are direct hits; graph.nodes are supporting context ordered by relevance. "
-                 "Read the top match before deriving anything."),
+                 "Read the top match before deriving anything — with `vg read <path> --section \"<section>\"` "
+                 "when it names a section."),
     }
     if skipped:
         # Hubs are left out by default; say which, so a caller who wanted the map can ask.

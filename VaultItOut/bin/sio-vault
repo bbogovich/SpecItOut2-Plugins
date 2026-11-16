@@ -1,5 +1,10 @@
 #!/bin/sh
-# sio-vault — the SpecItOut vault client, bundled with the SpecItOut plugin. All output is JSON.
+# sio-vault — the vault client (VaultItOut). All output is JSON. Works through a symlink (~/.local/bin).
 set -e
-. "$(dirname "$0")/_py.sh"
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case "$LINK" in /*) SELF="$LINK" ;; *) SELF="$(dirname "$SELF")/$LINK" ;; esac
+done
+. "$(dirname "$SELF")/_py.sh"
 exec "$PYTHON_BIN" -m specitout.vault "$@"

@@ -4,7 +4,7 @@ description: Independent check of one architecture draft: relations, cardinaliti
 tools: Bash, Read, Glob, Grep
 model: opus
 specitout:
-  plugin_version: 2.0.0-proposal.16
+  plugin_version: 2.0.0-proposal.17
   stage: Architect
   trigger: architecture draft ready
   input: issue

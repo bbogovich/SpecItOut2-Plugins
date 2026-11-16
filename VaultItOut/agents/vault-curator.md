@@ -123,6 +123,9 @@ an index note just to clear the count — a meaningless edge makes traversal wor
 - Never delete a note. Mark it superseded; the developer decides about deletion.
 - Never change a note's body — you curate links and frontmatter only.
 - Bound each run: at most 20 notes curated per pass. Report what remains.
+- When this run changed any note, finish the curation pass with `sio-vault vectors build`: a full re-index
+  (links, full-text and chunk vectors; only changed chunks are re-embedded). That and first access are the
+  only times a full build runs — never at session end. Day to day, `vectors sync` (session start) catches up.
 
 ## Output
 
@@ -203,7 +206,10 @@ Approximately applicable: <share> (<applicable> / <applicable + unrelated>) — 
 
 Every proposed improvement MUST cite at least one logged query from the window; drop any idea
 you cannot tie to one. Do not file issues yourself: the developer chooses which to file, and
-where.
+where. Do record each one in the improvement ledger (a file, not the vault or index), reusing the
+title of an existing proposal when the finding repeats so it aggregates:
+`sio-vault proposals add --title "<change>" --area <area> --proposal "<what to change>" --evidence "<query> → <observation>" --query-id <id>`,
+then one `sio-vault proposals assess --summary "<window verdict>" --queries N --useful N --source agent`.
 
 Finish with `sio-vault stats` and confirm it matches `$TMPDIR/vault-stats-before.json`. (If `sio-vault watch`
 reindexed meanwhile because someone else edited the vault, say so rather than hide it.)

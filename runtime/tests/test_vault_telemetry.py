@@ -90,6 +90,7 @@ class CliUnaffectedByAbsentAppTests(unittest.TestCase):
         for d in (a, b):
             for m in d.get("matches", []):
                 m.pop("score", None)
+        a.pop("queryId", None); b.pop("queryId", None)   # each run gets its own transaction id
         self.assertEqual(a, b)
         self.assertLess(ms_with - ms_without, 250, f"+{ms_with - ms_without:.0f}ms")
 

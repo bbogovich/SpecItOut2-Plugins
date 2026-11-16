@@ -1,0 +1,9 @@
+# Windows (and any host where a bind-mounted data directory has permission problems): keep the data in a
+# Docker named volume instead of ./data.   docker compose -f compose.yaml -f compose.named-volume.yaml up -d
+services:
+  db:
+    volumes: !override
+      - vault-pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+volumes:
+  vault-pgdata:

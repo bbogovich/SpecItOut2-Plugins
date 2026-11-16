@@ -12,6 +12,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,12 +37,45 @@ def stats_line() -> str:
                 "skipping vault-first retrieval; check with `sio-vault doctor`.")
 
 
+SYNC_EVERY = 600          # seconds between background catch-ups
+LOCK = Path.home() / ".specitout" / "vectors-sync.lock"
+
+
+def vector_line() -> str:
+    """Vector coverage, and a detached catch-up (`vectors sync`) for notes changed outside the client —
+    Obsidian edits, captures synced from another machine — when the embedder is installed."""
+    try:
+        st = json.loads(subprocess.run([str(VAULT), "vectors", "status"], capture_output=True, text=True,
+                                       timeout=8).stdout)
+    except Exception:
+        return ""
+    if st.get("embedder") != "available":
+        return ("Vector retrieval: off (full-text only) — " + str(st.get("reason") or "no embedder")
+                + ". Install with VaultItOut `scripts/setup_embedder.sh`.")
+    started = False
+    try:
+        fresh = LOCK.exists() and time.time() - LOCK.stat().st_mtime < SYNC_EVERY
+        if not fresh:
+            LOCK.parent.mkdir(parents=True, exist_ok=True)
+            LOCK.write_text(str(os.getpid()))
+            subprocess.Popen([str(VAULT), "vectors", "sync", "--quiet"], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            started = True
+    except Exception:
+        pass
+    pending = st.get("chunks_pending") or 0
+    return (f"Vector retrieval: on ({st.get('chunks_embedded')} chunks"
+            + (f", {pending} waiting" if pending else "") + ")"
+            + ("; catch-up started in the background." if started else "."))
+
+
 def session_start() -> None:
     env = os.environ.get("CLAUDE_ENV_FILE")
     if env:
         with open(env, "a") as f:
             f.write(f'export VAULTITOUT_ROOT="{ROOT}"\nexport PATH="{ROOT}/bin:$PATH"\n')
-    parts = [stats_line(),
+    vl = vector_line()
+    parts = [stats_line() + (" " + vl if vl else ""),
              "Use only this vault, through `sio-vault` (alias `vg`); never grep or Read the vault folder directly. "
              "The vault policies follow (reprint with `vault-policy`)."]
     for t in ("vault-retrieval", "vault-capture"):

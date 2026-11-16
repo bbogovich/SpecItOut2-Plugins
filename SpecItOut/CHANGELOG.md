@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.0-proposal.17 — 2026-11-15
+- Bundled runtime: vault vector retrieval and coverage ranking (see VaultItOut 0.3.0); `runtime/eval/` retrieval and capture evaluation harness.
+
 ## 2.0.0-proposal.16 — 2026-11-15
 - Policy `docs-sites`: every MkDocs site keeps a `requirements.txt` beside `mkdocs.yml` naming its Python dependencies; `sio-docs build` writes a first one if missing (from the theme, extensions and plugins it uses), the `docs-site` template ships one, and `publish-pages` refuses a site without it.
 - Runtime tests that checked the 1.x skill documents removed (`test_sdd_init`, `test_skills_queue`, `test_skills_sync`); the runtime suite passes.

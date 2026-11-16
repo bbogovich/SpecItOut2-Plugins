@@ -160,6 +160,18 @@ def load_config(overrides: dict | None = None) -> dict:
     cfg["logs"] = {**DEFAULTS["logs"], **(file_cfg.get("logs") or {})}
     cfg["statistics"] = {**DEFAULTS["statistics"], **(file_cfg.get("statistics") or {})}
     cfg["tokens"] = {**DEFAULTS["tokens"], **(file_cfg.get("tokens") or {})}
+    # The vault index store: SQLite (default, nothing running) or PostgreSQL + pgvector in Docker.
+    # {"kind": "postgres", "host": "127.0.0.1", "port": 5433, "database": "vault", "user": "vault",
+    #  "passwordFile": "<instance>/secrets/postgres_password"}. VG_STORE overrides the kind; an explicit
+    # --db / VG_DB path always means SQLite.
+    cfg["store"] = {"kind": "sqlite", **(file_cfg.get("store") or {})}
+    if isinstance(cfg["store"].get("postgres"), dict):   # connection kept under "postgres": switch by `kind` alone
+        cfg["store"] = {**cfg["store"]["postgres"], **{k: v for k, v in cfg["store"].items() if k != "postgres"}}
+    if os.environ.get("VG_STORE"):
+        cfg["store"]["kind"] = os.environ["VG_STORE"]
+    if overrides.get("db") or os.environ.get("VG_DB"):
+        cfg["store"]["kind"] = "sqlite"
+    cfg["embedder"] = dict(file_cfg.get("embedder") or {})
     cfg["exclude"] = {**DEFAULTS["exclude"], **(file_cfg.get("exclude") or {})}
     cfg["exclude"] = {
         "folders": [f.strip("/") + "/" for f in cfg["exclude"]["folders"] if f and f.strip("/")],

@@ -8,6 +8,8 @@ Output is deterministic: the same query against the same index prints the same b
 from __future__ import annotations
 
 import json
+import os
+from os import environ as _ENV
 import sys
 
 from ..config import init_config, load_config
@@ -28,7 +30,9 @@ from .telemetry import (
 HELP = """vg — vault graph CLI (all output is JSON)
 
 READ
-  context <question>        FTS seeds + weighted graph expansion. Start here.
+  context <question>        Seeds (full-text coverage fused with chunk vectors when an embedder is
+                            installed) + weighted graph expansion. Start here.
+                            --retrieval text|vector|hybrid (default hybrid) picks the seed source
   search <term>             Ranked note search (no bodies returned)
   node <note>               One note: metadata, typed in/out links
   neighborhood <note...>    Weighted typed expansion from seed notes
@@ -59,11 +63,26 @@ WRITE (an unrecognised flag is refused before anything is written)
   --keywords K[,K]          Write commands: the note's scope keywords. Not --keyword, which is
                             the query flag; a note without keywords is invisible to scoped queries
                             (add them later with `vg meta <note> --add-keywords K`)
+  --allow-similar           capture/memory/trouble/edit: write even when an existing note is a near-copy
+                            (cosine ≥ 0.95, R-VAULT-046), e.g. a deliberate templated sibling
   --allow-dangling          capture/memory/trouble/link/edit: allow a link to a note that does not
                             exist yet (otherwise refused, naming the nearest notes)
 
 MAINTENANCE
   index [--full]            Index the vault (incremental by default)
+  feedback <queryId> --question "<what you needed>" --useful <note> [--useful …] | --none [--note N]
+                            After using a query's results: which of them your answer relied on
+                            (R-VAULT-041). Stored in the query log tables (~/.specitout/vault-log.sqlite),
+                            which survive index rebuilds. feedback stats [--days N] [--by retrieval|
+                            command|keyword|store|ranking|day] · feedback recent [--limit N] [--days N]
+  proposals add|status|assess|list|show|runs
+                            Retrieval-improvement ledger (a file, survives index rebuilds): add
+                            --title --area --proposal [--evidence …] [--query-id …] [--impact]; repeats
+                            aggregate. status <ID> --set open|accepted|rejected|done [--note];
+                            assess --summary [--queries N --useful N --weak N --source]
+  vectors status|build|sync Chunk vectors (R-VAULT-043): status; build = embed the whole vault
+                            (--reembed discards existing vectors); sync = catch up with notes changed
+                            outside the client and embed chunks still without a vector
   watch                     Reindex continuously as notes change
   serve                     HTTP API for the desktop app
   stats | doctor            Graph health
@@ -93,7 +112,7 @@ class _Exit(Exception):
 
 # Switches that never take a value, so `vg link A --replace B:implements:0.8` keeps B as a
 # positional argument instead of reading it as the switch's value.
-SWITCHES = {"replace", "allow-dangling"}
+SWITCHES = {"replace", "allow-dangling", "allow-similar", "none"}
 
 
 def parse_argv(argv):
@@ -189,6 +208,7 @@ def capture_input(f, positional_args):
         "backlink": False if f.get("backlink") == "false" else UNDEF,
         "links": parse_link_flags(f, []),
         "allowDangling": truthy(f.get("allow-dangling")),
+        "allowSimilar": truthy(f.get("allow-similar")),
     }
 
 
@@ -197,7 +217,7 @@ def capture_input(f, positional_args):
 _GLOBAL_FLAGS = {"vault", "db", "config", "port", "pretty", "help"}
 _CAPTURE_FLAGS = {"title", "type", "slug", "body", "tags", "keywords", "project", "status", "confidence",
                   "source", "session", "path", "supersedes", "overwrite", "backlink", "link", "links-json",
-                  "allow-dangling"}
+                  "allow-dangling", "allow-similar"}
 WRITE_FLAGS = {
     "capture": _CAPTURE_FLAGS,
     "memory": _CAPTURE_FLAGS | {"decision", "why", "how-to-apply", "apply", "alternatives", "evidence"},
@@ -293,7 +313,62 @@ def _inspection_or_edit(cfg, command, flags, args, joined):
         text = None
     return edit_note(cfg, note, text, flags.get("expect"),
                      backlink=flags.get("backlink") != "false",
-                     allow_dangling=truthy(flags.get("allow-dangling")))
+                     allow_dangling=truthy(flags.get("allow-dangling")),
+                     allow_similar=truthy(flags.get("allow-similar")))
+
+
+def _num_or_none(flags, key):
+    v = flags.get(key)
+    try:
+        return None if v in (None, UNDEF) else int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _vectors_command(cfg, op, flags):
+    """vg vectors status | build [--reembed] | sync — the vector half of the index (R-VAULT-043).
+    build: chunk and embed the whole vault (the initial load; --reembed discards existing vectors).
+    sync:  catch up with notes created, changed or deleted outside the client (Obsidian, another
+           machine), and embed every chunk still without a vector."""
+    import os
+    import sys as _sys
+    from .indexer import index_vault
+    from .vectors import Embedder, ensure_schema, status
+    from .db import open_db
+    op = op if isinstance(op, str) else "status"
+    if op == "status":
+        db = open_db(cfg["db"])
+        ensure_schema(db)
+        emb = Embedder(cfg)
+        try:
+            return status(db, emb)
+        finally:
+            emb.close()
+            db.close()
+    if op not in ("build", "sync"):
+        raise ValueError(f"Unknown vectors operation: {op} (status, build, sync)")
+    if not os.path.isdir(cfg["vault"]):
+        raise ValueError(f"Vault not found: {cfg['vault']}")
+    if op == "build" and truthy(flags.get("reembed")):
+        db = open_db(cfg["db"])
+        ensure_schema(db)
+        db.run("UPDATE chunks SET vec = NULL")
+        db.run("DELETE FROM note_vectors")
+        db.close()
+    emb = Embedder(cfg)
+    if not emb.available:
+        raise ValueError(f"vector {op} needs an embedder: {emb.reason}")
+    last = [0]
+
+    def progress(n):
+        if not truthy(flags.get("quiet")) and n - last[0] >= 2000:
+            last[0] = n
+            print(f"vectors: {n} chunks embedded", file=_sys.stderr)
+    try:
+        return {"operation": op, **index_vault(cfg, full=(op == "build"), embedder=emb, backfill=True,
+                                               progress=progress, quiet=truthy(flags.get("quiet")))}
+    finally:
+        emb.close()
 
 
 def main(argv=None) -> int:
@@ -327,6 +402,8 @@ def main(argv=None) -> int:
         try:
             cfg = load_config({"vault": flags.get("vault"), "db": flags.get("db"),
                                "config": flags.get("config"), "port": flags.get("port")})
+            from .db import configure_store
+            configure_store(cfg)
         except Exception as err:
             emit_error(err)
 
@@ -366,6 +443,13 @@ def main(argv=None) -> int:
 
         def emit_query(cmd, qargs, result):
             log_only = take_log_only(result)
+            if isinstance(result, dict) and "error" not in result:
+                from .querylog import new_id, record
+                qid = new_id()
+                result = {"queryId": qid, **result}   # the transaction id agents report feedback against
+                record(cfg, qid, cmd, qargs.get("question") or qargs.get("term") or " ".join(
+                    str(x) for x in (qargs.get("seeds") or [])), {**qargs, "keyword": flags.get("keyword")},
+                       result, now_ms() - command_start)
             emit(result)
             if not should_log_query(result):
                 return
@@ -390,7 +474,8 @@ def main(argv=None) -> int:
                            with_db(cfg, lambda db: search(db, joined, scoped_opts)))
             elif command in ("context", "ask"):
                 emit_query("context", {"question": joined, **query_opts},
-                           with_db(cfg, lambda db: context(db, joined, scoped_opts)))
+                           with_db(cfg, lambda db: context(db, joined, {**scoped_opts, "_cfg": cfg,
+                                                                         "retrieval": flags.get("retrieval")})))
             elif command in ("node", "info"):
                 emit(with_db(cfg, lambda db: node_detail(db, a0)))
             elif command in ("neighborhood", "graph"):
@@ -472,6 +557,45 @@ def main(argv=None) -> int:
                                           "Check `vault` in the configuration or pass --vault."))
                 paths = split_list(flags.get("paths"))
                 emit(index_vault(cfg, full=truthy(flags.get("full")), paths=None if paths is UNDEF else paths))
+            elif command == "feedback":
+                from . import querylog as QL
+                if a0 in ("stats", "recent"):
+                    days = int(_num_or_none(flags, "days") or 7)
+                    emit(QL.stats(cfg, days, _flag(flags, "by") or "retrieval") if a0 == "stats"
+                         else QL.recent(cfg, int(_num_or_none(flags, "limit") or 50), days))
+                else:
+                    useful = flags.get("useful")
+                    useful = useful if isinstance(useful, list) else ([] if useful in (None, UNDEF, True) else [useful])
+                    useful = [u for x in useful for u in str(x).split(",") if u.strip()]
+                    try:
+                        emit(QL.feedback(cfg, a0 if isinstance(a0, str) else "", useful, truthy(flags.get("none")),
+                                         _flag(flags, "note") or "", _flag(flags, "question") or ""))
+                    except QL.FeedbackError as err:
+                        emit_error(err)
+            elif command == "proposals":
+                from . import proposals as PR
+
+                def many(key):
+                    v = flags.get(key)
+                    return v if isinstance(v, list) else ([] if v in (None, UNDEF) else [v])
+                actor = _ENV.get("SPECITOUT_ACTOR") or None
+                op = a0 if isinstance(a0, str) else "list"
+                if op == "add":
+                    emit(PR.add(cfg, _flag(flags, "title"), _flag(flags, "area"), _flag(flags, "proposal"),
+                                many("evidence"), many("query-id"), _flag(flags, "impact"), _flag(flags, "id"), actor))
+                elif op == "status":
+                    emit(PR.set_status(cfg, a1, _flag(flags, "set"), _flag(flags, "note"), actor))
+                elif op == "assess":
+                    emit(PR.assess(cfg, _flag(flags, "summary"), _num_or_none(flags, "queries"),
+                                   _num_or_none(flags, "useful"), _num_or_none(flags, "weak"), _flag(flags, "source"), actor))
+                elif op == "show":
+                    emit(PR.show(cfg, a1))
+                elif op == "runs":
+                    emit(PR.runs(cfg, int(_num_or_none(flags, "limit") or 20)))
+                else:
+                    emit(PR.listing(cfg, _flag(flags, "status"), _flag(flags, "area")))
+            elif command == "vectors":
+                emit(_vectors_command(cfg, a0, flags))
             elif command == "stats":
                 emit(with_db(cfg, stats))
             elif command == "doctor":
@@ -479,9 +603,13 @@ def main(argv=None) -> int:
             elif command == "curation":
                 from .curation import curation_report
                 days = _num_flag(flags, "days")
-                emit(curation_report(cfg, days=7 if days is UNDEF else int(days),
-                                     limit=15 if query_opts["limit"] is UNDEF else int(query_opts["limit"]),
-                                     include_serve=truthy(flags.get("include-serve"))))
+                from .vectors import similar_unlinked
+                rep = curation_report(cfg, days=7 if days is UNDEF else int(days),
+                                      limit=15 if query_opts["limit"] is UNDEF else int(query_opts["limit"]),
+                                      include_serve=truthy(flags.get("include-serve")))
+                if isinstance(rep, dict):
+                    rep["similar_unlinked"] = similar_unlinked(cfg)   # R-VAULT-047
+                emit(rep)
             elif command == "session-check":
                 emit(with_db(cfg, lambda db: session_check(db, {"dailyDir": cfg["dailyDir"]})))
             elif command == "vocab":

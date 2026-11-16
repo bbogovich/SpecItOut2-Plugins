@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-proposal.8 — 2026-11-15
+- Re-copied from SpecItOut 2.0.0-proposal.17 (runtime update).
+
 ## 0.1.0-proposal.7 — 2026-11-15
 - Re-copied from SpecItOut 2.0.0-proposal.16 (MkDocs `requirements.txt` rule).
 
