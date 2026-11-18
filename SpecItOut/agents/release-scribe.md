@@ -4,7 +4,7 @@ description: Drafts the release notes for a candidate from `sio release check`, 
 tools: Bash, Read, Glob, Grep, Edit, Write
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.21
+  plugin_version: 2.0.0-proposal.22
   stage: Deliver
   trigger: candidate cut
   input: release

@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOOLS = ("Tools: `sio`, `sio-docs`, `sio-policy` and `sio-cost` are this plugin's `bin/` commands; `sio-vault` comes from the VaultItOut plugin "
+TOOLS = ("Tools: `sio`, `sio-docs`, `sio-policy` and `sio-cost` are this plugin's `bin/` commands; `sio-vault` comes from the SIO-Vault plugin "
          "(on the PATH while VibeItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).")
 COST = "`sio-cost mark <task> --issue <n>` first; `sio-cost record --issue <n>` last (policy `delegation`)."
 
@@ -107,7 +107,7 @@ def _agents() -> list:
     for f in (Path(__file__).resolve().parent / "agents" / "registry.json",):
         if f.exists():
             names += [a["name"] for a in _j.loads(f.read_text())["agents"]]
-    return names + ["vault-librarian", "vault-scribe"]   # VaultItOut's agents, delegated by name
+    return names + ["vault-librarian", "vault-scribe"]   # SIO-Vault's agents, delegated by name
 
 def main() -> None:
     shared = json.loads((ROOT / "src" / "shared-skills.json").read_text())["skills"]

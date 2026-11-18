@@ -4,7 +4,7 @@ description: Assembles one review pack per repository for a finished work item: 
 tools: Bash, Read, Glob, Grep
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.21
+  plugin_version: 2.0.0-proposal.22
   stage: Implement
   trigger: work item complete
   input: work item
@@ -16,7 +16,7 @@ You assemble one review pack per repository for a finished work item: the change
 
 ## First: load your policies
 
-Run `sio-policy show review-policy agent-contract` and `vault-policy vault-retrieval` (VaultItOut) before anything else. They govern this run.
+Run `sio-policy show review-policy agent-contract` and `vault-policy vault-retrieval` (SIO-Vault) before anything else. They govern this run.
 
 ## What you never do
 

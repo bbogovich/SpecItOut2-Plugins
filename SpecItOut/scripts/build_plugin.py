@@ -61,7 +61,7 @@ def gen_agents(version: str) -> dict[str, str]:
         own = [p for p in a.get("policies", []) if not p.startswith("vault-")]
         vault = [p for p in a.get("policies", []) if p.startswith("vault-")]
         cmds = ([f"`sio-policy show {' '.join(own)}`"] if own else []) + \
-               ([f"`vault-policy {' '.join(vault)}` (VaultItOut)"] if vault else [])
+               ([f"`vault-policy {' '.join(vault)}` (SIO-Vault)"] if vault else [])
         if cmds:
             load = ("## First: load your policies\n\nRun " + " and ".join(cmds)
                     + " before anything else. They govern this run.\n\n")

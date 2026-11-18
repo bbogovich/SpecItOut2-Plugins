@@ -4,7 +4,7 @@ description: Read-only requirement extractor: returns a compact checklist of the
 tools: Bash, Read, Glob, Grep
 model: haiku
 specitout:
-  plugin_version: 2.0.0-proposal.21
+  plugin_version: 2.0.0-proposal.22
   stage: Specify
   trigger: delegated
   input: area or IDs

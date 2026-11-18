@@ -15,4 +15,4 @@ description: Use to start a new prototype with VibeItOut: one repository with co
 5. Report the repository, the docs worktree and the template, then pass the paragraph to `vibe-change`
    as the first prompt, from inside the new repository.
 
-Tools: `sio`, `sio-docs`, `sio-policy` and `sio-cost` are this plugin's `bin/` commands; `sio-vault` comes from the VaultItOut plugin (on the PATH while VibeItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).
+Tools: `sio`, `sio-docs`, `sio-policy` and `sio-cost` are this plugin's `bin/` commands; `sio-vault` comes from the SIO-Vault plugin (on the PATH while VibeItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).

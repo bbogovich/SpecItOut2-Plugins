@@ -11,4 +11,4 @@ description: Use when the developer wants to file an issue in a SpecItOut projec
 4. `sio issues create --project <p> --actor human:<alias> --type … --title … --body … [--spec-ref …]`.
 5. Report the new issue's number and label. Filing only: never draft wording.
 
-Tools: `sio`, `sio-docs` and `sio-policy` are the plugin's `bin/` commands; `sio-vault` and `vault-policy` come from the VaultItOut plugin (on the PATH while SpecItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).
+Tools: `sio`, `sio-docs` and `sio-policy` are the plugin's `bin/` commands; `sio-vault` and `vault-policy` come from the SIO-Vault plugin (on the PATH while SpecItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).

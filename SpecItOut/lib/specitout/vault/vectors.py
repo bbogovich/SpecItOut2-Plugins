@@ -139,7 +139,7 @@ def reranker_config(cfg: dict) -> dict:
 
 def embedder_config(cfg: dict) -> dict:
     """`embedder` in the configuration: {"command": …, "model": …, "enabled": true}. Defaults to the
-    VaultItOut install locations under ~/.specitout. VG_EMBEDDER=off disables it (evaluation, tests)."""
+    SIO-Vault install locations under ~/.specitout. VG_EMBEDDER=off disables it (evaluation, tests)."""
     e = dict(cfg.get("embedder") or {})
     home = os.path.expanduser("~/.specitout")
     e.setdefault("command", os.path.join(home, "bin", "vg-embed"))
@@ -189,11 +189,11 @@ class Embedder:
         if not self.conf["enabled"]:
             self.reason = "disabled (embedder.enabled is false or VG_EMBEDDER=off)"
         elif not (os.path.isfile(self.conf["command"]) and os.access(self.conf["command"], os.X_OK)):
-            self.reason = (f"no embedder at {self.conf['command']} — install it with the VaultItOut "
+            self.reason = (f"no embedder at {self.conf['command']} — install it with the SIO-Vault "
                            "`scripts/setup_embedder.sh`")
         elif not os.path.isfile(os.path.join(self.conf["model"], "model.safetensors")) and \
                 not os.path.isfile(os.path.join(self.conf["model"], "model.onnx")):
-            self.reason = f"no model at {self.conf['model']} — run the VaultItOut `scripts/setup_embedder.sh`"
+            self.reason = f"no model at {self.conf['model']} — run the SIO-Vault `scripts/setup_embedder.sh`"
 
     @property
     def available(self) -> bool:

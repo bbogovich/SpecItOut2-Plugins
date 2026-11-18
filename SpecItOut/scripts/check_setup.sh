@@ -14,15 +14,15 @@ for probe in "sio --help" "sio-docs --help" "sio-policy list"; do
   set -- $probe
   "$ROOT/bin/$1" "$2" >/dev/null 2>&1 || say "bin/$1 does not run (bundled runtime missing? run scripts/build_plugin.py)"
 done
-# The vault comes from the VaultItOut plugin (same marketplace), enabled at user scope.
+# The vault comes from the SIO-Vault plugin (same marketplace), enabled at user scope.
 if command -v sio-vault >/dev/null 2>&1; then
   sio-vault stats >/dev/null 2>&1 || say "vault unreachable: sio-vault stats failed (check ~/.claude/specitout.json vault path)"
 else
-  say "VaultItOut not available: claude plugin install vaultitout@specitout-plugins --scope user (SpecItOut needs it)"
+  say "SIO-Vault not available: claude plugin install sio-vault@specitout-plugins --scope user (SpecItOut needs it)"
 fi
 
 # On the PATH: Claude Code adds bin/ while the plugin is enabled; Qwen Code and OpenCode add nothing, so
-# SpecItOut's own commands are linked (sio-vault is VaultItOut's).
+# SpecItOut's own commands are linked (sio-vault is SIO-Vault's).
 case "$HOST" in claude) NEED="" ;; *) NEED="sio sio-docs sio-policy" ;; esac
 for t in $NEED; do
   command -v "$t" >/dev/null 2>&1 && continue
@@ -47,9 +47,9 @@ case "$HOST" in
     fi ;;
   opencode)
     CM="$HOME/.config/opencode/AGENTS.md"
-    VO="$(dirname "$(readlink -f "$(command -v sio-vault)" 2>/dev/null)")/vaultitout-opencode"
+    VO="$(dirname "$(readlink -f "$(command -v sio-vault)" 2>/dev/null)")/sio-vault-opencode"
     [ -x "$VO" ] && "$VO" --check >/dev/null 2>&1 \
-      || say "VaultItOut not installed into OpenCode (adapter, skills, agents, policies): $VO"
+      || say "SIO-Vault not installed into OpenCode (adapter, skills, agents, policies): $VO"
     if [ -f "$PROJ/.specitout/sdd.json" ]; then
       "$ROOT/bin/sio-opencode" --project "$PROJ" --check >/dev/null 2>&1 \
         || say "not installed in $PROJ (or stale): $ROOT/bin/sio-opencode --project $PROJ"

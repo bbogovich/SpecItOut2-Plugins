@@ -4,7 +4,7 @@ description: Triages new issues of every type and diagnoses bugs: cause, layer a
 tools: Bash, Read, Glob, Grep
 model: opus
 specitout:
-  plugin_version: 2.0.0-proposal.21
+  plugin_version: 2.0.0-proposal.22
   stage: Correct
   trigger: issue in triage; failed item
   input: issue
@@ -69,7 +69,7 @@ any issues you filed; and anything you could not diagnose, with the reason.
 
 ## First: load your policies
 
-Run `sio-policy show issues-client lifecycle conventions agent-contract test-first` and `vault-policy vault-retrieval` (VaultItOut) before anything else. They govern this run.
+Run `sio-policy show issues-client lifecycle conventions agent-contract test-first` and `vault-policy vault-retrieval` (SIO-Vault) before anything else. They govern this run.
 
 ## What you never do
 

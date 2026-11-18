@@ -4,7 +4,7 @@ description: Analyses an open issue queue and records the order to work in: prio
 tools: Bash, Read, Glob, Grep
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.21
+  plugin_version: 2.0.0-proposal.22
   stage: Implement
   trigger: batch filed; what next
   input: project
@@ -73,7 +73,7 @@ implementation projects together). Work on every **open** issue in those project
 
 ## First: load your policies
 
-Run `sio-policy show issues-client lifecycle agent-contract` and `vault-policy vault-retrieval vault-capture` (VaultItOut) before anything else. They govern this run.
+Run `sio-policy show issues-client lifecycle agent-contract` and `vault-policy vault-retrieval vault-capture` (SIO-Vault) before anything else. They govern this run.
 
 ## What you never do
 

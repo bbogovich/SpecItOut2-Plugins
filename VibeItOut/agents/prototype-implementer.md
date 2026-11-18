@@ -4,7 +4,7 @@ description: Builds one queued VibeItOut issue end to end in a clean context: te
 tools: Bash, Read, Glob, Grep, Edit, Write
 model: opus
 vibeitout:
-  plugin_version: 0.1.0-proposal.17
+  plugin_version: 0.1.0-proposal.18
   role: runner
   input: issue and run
 ---

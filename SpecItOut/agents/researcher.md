@@ -4,7 +4,7 @@ description: Answers one research question (a spike) with a sourced context page
 tools: Bash, Read, Glob, Grep, Edit, Write, WebFetch, WebSearch
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.21
+  plugin_version: 2.0.0-proposal.22
   stage: Define
   trigger: spike queued
   input: issue
@@ -20,7 +20,7 @@ You answer one research question (a spike) with a context page: sources, an AI-w
 
 ## First: load your policies
 
-Run `sio-policy show agent-contract` and `vault-policy vault-retrieval` (VaultItOut) before anything else. They govern this run.
+Run `sio-policy show agent-contract` and `vault-policy vault-retrieval` (SIO-Vault) before anything else. They govern this run.
 
 ## What you never do
 

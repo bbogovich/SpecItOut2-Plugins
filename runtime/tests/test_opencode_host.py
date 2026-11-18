@@ -43,7 +43,7 @@ def make_plugin(base: Path, name: str) -> Path:
 
 class ConvertTests(unittest.TestCase):
     def test_agent_becomes_an_opencode_subagent(self):
-        out = convert_agent(AGENT, "vaultitout", "vault-librarian.md")
+        out = convert_agent(AGENT, "sio-vault", "vault-librarian.md")
         self.assertTrue(out.startswith('---\ndescription: "Read-only vault researcher: returns a cited briefing."\nmode: subagent\n'))
         self.assertIn('{action: edit, resource: "*", effect: deny}', out)      # no Edit/Write
         self.assertNotIn("action: shell", out)                                   # Bash allowed
@@ -56,7 +56,7 @@ class InstallTests(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix="oc-test-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.cfg_dir = self.tmp / "config"
-        self.vault = make_plugin(self.tmp, "vaultitout")
+        self.vault = make_plugin(self.tmp, "sio-vault")
         self.spec = make_plugin(self.tmp, "specitout")
 
     def run_main(self, *args):
@@ -65,11 +65,11 @@ class InstallTests(unittest.TestCase):
     def test_global_install_check_and_uninstall(self):
         self.cfg_dir.mkdir()
         (self.cfg_dir / "opencode.json").write_text(json.dumps({
-            "model": "lmstudio/x", "instructions": ["/old/VaultItOut/policies/vault-retrieval.md", "~/mine.md"]}))
+            "model": "lmstudio/x", "instructions": ["/old/SIO-Vault/policies/vault-retrieval.md", "~/mine.md"]}))
         self.assertEqual(self.run_main("--plugin", str(self.vault), "--check"), 1)
         self.assertEqual(self.run_main("--plugin", str(self.vault)), 0)
-        link = self.cfg_dir / "plugins" / "vaultitout"
-        self.assertEqual(Path(os.readlink(link)), (self.vault / "hosts" / "opencode" / "vaultitout").resolve())
+        link = self.cfg_dir / "plugins" / "sio-vault"
+        self.assertEqual(Path(os.readlink(link)), (self.vault / "hosts" / "opencode" / "sio-vault").resolve())
         cfg = json.loads((self.cfg_dir / "opencode.json").read_text())
         self.assertEqual(cfg["model"], "lmstudio/x")                                 # other keys kept
         self.assertEqual(cfg["skills"], [str((self.vault / "skills").resolve())])

@@ -2,7 +2,7 @@
 
 A note names its projects in front matter as a list of project ids (lowercase slugs):
 
-    projects: [specitout, vaultitout]
+    projects: [specitout, sio-vault]
 
 The ids are defined in the vault's project inventory, `<projectsDir>/projects.md`, a table of
 `| id | name | aliases | description |`. Projects are specific metadata, kept apart from

@@ -14,4 +14,4 @@ description: Use when the developer decides a VibeItOut prototype is ready to be
    federated|consolidated`; on confirmation, `--apply`.
 6. Report the repositories and the next step in the new SpecItOut project.
 
-Tools: `sio`, `sio-docs`, `sio-policy` and `sio-cost` are this plugin's `bin/` commands; `sio-vault` comes from the VaultItOut plugin (on the PATH while VibeItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).
+Tools: `sio`, `sio-docs`, `sio-policy` and `sio-cost` are this plugin's `bin/` commands; `sio-vault` comes from the SIO-Vault plugin (on the PATH while VibeItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).

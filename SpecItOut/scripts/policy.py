@@ -289,7 +289,7 @@ def session_start(ev: dict) -> None:
 
 def start_text(ev: dict) -> str:
     """The session-start context, host-neutral: the policy topics in a SpecItOut project (the vault's state and
-    policies come from the VaultItOut plugin)."""
+    policies come from the SIO-Vault plugin)."""
     proj = project_root(ev.get("cwd", ""))
     lines = []
     if proj:
@@ -300,7 +300,7 @@ def start_text(ev: dict) -> str:
 
 
 def stop(ev: dict) -> None:
-    """Kept for hosts that still call it; the end-of-turn vault nudge is VaultItOut's."""
+    """Kept for hosts that still call it; the end-of-turn vault nudge is SIO-Vault's."""
     return
 
 

@@ -4,7 +4,7 @@ description: Runs the Test stage's verification and acceptance items for one fin
 tools: Bash, Read, Glob, Grep, Edit, Write
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.21
+  plugin_version: 2.0.0-proposal.22
   stage: Test
   trigger: items created
   input: work item

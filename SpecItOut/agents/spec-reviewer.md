@@ -4,7 +4,7 @@ description: Independent check of one specification change: second readings, unc
 tools: Bash, Read, Glob, Grep
 model: opus
 specitout:
-  plugin_version: 2.0.0-proposal.21
+  plugin_version: 2.0.0-proposal.22
   stage: Specify
   trigger: change validated
   input: issue

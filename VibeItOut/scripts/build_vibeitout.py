@@ -48,7 +48,7 @@ SHARED_TREES = ["templates"]
 SHARED_TOPICS = ["conventions", "spec-format", "definition", "change-control", "versioning", "docs-sites",
                  "issues-client", "dependencies", "delegation", "agent-contract"]
 SHARED_TOPIC_PREFIX = "impl-"
-SHARED_SKILLS: list[str] = []     # the vault skills and agents come from the VaultItOut plugin
+SHARED_SKILLS: list[str] = []     # the vault skills and agents come from the SIO-Vault plugin
 SHARED_AGENTS: list[str] = []
 SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store", "mcp")
 

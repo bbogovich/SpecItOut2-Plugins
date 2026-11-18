@@ -15,4 +15,4 @@ description: Use when installing, enabling, configuring or checking SpecItOut â€
    show the dry run, then `--apply`. `sio-delegate list` confirms delegation.
 5. Run `check_setup.sh --repair` only when the developer asks.
 
-Tools: `sio`, `sio-docs` and `sio-policy` are the plugin's `bin/` commands; `sio-vault` and `vault-policy` come from the VaultItOut plugin (on the PATH while SpecItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).
+Tools: `sio`, `sio-docs` and `sio-policy` are the plugin's `bin/` commands; `sio-vault` and `vault-policy` come from the SIO-Vault plugin (on the PATH while SpecItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).

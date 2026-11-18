@@ -1,6 +1,6 @@
 """Chunk vectors, coverage ranking, fused seeds, near-copy checks and catch-up (R-VAULT-007, -008,
 -027, -043 … -047). Tests that need the embedder skip when it is not installed
-(VaultItOut scripts/setup_embedder.sh); the full-text fallback is always tested."""
+(SIO-Vault scripts/setup_embedder.sh); the full-text fallback is always tested."""
 import json
 import os
 import shutil
@@ -121,7 +121,7 @@ class TestWithoutEmbedder(unittest.TestCase):
         self.assertIn("unchecked", w.get("similarity", ""))
 
 
-@unittest.skipUnless(HAVE_EMBEDDER, "embedder not installed (VaultItOut scripts/setup_embedder.sh)")
+@unittest.skipUnless(HAVE_EMBEDDER, "embedder not installed (SIO-Vault scripts/setup_embedder.sh)")
 class TestWithEmbedder(unittest.TestCase):
     def setUp(self):
         self.v = Vault()

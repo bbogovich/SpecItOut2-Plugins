@@ -4,7 +4,7 @@ description: Files the verification issue and creates its items for a finished w
 tools: Bash, Read, Glob, Grep
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.21
+  plugin_version: 2.0.0-proposal.22
   stage: Test
   trigger: last issue of a work item merged
   input: work item

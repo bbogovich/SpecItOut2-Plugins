@@ -13,4 +13,4 @@ description: Use when a definition or specification change issue is approved and
 5. Then run `sdd-handoff`, then `sdd-capture`.
 6. Record cost (`sio-cost mark` / `sio-cost record`, policy `delegation`).
 
-Tools: `sio`, `sio-docs` and `sio-policy` are the plugin's `bin/` commands; `sio-vault` and `vault-policy` come from the VaultItOut plugin (on the PATH while SpecItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).
+Tools: `sio`, `sio-docs` and `sio-policy` are the plugin's `bin/` commands; `sio-vault` and `vault-policy` come from the SIO-Vault plugin (on the PATH while SpecItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).

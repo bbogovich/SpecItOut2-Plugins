@@ -11,4 +11,4 @@ description: Use when the developer asks how a VibeItOut prototype stands: queue
    `sio-docs changes <from> <to> --tier definition` and `--tier specification` in the docs worktree.
 4. Report in five lines or fewer: state, queue, questions waiting, health, what changed.
 
-Tools: `sio`, `sio-docs`, `sio-policy` and `sio-cost` are this plugin's `bin/` commands; `sio-vault` comes from the VaultItOut plugin (on the PATH while VibeItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).
+Tools: `sio`, `sio-docs`, `sio-policy` and `sio-cost` are this plugin's `bin/` commands; `sio-vault` comes from the SIO-Vault plugin (on the PATH while VibeItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).

@@ -15,4 +15,4 @@ description: Use to answer where an ID comes from or goes to, what changed betwe
    unstable); with few, at the code. Propose a revision or refactor as an issue; never decide it.
 5. Answer with IDs and versions; no prose summaries of what the items already say.
 
-Tools: `sio`, `sio-docs` and `sio-policy` are the plugin's `bin/` commands; `sio-vault` and `vault-policy` come from the VaultItOut plugin (on the PATH while SpecItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).
+Tools: `sio`, `sio-docs` and `sio-policy` are the plugin's `bin/` commands; `sio-vault` and `vault-policy` come from the SIO-Vault plugin (on the PATH while SpecItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).

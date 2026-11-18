@@ -10,4 +10,4 @@ description: Use after any change to a definition or specification tree, before 
    `CR-*.md`, `base.md` or `docs/` to make it pass.
 3. Optional: `mkdocs build --strict`. A past version: `sio-docs build --at <v> --out <dir>`.
 
-Tools: `sio`, `sio-docs` and `sio-policy` are the plugin's `bin/` commands; `sio-vault` and `vault-policy` come from the VaultItOut plugin (on the PATH while SpecItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).
+Tools: `sio`, `sio-docs` and `sio-policy` are the plugin's `bin/` commands; `sio-vault` and `vault-policy` come from the SIO-Vault plugin (on the PATH while SpecItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).
