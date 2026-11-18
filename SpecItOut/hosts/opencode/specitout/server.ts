@@ -1,12 +1,15 @@
 // SpecItOut for OpenCode: the policy guard, policy markers and session reset, as an OpenCode plugin.
 // Every decision is made by scripts/policy.py (host-neutral commands guard | record | start); this
 // file only relays. It never fails a session: any error allows the call.
-// Install: list this file in the project's opencode.json "plugins" (2.x; "plugin" in 1.x) and set
-// SPECITOUT_PLUGIN_ROOT for the OpenCode service (opencode service set env SPECITOUT_PLUGIN_ROOT <path>).
+// Install: SpecItOut-Plugins/opencode/install.py --project <dir> links this directory into
+// <dir>/.opencode/plugins/specitout (OpenCode 2.x loads a plugin directory's server.ts; a config path to a
+// single file is skipped). The plugin root is found through that link; SPECITOUT_PLUGIN_ROOT overrides it.
 import { Plugin } from "@opencode/plugin"
 import { execFileSync } from "node:child_process"
+import { realpathSync } from "node:fs"
+import { dirname } from "node:path"
 
-const ROOT = process.env.SPECITOUT_PLUGIN_ROOT ?? ""
+const ROOT = process.env.SPECITOUT_PLUGIN_ROOT ?? dirname(dirname(dirname(realpathSync(import.meta.dir))))
 const POLICY = `${ROOT}/scripts/policy.py`
 const EDIT_TOOLS = new Set(["edit", "write", "patch"])
 

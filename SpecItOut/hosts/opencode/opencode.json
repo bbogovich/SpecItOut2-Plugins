@@ -1,5 +1,5 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["<plugin>/hosts/opencode/specitout.ts"],
+  "_comment": "What sio-opencode --project <dir> adds to the project: the adapter is linked into .opencode/plugins/specitout (loaded automatically), agents are written to .opencode/agents/.",
   "skills": ["<plugin>/skills"]
 }

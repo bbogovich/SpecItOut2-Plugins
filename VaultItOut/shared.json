@@ -1,15 +1,23 @@
 {
  "_comment": "The vault client copied from runtime/ by scripts/build_vaultitout.py. Never edit it here.",
  "source": "../runtime",
- "copied": "2026-11-15",
+ "copied": "2026-11-18",
  "files": {
   "lib/specitout/__init__.py": {
    "source": "f5667de6a48b6baf",
    "copy": "f5667de6a48b6baf"
   },
   "lib/specitout/config.py": {
-   "source": "a8fa24d80f4ff1b6",
-   "copy": "a8fa24d80f4ff1b6"
+   "source": "786ed1ab866cc477",
+   "copy": "786ed1ab866cc477"
+  },
+  "lib/specitout/hosts/__init__.py": {
+   "source": "5d4a05028048637e",
+   "copy": "5d4a05028048637e"
+  },
+  "lib/specitout/hosts/opencode.py": {
+   "source": "2c4e7a449340c7ab",
+   "copy": "2c4e7a449340c7ab"
   },
   "lib/specitout/vault/__init__.py": {
    "source": "8fdb3d916fcbf0e8",
@@ -19,33 +27,37 @@
    "source": "13a1a5b340cdcfc1",
    "copy": "13a1a5b340cdcfc1"
   },
+  "lib/specitout/vault/brief.py": {
+   "source": "91c5af24a591d412",
+   "copy": "91c5af24a591d412"
+  },
   "lib/specitout/vault/capture.py": {
-   "source": "028ae9d2c72b12f7",
-   "copy": "028ae9d2c72b12f7"
+   "source": "13ae73f7fe5d8a90",
+   "copy": "13ae73f7fe5d8a90"
   },
   "lib/specitout/vault/cli.py": {
-   "source": "0e4408e7f250d7b0",
-   "copy": "0e4408e7f250d7b0"
+   "source": "981e021b1a838f25",
+   "copy": "981e021b1a838f25"
   },
   "lib/specitout/vault/curation.py": {
-   "source": "0629d25b0410e68a",
-   "copy": "0629d25b0410e68a"
+   "source": "ec79b0062bdaedde",
+   "copy": "ec79b0062bdaedde"
   },
   "lib/specitout/vault/db.py": {
-   "source": "aa18c81fec797db0",
-   "copy": "aa18c81fec797db0"
+   "source": "dfd8f463244ee0af",
+   "copy": "dfd8f463244ee0af"
   },
   "lib/specitout/vault/edit.py": {
    "source": "67630656367030bd",
    "copy": "67630656367030bd"
   },
   "lib/specitout/vault/frontmatter.py": {
-   "source": "05a98381d0e9116b",
-   "copy": "05a98381d0e9116b"
+   "source": "755e77ec7caddb3f",
+   "copy": "755e77ec7caddb3f"
   },
   "lib/specitout/vault/indexer.py": {
-   "source": "46709e889f8f585b",
-   "copy": "46709e889f8f585b"
+   "source": "543767d41b3ce792",
+   "copy": "543767d41b3ce792"
   },
   "lib/specitout/vault/inspection.py": {
    "source": "31f10bb05333f44b",
@@ -60,40 +72,48 @@
    "copy": "1cbadfa508f8c6fb"
   },
   "lib/specitout/vault/pgstore.py": {
-   "source": "4a77a77155603314",
-   "copy": "4a77a77155603314"
+   "source": "4ea54baaf056ebbd",
+   "copy": "4ea54baaf056ebbd"
   },
   "lib/specitout/vault/pgwire.py": {
    "source": "5a534e18ea814be3",
    "copy": "5a534e18ea814be3"
+  },
+  "lib/specitout/vault/projects.py": {
+   "source": "4921eaeffaf298e8",
+   "copy": "4921eaeffaf298e8"
   },
   "lib/specitout/vault/proposals.py": {
    "source": "9c32c60bc612e8f0",
    "copy": "9c32c60bc612e8f0"
   },
   "lib/specitout/vault/query.py": {
-   "source": "e7b98756a41ae2bd",
-   "copy": "e7b98756a41ae2bd"
+   "source": "bb17966bf91651c2",
+   "copy": "bb17966bf91651c2"
   },
   "lib/specitout/vault/querylog.py": {
-   "source": "326dcd8c947dbe5d",
-   "copy": "326dcd8c947dbe5d"
+   "source": "9d77b3d674be58b7",
+   "copy": "9d77b3d674be58b7"
   },
   "lib/specitout/vault/semantics.py": {
-   "source": "a5e11c6e4b21a75e",
-   "copy": "a5e11c6e4b21a75e"
+   "source": "06a8a904b12d7ec4",
+   "copy": "06a8a904b12d7ec4"
   },
   "lib/specitout/vault/server.py": {
    "source": "a2405d9d3d7297ce",
    "copy": "a2405d9d3d7297ce"
   },
+  "lib/specitout/vault/staleness.py": {
+   "source": "f64a501953fde65e",
+   "copy": "f64a501953fde65e"
+  },
   "lib/specitout/vault/telemetry.py": {
-   "source": "9cccba07b5949d51",
-   "copy": "9cccba07b5949d51"
+   "source": "4ef926b7597e7973",
+   "copy": "4ef926b7597e7973"
   },
   "lib/specitout/vault/vectors.py": {
-   "source": "8c2fd53ee297d3cf",
-   "copy": "8c2fd53ee297d3cf"
+   "source": "dbd1c991abc8fd1e",
+   "copy": "dbd1c991abc8fd1e"
   },
   "lib/specitout/vault/watch.py": {
    "source": "4e52147a0e20945b",

@@ -4,7 +4,7 @@ description: Answers one research question (a spike) with a sourced context page
 tools: Bash, Read, Glob, Grep, Edit, Write, WebFetch, WebSearch
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.17
+  plugin_version: 2.0.0-proposal.20
   stage: Define
   trigger: spike queued
   input: issue

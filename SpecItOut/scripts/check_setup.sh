@@ -47,10 +47,12 @@ case "$HOST" in
     fi ;;
   opencode)
     CM="$HOME/.config/opencode/AGENTS.md"
+    VO="$(dirname "$(readlink -f "$(command -v sio-vault)" 2>/dev/null)")/vaultitout-opencode"
+    [ -x "$VO" ] && "$VO" --check >/dev/null 2>&1 \
+      || say "VaultItOut not installed into OpenCode (adapter, skills, agents, policies): $VO"
     if [ -f "$PROJ/.specitout/sdd.json" ]; then
-      grep -qs 'specitout' "$PROJ/opencode.json" "$PROJ/opencode.jsonc" "$PROJ/.opencode/opencode.json" "$PROJ/.opencode/opencode.jsonc" \
-        || say "not enabled in $PROJ: add $ROOT/hosts/opencode/specitout.ts to \"plugins\" in $PROJ/opencode.json"
-      [ -d "$PROJ/.opencode/agents" ] || say "agents not converted: python3 $ROOT/scripts/host_agents.py --host opencode --out $PROJ/.opencode/agents"
+      "$ROOT/bin/sio-opencode" --project "$PROJ" --check >/dev/null 2>&1 \
+        || say "not installed in $PROJ (or stale): $ROOT/bin/sio-opencode --project $PROJ"
     fi ;;
   *) echo "unknown host: $HOST (claude | qwen | opencode)"; exit 2 ;;
 esac

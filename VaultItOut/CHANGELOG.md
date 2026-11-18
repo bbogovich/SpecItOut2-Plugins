@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.8.0 — 2026-11-18
+From the 2026-11-18 assessment of the vault client. Measured on the 131-question set (copy of the live
+index): ranking unchanged (hit@1 47, hit@5 69, MRR@10 0.433, target in answer 66); `--brief` answers
+median 2,096 → 966 tokens with the same 66 targets in the answer.
+- **Superseded notes stop ranking as current.** `capture|memory|trouble --supersedes <old>` sets the old
+  note's `status: superseded` (only that line and `updated`) and leaves it out of the near-copy refusal.
+  `sio-vault superseded [--apply] [--types …|all]` backfills earlier ones: finding types (memory, decision,
+  troubleshooting) by default, because a `supersedes` link between reference notes often records technology
+  succession; read-only areas are never written. Live vault: 44 notes marked, 35 left for the curator.
+- **Implicit feedback.** `read` of a returned note is logged in a new `reads` table, tied to the same session's
+  latest query that returned it (or `--query-id`); `feedback stats` reports it as `implicit` (read-through,
+  top-1 read). The session id now comes from `CLAUDE_CODE_SESSION_ID` — before, every logged query had an
+  empty session because only `CLAUDE_SESSION_ID` was read, which Claude Code does not set.
+- **`context --brief`** (or `VG_BRIEF=1`, config `contextFormat: "brief"`): matches with section and summary,
+  linked notes with how they were reached, no edge list; the query log keeps the full result. The retrieval
+  policy now queries with `--brief`.
+- **Entity-link seeds** (opt-in, `VG_ENTITY=1` / `entityLinking`): notes whose short title (2–4 content words)
+  the query names join the fusion as a third list. No change on the evaluation set (it avoids note wording);
+  fires on 3 of 72 real logged queries. Kept off until real feedback shows a gain.
+- **Fix:** the embedder opened the index read-only, which fails on a WAL database no other process holds open,
+  so the near-copy check on capture was silently skipped ("unchecked: … unable to open database file"). The
+  client now holds a connection open while the embedder reads.
+- **Fix:** the hybrid method label said "full-text coverage" while the default ranking is bm25.
+
 ## 0.3.0 — 2026-11-15
 - **Vector retrieval** (R-VAULT-043 – 047): `vg index` splits notes into heading chunks (title and keywords
   prefixed), stores one bge-small-en-v1.5 vector per chunk in the index database, and re-embeds only changed

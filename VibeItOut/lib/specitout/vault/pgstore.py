@@ -41,6 +41,23 @@ CREATE INDEX IF NOT EXISTS idx_tags_tag ON tags(tag);
 CREATE TABLE IF NOT EXISTS keywords (path TEXT NOT NULL REFERENCES nodes(path) ON DELETE CASCADE,
   keyword TEXT NOT NULL, PRIMARY KEY (path, keyword));
 CREATE INDEX IF NOT EXISTS idx_keywords_keyword ON keywords(keyword);
+DO $$ BEGIN
+  -- Only when missing: ALTER TABLE takes an exclusive lock even with IF NOT EXISTS, and this runs per connection.
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'nodes' AND column_name = 'projects') THEN
+    ALTER TABLE nodes ADD COLUMN projects TEXT NOT NULL DEFAULT '[]';
+  END IF;
+END $$;
+CREATE TABLE IF NOT EXISTS projects (path TEXT NOT NULL REFERENCES nodes(path) ON DELETE CASCADE,
+  project TEXT NOT NULL, PRIMARY KEY (path, project));
+CREATE INDEX IF NOT EXISTS idx_projects_project ON projects(project);
+DO $$ BEGIN
+  -- VP-1: literal tokens (paths, URLs, identifiers) are found through a trigram index on the note text;
+  -- the tsvector parser splits them into parts. Created once; skipped without a lock afterwards.
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'idx_node_fts_text_trgm') THEN
+    CREATE EXTENSION IF NOT EXISTS pg_trgm;
+    CREATE INDEX idx_node_fts_text_trgm ON node_fts USING gin ((title || ' ' || headings || ' ' || body) gin_trgm_ops);
+  END IF;
+END $$;
 CREATE TABLE IF NOT EXISTS node_fts (
   path TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', tags TEXT NOT NULL DEFAULT '',
   headings TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '',
@@ -187,15 +204,37 @@ def tsquery(term: str, joiner: str = "OR") -> str:
     for w in str(term).lower().split():
         parts = _ALNUM.findall(w)
         if parts:
-            words.append("(" + " & ".join(f"{p}:*" for p in parts) + ")" if len(parts) > 1 else f"{parts[0]}:*")
+            # A multi-part token (vg-embed, ts_rank_cd) is one word split by the parser: with
+            # VG_PG_PHRASE_PARTS=1 its parts must be adjacent (<->), as FTS5 treats a quoted token (VP-1).
+            joint = " <-> " if os.environ.get("VG_PG_PHRASE_PARTS") == "1" else " & "
+            words.append("(" + joint.join(f"{p}:*" for p in parts) + ")" if len(parts) > 1 else f"{parts[0]}:*")
+    if joiner == "PHRASE":   # adjacent words, in order (VP-9)
+        return " <-> ".join(dict.fromkeys(words)) or "''"
     return (" & " if joiner == "AND" else " | ").join(dict.fromkeys(words)) or "''"
 
 
-def fts_rows(db, term, limit, keywords, folders, include_daily, daily_prefix, joiner="OR"):
-    extra, args = [], [os.environ.get("VG_PG_FTS_CONFIG") or FTS_CONFIG, tsquery(term, joiner)]
+def _rank_fn() -> str:
+    """ts_rank (default) or ts_rank_cd (cover density: rewards query terms close together) with
+    VG_PG_RANK=cd — the VP-1 experiment."""
+    return "ts_rank_cd" if os.environ.get("VG_PG_RANK") == "cd" else "ts_rank"
+
+
+def _tsv() -> tuple[str, str]:
+    """(column, text-search configuration). An English-stemmed column was measured and did not help
+    (VP-1, 2026-11-16: 48 vs 50 top-5 with the BM25 re-rank), so there is one: tsv / simple."""
+    return "tsv", os.environ.get("VG_PG_FTS_CONFIG") or FTS_CONFIG
+
+
+def fts_rows(db, term, limit, keywords, folders, include_daily, daily_prefix, joiner="OR", projects=()):
+    col, conf = _tsv()
+    extra, args = [], [conf, tsquery(term, joiner)]
     for kw in keywords:
         extra.append("AND n.path IN (SELECT path FROM keywords WHERE keyword = ?)")
         args.append(kw)
+    if projects:
+        extra.append("AND n.path IN (SELECT path FROM projects WHERE project IN ("
+                     + ", ".join("?" for _ in projects) + "))")
+        args += list(projects)
     for folder in folders:
         extra.append("AND substr(n.path, 1, ?::int) <> ?")
         args += [len(folder), folder]
@@ -203,17 +242,127 @@ def fts_rows(db, term, limit, keywords, folders, include_daily, daily_prefix, jo
         extra.append("AND n.type <> 'daily' AND substr(n.path, 1, ?::int) <> ?")
         args += [len(daily_prefix), daily_prefix]
     sql = f"""
-    SELECT n.path, n.title, n.type, n.area, n.project, n.status, n.confidence, n.tags, n.keywords, n.summary,
+    SELECT n.path, n.title, n.type, n.area, n.project, n.projects, n.status, n.confidence, n.tags, n.keywords, n.summary,
            n.word_count, n.updated_at, f.title AS f_title, f.tags AS f_tags, f.headings AS f_headings,
-           f.body AS f_body, -ts_rank(f.tsv, q, 1) AS fts_rank
+           f.body AS f_body, -{_rank_fn()}(f.{col}, q, 1) AS fts_rank
     FROM node_fts f JOIN nodes n ON n.path = f.path, to_tsquery(?::regconfig, ?) q
-    WHERE f.tsv @@ q {' '.join(extra)}
+    WHERE f.{col} @@ q {' '.join(extra)}
     ORDER BY fts_rank, n.path LIMIT ?"""
+    # VP-1, measured 2026-11-16 (hybrid, 131 questions): hit@5 58 -> 65, hit@1 27 -> 42, MRR 0.308 -> 0.398,
+    # seed latency 209 -> 162 ms. On by default for the Postgres store; VG_PG_IDF=0 / VG_PG_TRGM=0 to compare.
+    idf = os.environ.get("VG_PG_IDF", "1") != "0"
+    if idf:
+        # VP-1: ts_rank has no inverse document frequency and the `simple` configuration keeps
+        # stopwords, so "how", "the" and "does" decided the order of natural-language questions.
+        # Drop stopwords from the query, take a wide window, and re-rank it by field-weighted IDF.
+        from .query import STOPWORDS
+        kept = [w for w in str(term).split() if _ALNUM.findall(w.lower()) and
+                not (len(_ALNUM.findall(w.lower())) == 1 and _ALNUM.findall(w.lower())[0] in STOPWORDS)]
+        if kept:
+            args[1] = tsquery(" ".join(kept), joiner)
+        term_words = [tuple(_ALNUM.findall(w.lower())) for w in (kept or str(term).split())]
+        term_words = [w for w in dict.fromkeys(term_words) if w]
+    # 400 measured best (52 top-5 full-text hits; 200: 50, 800: 51).
+    window = max(limit, int(os.environ.get("VG_PG_WINDOW") or 400)) if idf and limit and limit > 0 else limit
     # to_tsquery comes first in FROM, so its placeholder is $1: keep the argument order.
     try:
-        return db.all(sql, *args, limit)
+        rows = db.all(sql, *args, window)
     except PgError:
-        return []
+        rows = []
+    if idf and rows:
+        rows = _idf_rerank(db, rows, term_words)[:limit] if limit and limit > 0 else _idf_rerank(db, rows, term_words)
+    if os.environ.get("VG_PG_TRGM", "1") != "0":
+        rows = _literal_first(db, term, rows, extra, args[2:], limit)
+    return rows
+
+
+_TEXT_EXPR = "(f.title || ' ' || f.headings || ' ' || f.body)"   # matches idx_node_fts_text_trgm
+_DF: dict = {}
+
+
+def _literal_tokens(term: str) -> list[str]:
+    """Tokens a reader means literally: four or more characters with punctuation inside
+    (paths, URLs, identifiers, `2028/2029`), trailing sentence punctuation removed."""
+    out = []
+    for t in str(term).split():
+        t = t.rstrip(".,;:!?")
+        if len(t) >= 4 and re.search(r"[^\w]", t) and re.search(r"\w", t):
+            out.append(t)
+    return out
+
+
+def _literal_first(db, term, rows, extra, filter_args, limit):
+    """VP-1 (default; VG_PG_TRGM=0 turns it off): notes containing every literal token verbatim come first, found through the
+    trigram index on title + headings + body; the tsvector parser splits such tokens into parts."""
+    tokens = _literal_tokens(term)
+    if not tokens:
+        return rows
+    likes = " ".join(f"AND {_TEXT_EXPR} ILIKE ?" for _ in tokens)
+    pats = ["%" + re.sub(r"([%_\\])", r"\\\1", t) + "%" for t in tokens]
+    sql = f"""
+    SELECT n.path, n.title, n.type, n.area, n.project, n.projects, n.status, n.confidence, n.tags, n.keywords, n.summary,
+           n.word_count, n.updated_at, f.title AS f_title, f.tags AS f_tags, f.headings AS f_headings,
+           f.body AS f_body, 0.0 AS fts_rank
+    FROM node_fts f JOIN nodes n ON n.path = f.path
+    WHERE TRUE {likes} {' '.join(extra)}
+    ORDER BY n.path LIMIT ?"""
+    try:
+        lit = db.all(sql, *pats, *filter_args, limit if limit and limit > 0 else 200)
+    except PgError:
+        return rows
+    if not lit:
+        return rows
+    best = max((abs(r["fts_rank"] or 0) for r in rows), default=0) or 1.0
+    seen = {r["path"] for r in lit}
+    for r in lit:
+        r["fts_rank"] = -(best * 2)
+    return lit + [r for r in rows if r["path"] not in seen]
+
+
+def _df(db, word: tuple) -> tuple[int, int]:
+    key = word
+    if key not in _DF:
+        col, cfg = _tsv()
+        q = " & ".join(f"{p}:*" for p in word)
+        try:
+            if "_N" not in _DF:
+                _DF["_N"] = db.get("SELECT COUNT(*) AS c FROM node_fts")["c"]
+            _DF[key] = db.get(f"SELECT COUNT(*) AS c FROM node_fts WHERE {col} @@ to_tsquery(?::regconfig, ?)", cfg, q)["c"]
+        except PgError:
+            _DF[key] = 0
+    return _DF[key], _DF.get("_N", 1)
+
+
+def _idf_rerank(db, rows, words):
+    """BM25 over the window (k1 1.2, b 0.75) with field-weighted term frequency — title 8, tags 6,
+    headings 4, body 1, the SQLite bm25 weights — so Postgres ranks like FTS5 does (VP-1)."""
+    import math
+    k1, b = 1.2, 0.75
+    if "_AVG" not in _DF:
+        try:
+            _DF["_AVG"] = float(db.get("SELECT AVG(word_count) AS a FROM nodes")["a"] or 300)
+        except PgError:
+            _DF["_AVG"] = 300.0
+    avg = _DF["_AVG"] or 300.0
+    weights = {}
+    for w in words:
+        df, n = _df(db, w)
+        weights[w] = math.log(1 + (n - df + 0.5) / (df + 0.5))
+    pats = {w: re.compile(r"(?<![a-z0-9])" + r"[a-z0-9]*".join(re.escape(p) for p in w)) for w in words}
+    scored = []
+    for i, r in enumerate(rows):
+        fields = [((r.get("f_title") or "").lower(), 8.0), ((r.get("f_tags") or "").lower(), 6.0),
+                  ((r.get("f_headings") or "").lower(), 4.0), ((r.get("f_body") or "").lower(), 1.0)]
+        norm = k1 * (1 - b + b * ((r.get("word_count") or avg) / avg))
+        score = 0.0
+        for w in words:
+            tf = sum(fw * len(pats[w].findall(text)) for text, fw in fields)
+            if tf:
+                score += weights[w] * tf * (k1 + 1) / (tf + norm)
+        r["fts_rank"] = -score
+        scored.append((-score, i, r))
+    scored.sort(key=lambda x: (x[0], x[1]))
+    return [r for _, _, r in scored]
 
 
 def _array(paths) -> str:

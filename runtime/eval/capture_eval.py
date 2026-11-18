@@ -66,8 +66,13 @@ def main():
         out.append({"kind": c["kind"], "expect": c["expect"], "top": top.get("path"), "top_sim": top.get("similarity", 0),
                     "expect_rank": next((i + 1 for i, h in enumerate(hits) if h["path"] == c["expect"]), None),
                     "expect_sim": next((h["similarity"] for h in hits if h["path"] == c["expect"]), None), "ms": ms,
-                    "title": parse_note(c["contents"])["frontmatter"].get("title")})
+                    "title": parse_note(c["contents"])["frontmatter"].get("title"),
+                    "top_title": (db.get("SELECT title FROM nodes WHERE path = ?", top["path"]) or {}).get("title")
+                    if top.get("path") else None})
     emb.close(); db.close()
+    def same_title(o):   # VP-5 alternative: refuse only when the draft's title is the near-copy's title
+        norm = lambda t: " ".join(str(t or "").lower().split())
+        return bool(o["top_title"]) and norm(o["title"]) == norm(o["top_title"])
     # baseline: title search with the shipped code
     base = subprocess.run([sys.executable, "-c", r'''
 import json,sys,os
@@ -89,6 +94,10 @@ print(json.dumps(res))''', a.base_pkg, a.base_db], input=json.dumps([o["title"] 
         if not rs: continue
         o_ = [o for o, _ in rs]
         s = {"n": len(o_), "refused_0.95": sum(1 for o in o_ if o["top_sim"] >= 0.95),
+             "refused_0.97": sum(1 for o in o_ if o["top_sim"] >= 0.97),
+             "refused_0.95_same_title": sum(1 for o in o_ if o["top_sim"] >= 0.95 and same_title(o)),
+             "refused_0.97_or_0.93_same_title": sum(1 for o in o_ if o["top_sim"] >= 0.97
+                                                    or (o["top_sim"] >= 0.93 and same_title(o))),
              "suggested_0.85": sum(1 for o in o_ if o["top_sim"] >= 0.85),
              "top_sim_median": round(statistics.median(o["top_sim"] for o in o_), 3),
              "check_ms_median": round(statistics.median(o["ms"] for o in o_), 1)}

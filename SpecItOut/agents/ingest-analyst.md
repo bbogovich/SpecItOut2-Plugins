@@ -4,7 +4,7 @@ description: Turns one ingest batch (ING-n) into candidate features, change requ
 tools: Bash, Read, Glob, Grep
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.17
+  plugin_version: 2.0.0-proposal.20
   stage: Define
   trigger: documents ingested
   input: ING-n

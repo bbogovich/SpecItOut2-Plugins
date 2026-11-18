@@ -25,7 +25,7 @@ policies/         31 topics + registry.json (what each governs; which guard rule
 scripts/          lifecycle.py (sio init|change|handoff|reconcile|context|source|env), stages.py (sio items|correct|
                   release|coverage|plan|config), templates.py (sio templates),
                   policy.py (guard, hooks, sio-policy), delegate.py (sio-delegate), cost.py (sio-cost),
-                  build_plugin.py, check_setup.sh, host_agents.py, publish_pages.sh
+                  build_plugin.py, check_setup.sh, publish_pages.sh
 templates/        Tier A skeletons; docs.*.json; the global context block; implementation/ (28 project templates, common/, docs-site/)
 hosts/            claude-code/, qwen/ (settings fallback), opencode/ (plugin + config)
 src/              skills.py; agents/registry.json, agents/shared/, agents/bodies/
@@ -74,7 +74,9 @@ cd <project> && claude plugin enable specitout@specitout-plugins --scope project
 
 The plugin is `defaultEnabled: false`: it loads only where a project enables it. `--plugin-dir` alone does
 not enable it either. Qwen Code: `qwen extensions install` converts it, or merge `hosts/qwen/settings.json`;
-OpenCode: `hosts/opencode/specitout.ts` plus `scripts/host_agents.py`. `check_setup.sh --host qwen|opencode`.
+OpenCode 2.x: `sio-opencode --project <dir>` links the `hosts/opencode/specitout/` adapter into the project's
+`.opencode/plugins/`, converts the agents into `.opencode/agents/` and adds `skills/` to its `opencode.json`
+(`--check`, `--uninstall`). `check_setup.sh --host qwen|opencode`.
 
 ## Build and check
 

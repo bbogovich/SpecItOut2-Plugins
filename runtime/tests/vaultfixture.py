@@ -112,7 +112,8 @@ class VaultFixture(unittest.TestCase):
     @property
     def log_env(self):
         """Environment that turns the daily log on, into this fixture's own directory."""
-        return {"VG_LOG_DIR": os.path.join(self.tmp, "logs"), "VG_LOG_ENABLED": "1"}
+        # Logging tests stand in for real use, so they log as an agent (test actors are left out of curation).
+        return {"VG_LOG_DIR": os.path.join(self.tmp, "logs"), "VG_LOG_ENABLED": "1", "SPECITOUT_ACTOR": "agent:fixture"}
 
     def log_events(self, kind=None):
         """Every event in this fixture's log directory, oldest first."""

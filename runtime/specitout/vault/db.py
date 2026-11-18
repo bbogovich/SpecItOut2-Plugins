@@ -10,7 +10,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 SCHEMA_SQL = """
   CREATE TABLE IF NOT EXISTS nodes (
@@ -19,6 +19,7 @@ SCHEMA_SQL = """
     type        TEXT NOT NULL DEFAULT '',
     area        TEXT NOT NULL DEFAULT '',
     project     TEXT NOT NULL DEFAULT '',
+    projects    TEXT NOT NULL DEFAULT '[]',
     status      TEXT NOT NULL DEFAULT 'active',
     confidence  TEXT NOT NULL DEFAULT 'derived',
     source      TEXT NOT NULL DEFAULT '',
@@ -71,6 +72,16 @@ SCHEMA_SQL = """
   );
 
   CREATE INDEX IF NOT EXISTS idx_keywords_keyword ON keywords(keyword);
+
+  -- Projects a note belongs to (VP-6): specific metadata, not a topic scope. Ids are slugs
+  -- defined in the vault's project inventory (Projects/projects.md).
+  CREATE TABLE IF NOT EXISTS projects (
+    path    TEXT NOT NULL REFERENCES nodes(path) ON DELETE CASCADE,
+    project TEXT NOT NULL,
+    PRIMARY KEY (path, project)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_projects_project ON projects(project);
 
   CREATE VIRTUAL TABLE IF NOT EXISTS node_fts USING fts5(
     path UNINDEXED,
@@ -172,6 +183,7 @@ def open_db(db_path: str, readonly: bool = False, create: bool | None = None) ->
     if readonly:
         if not path.exists():
             raise sqlite3.OperationalError("unable to open database file")
+        _upgrade_if_older(path)
         conn = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, isolation_level=None,
                                check_same_thread=False)
     else:
@@ -190,6 +202,23 @@ def open_db(db_path: str, readonly: bool = False, create: bool | None = None) ->
     return db
 
 
+def _upgrade_if_older(path: Path) -> None:
+    """Readers open the index read-only, so an index written by an older version would never be
+    migrated by a query. When its schema_version is older, open it once as a writer (which
+    migrates). An index this process may not write is left as it is."""
+    try:
+        conn = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+        try:
+            row = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
+        finally:
+            conn.close()
+        if row is None or int(row[0]) >= SCHEMA_VERSION:
+            return
+        open_db(str(path)).close()
+    except (sqlite3.Error, OSError, ValueError):
+        pass
+
+
 def _migrate(db: Db) -> None:
     def columns(table):
         return [r["name"] for r in db.all(f"PRAGMA table_info({table})")]
@@ -205,10 +234,13 @@ def _migrate(db: Db) -> None:
         "created": "TEXT NOT NULL DEFAULT ''",
         "content_hash": "TEXT NOT NULL DEFAULT ''",
         "keywords": "TEXT NOT NULL DEFAULT '[]'",
+        "projects": "TEXT NOT NULL DEFAULT '[]'",
     }
     for col, decl in node_adds.items():
         if col not in node_cols:
             db.conn.execute(f"ALTER TABLE nodes ADD COLUMN {col} {decl}")
+    if "projects" not in node_cols:
+        _backfill_projects(db)
 
     edge_cols = columns("edges")
     edge_adds = {
@@ -220,6 +252,22 @@ def _migrate(db: Db) -> None:
     for col, decl in edge_adds.items():
         if col not in edge_cols:
             db.conn.execute(f"ALTER TABLE edges ADD COLUMN {col} {decl}")
+
+
+def _backfill_projects(db: Db) -> None:
+    """An index from before schema 4 has `project` but no `projects`: derive them once from the
+    stored `project` value and the folder, so unchanged notes need no re-index."""
+    import json
+    from .projects import from_folder, normalise
+    db.conn.execute("BEGIN")
+    for r in db.all("SELECT path, project FROM nodes"):
+        ids = normalise(r["project"]) or from_folder(r["path"])
+        if not ids:
+            continue
+        db.run("UPDATE nodes SET projects = ? WHERE path = ?", json.dumps(ids), r["path"])
+        for pid in ids:
+            db.run("INSERT OR IGNORE INTO projects (path, project) VALUES (?, ?)", r["path"], pid)
+    db.conn.execute("COMMIT")
 
 
 def set_meta(db: Db, key: str, value) -> None:

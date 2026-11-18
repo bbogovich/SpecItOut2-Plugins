@@ -4,7 +4,7 @@ description: Audits a VibeItOut prototype's implementation site against the code
 tools: Bash, Read, Glob, Grep, Edit, Write
 model: sonnet
 vibeitout:
-  plugin_version: 0.1.0-proposal.8
+  plugin_version: 0.1.0-proposal.15
   role: auditor
   input: health JSON
 ---

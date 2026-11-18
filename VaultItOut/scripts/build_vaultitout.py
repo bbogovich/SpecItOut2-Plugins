@@ -30,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNTIME_FILES = ["specitout/__init__.py", "specitout/config.py"]
-RUNTIME_TREES = ["specitout/vault"]
+RUNTIME_TREES = ["specitout/vault", "specitout/hosts"]
 
 
 def sha(p: Path) -> str:

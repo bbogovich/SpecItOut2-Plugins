@@ -17,6 +17,24 @@ PY_ROOT = Path(__file__).resolve().parent.parent
 REPO = PY_ROOT.parent
 sys.path.insert(0, str(PY_ROOT))
 
+# VP-11: the suite never writes the real query-log tables (~/.specitout/vault-log.sqlite). Every
+# process it starts inherits a throwaway log file and a test actor, which stats and curation leave out.
+import atexit  # noqa: E402
+import shutil  # noqa: E402
+import tempfile  # noqa: E402
+
+if not os.environ.get("VG_LOG_DB"):
+    _LOG_TMP = tempfile.mkdtemp(prefix="vault-test-log-")
+    atexit.register(shutil.rmtree, _LOG_TMP, ignore_errors=True)
+    os.environ["VG_LOG_DB"] = os.path.join(_LOG_TMP, "vault-log.sqlite")
+os.environ.setdefault("SPECITOUT_ACTOR", "test:suite")
+# Capture infers a note's project from the working directory (VP-7); the suite runs inside the
+# SpecItOut repository, so give it a neutral one. Tests of the inference set their own.
+if "VG_TEST_KEEP_PROJECT_DIR" not in os.environ:
+    _CWD_TMP = tempfile.mkdtemp(prefix="vault-test-cwd-")
+    atexit.register(shutil.rmtree, _CWD_TMP, ignore_errors=True)
+    os.environ["CLAUDE_PROJECT_DIR"] = _CWD_TMP
+
 
 def run_vg(args, env=None, timeout=30):
     # Tests never write the real ~/.claude/specitout/logs: logging is off unless the

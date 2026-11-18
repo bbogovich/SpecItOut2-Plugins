@@ -4,7 +4,7 @@ description: Drafts new requirements for one intake or requirement issue: clause
 tools: Bash, Read, Glob, Grep, Edit, Write
 model: opus
 specitout:
-  plugin_version: 2.0.0-proposal.17
+  plugin_version: 2.0.0-proposal.20
   stage: Specify
   trigger: intake accepted; correction filed
   input: issue

@@ -15,4 +15,5 @@ are referenced, never written into it.
 
 **Per project**: enable the plugin at project scope only (`claude plugin enable specitout@specitout-plugins
 --scope project`); Qwen Code enables the extension per workspace; OpenCode lists the plugin in the
-project's `opencode.json` and converts the agents with `scripts/host_agents.py`.
+project's `.opencode/` through `sio-opencode --project <dir>` (adapter plugin, agents, skills); VaultItOut is
+installed into OpenCode once, globally, with `vaultitout-opencode`.

@@ -5,6 +5,8 @@ session-start: puts bin/ on the PATH (CLAUDE_ENV_FILE), and injects the vault's 
                path (~/.claude/specitout.json) and both vault policies, so every context — including after
                /clear and compaction — runs on them.
 stop:          a nudge, never a block, when notes were captured today without a daily-log entry since.
+context:       the vault-state text alone (no policies), printed plainly — what the OpenCode plugin
+               (hosts/opencode/vaultitout) adds to the system prompt; its host loads the policies itself.
 """
 from __future__ import annotations
 
@@ -69,15 +71,26 @@ def vector_line() -> str:
             + ("; catch-up started in the background." if started else "."))
 
 
+def state_text() -> str:
+    vl = vector_line()
+    return stats_line() + (" " + vl if vl else "")
+
+
+USE_LINE = ("Use only this vault, through `sio-vault` (`vg` is a legacy alias); never grep or read the vault "
+            "folder directly.")
+
+
+def context() -> None:
+    print(state_text() + "\n\n" + USE_LINE + " The vault policies (vault-retrieval, vault-capture) are in your "
+          "instructions; reprint them with `vault-policy`.")
+
+
 def session_start() -> None:
     env = os.environ.get("CLAUDE_ENV_FILE")
     if env:
         with open(env, "a") as f:
             f.write(f'export VAULTITOUT_ROOT="{ROOT}"\nexport PATH="{ROOT}/bin:$PATH"\n')
-    vl = vector_line()
-    parts = [stats_line() + (" " + vl if vl else ""),
-             "Use only this vault, through `sio-vault` (alias `vg`); never grep or Read the vault folder directly. "
-             "The vault policies follow (reprint with `vault-policy`)."]
+    parts = [state_text(), USE_LINE + " The vault policies follow (reprint with `vault-policy`)."]
     for t in ("vault-retrieval", "vault-capture"):
         p = ROOT / "policies" / f"{t}.md"
         if p.exists():
@@ -103,7 +116,7 @@ def main() -> int:
     except Exception:
         pass
     try:
-        {"session-start": session_start, "stop": stop}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: None)()
+        {"session-start": session_start, "stop": stop, "context": context}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: None)()
     except Exception:
         pass
     return 0

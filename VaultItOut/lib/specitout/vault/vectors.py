@@ -42,8 +42,12 @@ CHUNK_SCHEMA = """
 DEFAULT_MODEL = "bge-small-en-v1.5"
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
-DUPLICATE_AT = 0.95          # R-VAULT-046
-SIMILAR_PAIRS = (0.90, 0.95)  # R-VAULT-047
+# R-VAULT-046, VP-5: refused at 0.97. At 0.95, 5 of 20 legitimate follow-ups (a note's first sections plus
+# new material) were refused; at 0.97, 3 of 20. Every real duplicate (20 of 20) still comes back as a
+# link-or-supersede suggestion (capture_eval.py, 2026-11-15).
+DUPLICATE_AT = 0.97
+LINK_OR_SUPERSEDE_AT = 0.90   # below the refusal: named as "link or supersede" rather than merely similar
+SIMILAR_PAIRS = (0.90, 0.97)  # R-VAULT-047
 RRF_K = 60                   # R-VAULT-045
 WEAK_MATCH = 0.70            # below this best-chunk similarity a match is reported as weak (calibrated in eval)
 VECTOR_FLOOR = 0.60          # vector hits below this never seed (calibrated in eval)
@@ -114,6 +118,25 @@ class EmbedderUnavailable(Exception):
     pass
 
 
+RERANK_MODEL = "ms-marco-MiniLM-L6-v2"
+
+
+def reranker_config(cfg: dict) -> dict:
+    """`reranker` in the configuration: {"command": …, "model": …, "enabled": …}. A cross-encoder run by
+    the same vg-embed binary. Off unless enabled there or VG_RERANK=1 (the RAG-review experiment)."""
+    r = dict(cfg.get("reranker") or {})
+    home = os.path.expanduser("~/.specitout")
+    r.setdefault("command", os.path.join(home, "bin", "vg-embed"))
+    r.setdefault("model", os.path.join(home, "models", RERANK_MODEL))
+    env = os.environ.get("VG_RERANK", "").lower()
+    if env in ("off", "0", "false", "no"):
+        r["enabled"] = False
+    elif env in ("1", "on", "true", "yes"):
+        r["enabled"] = True
+    r.setdefault("enabled", False)
+    return r
+
+
 def embedder_config(cfg: dict) -> dict:
     """`embedder` in the configuration: {"command": …, "model": …, "enabled": true}. Defaults to the
     VaultItOut install locations under ~/.specitout. VG_EMBEDDER=off disables it (evaluation, tests)."""
@@ -127,11 +150,38 @@ def embedder_config(cfg: dict) -> dict:
     return e
 
 
+class _held_open:
+    """Keep one connection to a SQLite index open while the embedder reads it.
+
+    The embedder opens the index read-only. A WAL-mode database whose last connection has closed
+    has no -shm file, and a read-only connection may not create one, so the open fails with "unable
+    to open database file" (measured 2026-11-18: every capture's near-copy check was skipped whenever
+    no other process held the index). An open connection here keeps the -shm file in place."""
+
+    def __init__(self, db_path):
+        self.path, self.conn = db_path, None
+
+    def __enter__(self):
+        import sqlite3
+        if self.path and os.path.isfile(self.path):
+            try:
+                self.conn = sqlite3.connect(self.path, timeout=5)
+                self.conn.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchall()
+            except Exception:
+                self.conn = None
+        return self
+
+    def __exit__(self, *exc):
+        if self.conn is not None:
+            self.conn.close()
+        return False
+
+
 class Embedder:
     """One long-lived embedder process per `vg` invocation, started on first use."""
 
-    def __init__(self, cfg: dict):
-        self.conf = embedder_config(cfg)
+    def __init__(self, cfg: dict, conf: dict | None = None):
+        self.conf = conf or embedder_config(cfg)
         self.proc = None
         self.reason = None
         self.model = os.path.basename(self.conf["model"].rstrip("/"))
@@ -196,10 +246,15 @@ class Embedder:
             req["paths"] = sorted(paths)
         if exclude:
             req["exclude"] = list(exclude)
-        return self._call(req)
+        with _held_open(db_path):
+            return self._call(req)
 
     def pairs(self, db_path: str, lo: float, hi: float) -> list[dict]:
-        return self._call({"op": "pairs", "db": db_path, "min": lo, "max": hi})["pairs"]
+        with _held_open(db_path):
+            return self._call({"op": "pairs", "db": db_path, "min": lo, "max": hi})["pairs"]
+
+    def rerank(self, query: str, docs: list[str]) -> list[float]:
+        return self._call({"op": "rerank", "query": query, "docs": docs})["scores"]
 
     def close(self):
         if self.proc and self.proc.poll() is None:
@@ -390,6 +445,15 @@ def status(db, embedder: Embedder) -> dict:
 SUGGEST_AT = 0.85   # existing notes this close are returned as link candidates (measured)
 
 
+def reranker(cfg: dict) -> "Embedder | None":
+    """The cross-encoder process (an Embedder on the reranker model), or None when off or not installed."""
+    conf = reranker_config(cfg)
+    if not conf["enabled"]:
+        return None
+    r = Embedder(cfg, conf)
+    return r if r.available else None
+
+
 def similar_to_draft(cfg: dict, contents: str, exclude=(), k: int = 5, embedder: Embedder | None = None):
     """Nearest existing notes to a note about to be written: (hits, reason). hits is None when
     vectors are unavailable; the write then proceeds unchecked and says so."""
@@ -434,7 +498,13 @@ def write_check(cfg: dict, contents: str, exclude=(), allow_similar: bool = Fals
         return {"refuse": (f"Near-copy of an existing note: {h['path']} (similarity {h['similarity']:.3f} ≥ "
                            f"{DUPLICATE_AT}). Nothing was written. Update or link that note instead, or pass "
                            "--allow-similar if this is a deliberate sibling."), "similar": near}
-    return {"similar": [h for h in hits if h["similarity"] >= SUGGEST_AT][:3]}
+    out = {"similar": [h for h in hits if h["similarity"] >= SUGGEST_AT][:3]}
+    close = [h for h in hits if h["similarity"] >= LINK_OR_SUPERSEDE_AT]
+    if close:
+        out["nearCopy"] = (f"{close[0]['path']} is very close (similarity {close[0]['similarity']:.3f}): if this note "
+                           "restates it, supersede it (`--supersedes`) or update it instead; if it extends it, "
+                           "link the two (`--link <path>:extends:0.85`).")
+    return out
 
 
 def similar_unlinked(cfg: dict, limit: int = 30) -> dict:

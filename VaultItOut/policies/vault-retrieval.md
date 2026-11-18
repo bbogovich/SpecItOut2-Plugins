@@ -4,16 +4,22 @@ The vault (`sio-vault`) is the first place to look for any fact, before deriving
 approach, reading source to infer intent, or searching the web. A query costs about 1.7k tokens;
 re-deriving costs 3–30k and may reach a different conclusion than an earlier session did.
 
-**One scoped query first**: `sio-vault context "<2–4 distinctive terms>" --keyword <scope>`.
-- Pick the scope first, from `KEYWORDS.md` in the vault root or `sio-vault keywords`; for project work use
-  the project's keyword, not the language. Several keywords are ANDed.
+**One scoped query first**: `sio-vault context "<2–4 distinctive terms>" --keyword <scope> --brief`, or
+for project work `--project <id>`. `--brief` returns matches, sections and linked notes without the edge
+list (about half the tokens); drop it only when you need the full graph.
+- Pick the scope first. Project work: `--project <id>`, ids from `sio-vault projects` (the inventory is
+  `Projects/projects.md`); a project is metadata, not a keyword. Topics: `--keyword`, from `KEYWORDS.md` in
+  the vault root or `sio-vault keywords`, never the language alone. Several keywords are ANDed; several
+  projects (comma-separated) match any of them.
 - A few distinctive terms, in your own words: notes are ranked by how much of the query they cover and,
-  when vectors are on, by meaning too, so paraphrase is fine. Retry without `--keyword` only if the
-  scoped query returned nothing.
+  when vectors are on, by meaning too, so paraphrase is fine. Retry without `--keyword` / `--project` only if
+  the scoped query returned nothing.
 - Read the summaries; open at most the top 1–3 notes, by the section each match names
   (`sio-vault read "<path>" --section "<section>"`). `retrieval.weak_match` means even the best match is
   only loosely related: treat it as "probably not in the vault", check the summary, then derive and capture.
-  Prefer `confidence: verified`, and `memory` / `decision` notes; distrust `superseded` and `wrong`.
+  Prefer `confidence: verified`, and `memory` / `decision` notes; distrust `superseded` and `wrong`. A
+  researched claim (a figure, version, benchmark or quote) without a cited source is unverified: check it
+  before relying on it, and add the citation or correct the note when you do.
 
 **Expanding.** Judge each result as relevant or merely nearby, then expand from the relevant ones:
 `sio-vault neighborhood <relevant…> --keyword <scope> --depth 1 --limit 10 --skip <every path seen>` (the
@@ -38,3 +44,5 @@ not), report once:
 - A note is useful only if your answer or action relied on it — not because it looked related.
 - `--question` is the need behind the search in your own words (the query is only how you searched); the
   analysis judges relevance against it, so write it plainly.
+- `sio-vault read` of a returned note is recorded against the query automatically (opening is not relying);
+  it does not replace this report.

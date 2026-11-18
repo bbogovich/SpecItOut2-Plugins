@@ -30,9 +30,11 @@ from .telemetry import (
 HELP = """vg — vault graph CLI (all output is JSON)
 
 READ
-  context <question>        Seeds (full-text coverage fused with chunk vectors when an embedder is
+  context <question>        Seeds (bm25 full text fused with chunk vectors when an embedder is
                             installed) + weighted graph expansion. Start here.
                             --retrieval text|vector|hybrid (default hybrid) picks the seed source
+                            --brief: matches and linked notes only (titles, sections, summaries),
+                            without the edge list — about a third of the tokens
   search <term>             Ranked note search (no bodies returned)
   node <note>               One note: metadata, typed in/out links
   neighborhood <note...>    Weighted typed expansion from seed notes
@@ -43,6 +45,10 @@ READ
                             pass --min-link (0.6), --rel and --via-keyword)
   tags [tag]                Tag inventory, or notes carrying a tag
   keywords [keyword]        Keyword inventory, or notes carrying a keyword
+  projects                  Project inventory (Projects/projects.md) with note counts, and ids
+                            notes carry that it does not define
+  projects backfill [--out FILE]   Dry run: notes whose `projects:` would change, with reasons
+  projects backfill --apply FILE   Write `projects:` from a reviewed plan (drops legacy `project:`)
   area <Area>               Notes under a vault area
   recent                    Recently updated notes
   read <note>               Full note text (use --section to narrow; --raw adds the edit hash)
@@ -50,7 +56,9 @@ READ
 
 WRITE (an unrecognised flag is refused before anything is written)
   capture <title>           Create a note (--type --body --tags --keywords K[,K] --link
-                            --confidence --project --supersedes)
+                            --confidence --project P[,P] --supersedes); --project writes
+                            `projects: [...]`, ids from the project inventory. Without --project
+                            the working directory's project is used (--project none: no project)
   memory <decision>         AI-optimised memory note (--why --how-to-apply, plus capture's flags)
   trouble <symptom>         Troubleshooting note (--root-cause --fix --prevention, plus capture's flags)
   log <entry>               Append to today's daily work log (--tags --links --date --section)
@@ -64,7 +72,7 @@ WRITE (an unrecognised flag is refused before anything is written)
                             the query flag; a note without keywords is invisible to scoped queries
                             (add them later with `vg meta <note> --add-keywords K`)
   --allow-similar           capture/memory/trouble/edit: write even when an existing note is a near-copy
-                            (cosine ≥ 0.95, R-VAULT-046), e.g. a deliberate templated sibling
+                            (cosine ≥ 0.97, R-VAULT-046; 0.90–0.97 is returned as nearCopy), e.g. a deliberate templated sibling
   --allow-dangling          capture/memory/trouble/link/edit: allow a link to a note that does not
                             exist yet (otherwise refused, naming the nearest notes)
 
@@ -74,18 +82,23 @@ MAINTENANCE
                             After using a query's results: which of them your answer relied on
                             (R-VAULT-041). Stored in the query log tables (~/.specitout/vault-log.sqlite),
                             which survive index rebuilds. feedback stats [--days N] [--by retrieval|
-                            command|keyword|store|ranking|day] · feedback recent [--limit N] [--days N]
+                            command|keyword|store|ranking|day] · feedback recent [--limit N] [--days N];
+                            self-test actors (SPECITOUT_ACTOR=test:…) are left out unless --include-tests
   proposals add|status|assess|list|show|runs
                             Retrieval-improvement ledger (a file, survives index rebuilds): add
                             --title --area --proposal [--evidence …] [--query-id …] [--impact]; repeats
                             aggregate. status <ID> --set open|accepted|rejected|done [--note];
                             assess --summary [--queries N --useful N --weak N --source]
+  superseded [--apply] [--types memory,decision,troubleshooting|all]
+                            Notes another note supersedes that still say `status: active` (dry run);
+                            --apply sets `status: superseded` so retrieval stops returning them.
+                            capture/memory/trouble --supersedes <old> does this for each new correction
   vectors status|build|sync Chunk vectors (R-VAULT-043): status; build = embed the whole vault
                             (--reembed discards existing vectors); sync = catch up with notes changed
                             outside the client and embed chunks still without a vector
   watch                     Reindex continuously as notes change
   serve                     HTTP API for the desktop app
-  stats | doctor            Graph health
+  stats | doctor            Graph health (doctor also lists inbox notes without a project)
   session-check             Whether today's work was captured and logged
   curation [--days N]       Curator input from the query logs: busiest relates-to links,
                             unlabelled hub candidates, zero-result and any-term queries;
@@ -94,9 +107,28 @@ MAINTENANCE
   schema                    Index tables, columns, indexes and row counts
   sql "<statement>"         Run one read-only SQL statement (--limit, default 200)
 
+RETRIEVAL SIGNALS AND SWITCHES
+  search/context results carry terms_matched (of `terms`); weak_match is set when no result covers
+  more than one term of a several-term query (VP-9), and in hybrid when the best chunk similarity is
+  below 0.70 and no full-text match covers every term (VP-3).
+  Experiments (environment, or the config key in brackets), measured with runtime/eval first:
+  VG_FUSION=weighted [fusion]       hybrid lists weighted by their own confidence (VP-8)
+  VG_WEAK=similarity [weakMatch]    the old weak_match rule (similarity alone)
+  VG_PHRASE_FIRST=1 [phraseFirst]   a capitalised multi-word name is tried as a phrase first
+  VG_RERANK=1 [reranker.enabled]    a cross-encoder (ms-marco-MiniLM-L6-v2, setup_embedder.sh --reranker)
+                                    re-orders the top 20 fused candidates of natural-language questions
+  VG_CONTEXT_SEEDS=N                direct matches in a default context answer (3; the rest is expansion)
+  VG_FTS_RANKING=coverage [ranking] query-coverage full-text ordering
+  Postgres full text re-ranks a 400-row window by BM25 and puts verbatim literal tokens first (trigram
+  index); VG_PG_IDF=0 / VG_PG_TRGM=0 turn these off, VG_PG_WINDOW=N sets the window, VG_PG_RANK=cd and
+  VG_PG_PHRASE_PARTS=1 are older experiments (both measured worse)
+  VG_LOG_DB=<file>                  query-log tables elsewhere (the test suite's throwaway log)
+
 COMMON FLAGS
-  --limit N --depth N --rel <rel|group,...> --type T --project P --tag T
+  --limit N --depth N --rel <rel|group,...> --type T --tag T
   --keyword K[,K]           Narrow the search scope; repeatable, ANDed
+  --project P[,P]           search/context: keep notes in any of these projects (ids from
+                            `vg projects`); seeds only, expansion still reaches general notes
   --typed-only --include-stale --pretty --vault PATH --db PATH
   --skip P1,P2              neighborhood: walk through these notes but do not return them
                             (the previous round's results, when expanding iteratively)
@@ -441,22 +473,31 @@ def main(argv=None) -> int:
         scoped_opts = {**query_opts, "exclude": cfg["exclude"], "dailyDir": cfg["dailyDir"]}
         command_start = now_ms()
 
-        def emit_query(cmd, qargs, result):
+        def emit_query(cmd, qargs, result, shape=None):
             log_only = take_log_only(result)
-            if isinstance(result, dict) and "error" not in result:
-                from .querylog import new_id, record
+            qid = None
+            if should_log_query(result):
+                # Every query, errors included (VP-12), gets the transaction id agents report feedback
+                # against; the same id goes into the daily log so curation can cite it.
+                from .querylog import actor, new_id, record
                 qid = new_id()
-                result = {"queryId": qid, **result}   # the transaction id agents report feedback against
+                result = {"queryId": qid, **result}
                 record(cfg, qid, cmd, qargs.get("question") or qargs.get("term") or " ".join(
                     str(x) for x in (qargs.get("seeds") or [])), {**qargs, "keyword": flags.get("keyword")},
                        result, now_ms() - command_start)
-            emit(result)
+            # The log keeps the full result; `shape` only changes what the caller reads (--brief).
+            emit(shape(result) if shape and isinstance(result, dict) and "error" not in result else result)
             if not should_log_query(result):
                 return
             pruned = {k: v for k, v in qargs.items() if v is not UNDEF}
-            publish_event(cfg, query_event(cmd, pruned, describe_query(cmd, qargs),
-                                           collect_results(result), now_ms() - command_start,
-                                           collect_hubs_skipped(result), collect_match(result, log_only)))
+            event = query_event(cmd, pruned, describe_query(cmd, qargs),
+                                collect_results(result), now_ms() - command_start,
+                                collect_hubs_skipped(result), collect_match(result, log_only))
+            if qid:
+                event["queryId"] = qid
+            if actor():
+                event["actor"] = actor()
+            publish_event(cfg, event)
 
         def emit_capture(cmd, result):
             emit(result)
@@ -473,9 +514,11 @@ def main(argv=None) -> int:
                 emit_query("search", {"term": joined, **query_opts},
                            with_db(cfg, lambda db: search(db, joined, scoped_opts)))
             elif command in ("context", "ask"):
+                from .brief import brief_context, wants_brief
                 emit_query("context", {"question": joined, **query_opts},
                            with_db(cfg, lambda db: context(db, joined, {**scoped_opts, "_cfg": cfg,
-                                                                         "retrieval": flags.get("retrieval")})))
+                                                                         "retrieval": flags.get("retrieval")})),
+                           shape=brief_context if wants_brief(cfg, flags) else None)
             elif command in ("node", "info"):
                 emit(with_db(cfg, lambda db: node_detail(db, a0)))
             elif command in ("neighborhood", "graph"):
@@ -492,6 +535,25 @@ def main(argv=None) -> int:
                            with_db(cfg, lambda db: find_path(db, a0, a1, {"maxHops": max_hops})))
             elif command == "keywords":
                 emit(with_db(cfg, lambda db: list_keywords(db, a0, query_opts)))
+            elif command == "projects":
+                from . import projects as PJ
+                if a0 == "backfill":
+                    apply_file = _flag(flags, "apply")
+                    if apply_file is not UNDEF and apply_file is not None:
+                        emit(PJ.apply_plan(cfg, apply_file))
+                    else:
+                        plan = with_db(cfg, lambda db: PJ.backfill_plan(db, cfg))
+                        out_file = _flag(flags, "out")
+                        if out_file is not UNDEF and out_file is not None:
+                            import json as _json
+                            with open(out_file, "w", encoding="utf-8") as fh:
+                                _json.dump(plan, fh, indent=2, ensure_ascii=False)
+                                fh.write("\n")
+                            emit({k: v for k, v in plan.items() if k != "notes"} | {"written": out_file})
+                        else:
+                            emit(plan)
+                else:
+                    emit(with_db(cfg, lambda db: PJ.listing(db, cfg)))
             elif command == "tags":
                 emit(with_db(cfg, lambda db: list_tags(db, a0, query_opts)))
             elif command == "area":
@@ -499,7 +561,14 @@ def main(argv=None) -> int:
             elif command == "recent":
                 emit(with_db(cfg, lambda db: list_recent(db, query_opts)))
             elif command == "read":
-                emit(with_db(cfg, lambda db: read_note(db, cfg, a0, query_opts)))
+                note = with_db(cfg, lambda db: read_note(db, cfg, a0, query_opts))
+                emit(note)
+                if isinstance(note, dict) and note.get("path") and "error" not in note:
+                    # Implicit feedback: opening a returned note, tied to the query that returned it.
+                    from .querylog import record_read
+                    qid = _flag(flags, "query-id")
+                    record_read(cfg, note["path"], query_opts["section"] if query_opts["section"] is not UNDEF else None,
+                                qid if isinstance(qid, str) else "")
             elif command == "capture":
                 emit_capture("capture", capture_note(cfg, _undef_to_none(capture_input(flags, args))))
             elif command == "memory":
@@ -561,8 +630,9 @@ def main(argv=None) -> int:
                 from . import querylog as QL
                 if a0 in ("stats", "recent"):
                     days = int(_num_or_none(flags, "days") or 7)
-                    emit(QL.stats(cfg, days, _flag(flags, "by") or "retrieval") if a0 == "stats"
-                         else QL.recent(cfg, int(_num_or_none(flags, "limit") or 50), days))
+                    tests = truthy(flags.get("include-tests"))
+                    emit(QL.stats(cfg, days, _flag(flags, "by") or "retrieval", tests) if a0 == "stats"
+                         else QL.recent(cfg, int(_num_or_none(flags, "limit") or 50), days, tests))
                 else:
                     useful = flags.get("useful")
                     useful = useful if isinstance(useful, list) else ([] if useful in (None, UNDEF, True) else [useful])
@@ -578,35 +648,48 @@ def main(argv=None) -> int:
                 def many(key):
                     v = flags.get(key)
                     return v if isinstance(v, list) else ([] if v in (None, UNDEF) else [v])
+                def opt(key):
+                    # The ledger is written with json.dumps, which cannot serialize UNDEF:
+                    # an absent flag must reach it as None.
+                    v = _flag(flags, key)
+                    return None if v is UNDEF else v
                 actor = _ENV.get("SPECITOUT_ACTOR") or None
                 op = a0 if isinstance(a0, str) else "list"
+                pid = None if a1 is UNDEF else a1
                 if op == "add":
-                    emit(PR.add(cfg, _flag(flags, "title"), _flag(flags, "area"), _flag(flags, "proposal"),
-                                many("evidence"), many("query-id"), _flag(flags, "impact"), _flag(flags, "id"), actor))
+                    emit(PR.add(cfg, opt("title"), opt("area"), opt("proposal"),
+                                many("evidence"), many("query-id"), opt("impact"), opt("id"), actor))
                 elif op == "status":
-                    emit(PR.set_status(cfg, a1, _flag(flags, "set"), _flag(flags, "note"), actor))
+                    emit(PR.set_status(cfg, pid, opt("set"), opt("note"), actor))
                 elif op == "assess":
-                    emit(PR.assess(cfg, _flag(flags, "summary"), _num_or_none(flags, "queries"),
-                                   _num_or_none(flags, "useful"), _num_or_none(flags, "weak"), _flag(flags, "source"), actor))
+                    emit(PR.assess(cfg, opt("summary"), _num_or_none(flags, "queries"),
+                                   _num_or_none(flags, "useful"), _num_or_none(flags, "weak"), opt("source"), actor))
                 elif op == "show":
-                    emit(PR.show(cfg, a1))
+                    emit(PR.show(cfg, pid))
                 elif op == "runs":
                     emit(PR.runs(cfg, int(_num_or_none(flags, "limit") or 20)))
                 else:
-                    emit(PR.listing(cfg, _flag(flags, "status"), _flag(flags, "area")))
+                    emit(PR.listing(cfg, opt("status"), opt("area")))
             elif command == "vectors":
                 emit(_vectors_command(cfg, a0, flags))
+            elif command == "superseded":
+                from .staleness import FINDING_TYPES, backfill
+                t = _flag(flags, "types")
+                types = "all" if t == "all" else (tuple(x.strip() for x in str(t).split(",") if x.strip())
+                                                  if t not in (UNDEF, None, True) else FINDING_TYPES)
+                emit(backfill(cfg, apply=truthy(flags.get("apply")), types=types))
             elif command == "stats":
                 emit(with_db(cfg, stats))
             elif command == "doctor":
-                emit(with_db(cfg, lambda db: doctor(db, query_opts)))
+                emit(with_db(cfg, lambda db: doctor(db, {**query_opts, "inboxDir": cfg.get("inboxDir")})))
             elif command == "curation":
                 from .curation import curation_report
                 days = _num_flag(flags, "days")
                 from .vectors import similar_unlinked
                 rep = curation_report(cfg, days=7 if days is UNDEF else int(days),
                                       limit=15 if query_opts["limit"] is UNDEF else int(query_opts["limit"]),
-                                      include_serve=truthy(flags.get("include-serve")))
+                                      include_serve=truthy(flags.get("include-serve")),
+                                      include_tests=truthy(flags.get("include-tests")))
                 if isinstance(rep, dict):
                     rep["similar_unlinked"] = similar_unlinked(cfg)   # R-VAULT-047
                 emit(rep)

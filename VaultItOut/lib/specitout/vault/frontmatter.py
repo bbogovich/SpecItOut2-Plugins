@@ -277,7 +277,7 @@ def extract_tags(frontmatter: dict, body: str) -> list[str]:
 
 # ── serialisation ────────────────────────────────────────────────────────────
 
-KEY_ORDER = ["title", "type", "tags", "keywords", "project", "status", "confidence", "source",
+KEY_ORDER = ["title", "type", "tags", "keywords", "projects", "project", "status", "confidence", "source",
              "created", "updated", "session", "supersedes", "aliases"]
 _SAFE = re.compile(r"\A[A-Za-z0-9_./@+-]+\Z")
 _DATE = re.compile(r"\A[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")

@@ -165,6 +165,17 @@ class TestWithEmbedder(unittest.TestCase):
                       "--allow-similar")
         self.assertEqual(r.get("status"), "created")
 
+    def test_correction_is_not_a_near_copy_of_the_note_it_supersedes(self):
+        # 2026-11-18: a correction restates the note it replaces; --supersedes excludes that note from the
+        # near-copy refusal and marks it superseded.
+        self.v.vg("vectors", "sync")
+        t, k, b = NOTES["Memory/podman-dns.md"]
+        r = self.v.vg("capture", t + " (corrected)", "--body", b, "--keywords", ",".join(k), "--type", "memory",
+                      "--supersedes", "podman-dns")
+        self.assertEqual(r.get("status"), "created", r)
+        self.assertEqual(r["superseded"], ["Memory/podman-dns.md"])
+        self.assertIn("status: superseded", (self.v.vault / "Memory/podman-dns.md").read_text())
+
     def test_unrelated_capture_passes_without_suggestions(self):
         self.v.vg("vectors", "sync")
         r = self.v.vg("capture", "Bluetooth pairing on Linux", "--body", "Use bluetoothctl to pair devices.",
@@ -198,7 +209,9 @@ class TestQueryTransactions(unittest.TestCase):
         self.v.close()
 
     def vg(self, *a):
-        env = {**os.environ, "PYTHONPATH": str(PY_ROOT), "VG_CONFIG": str(self.v.cfg), "VG_LOG_ENABLED": "1",
+        # Its own log file (cfg logDb) and a real actor: the suite-wide test isolation would hide these rows.
+        env = {**{k: v for k, v in os.environ.items() if k != "VG_LOG_DB"}, "PYTHONPATH": str(PY_ROOT),
+               "VG_CONFIG": str(self.v.cfg), "VG_LOG_ENABLED": "1", "SPECITOUT_ACTOR": "agent:test-fixture",
                "VG_EMBEDDER": "off", "VG_MONITOR_ENABLED": "0", "VG_LOG_DIR": str(self.v.dir / "logs")}
         r = subprocess.run([sys.executable, "-m", "specitout.vault", *a], capture_output=True, text=True, env=env)
         return json.loads(r.stdout)

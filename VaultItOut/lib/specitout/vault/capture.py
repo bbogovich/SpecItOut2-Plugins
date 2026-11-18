@@ -18,6 +18,7 @@ from .frontmatter import (
 )
 from .indexer import index_vault
 from .jscompat import UNDEF, coalesce, js_str, local_date, local_time_hhmm, trim, trim_end, truthy
+from .projects import inventory_path, normalise as normalise_projects, unregistered as unregistered_projects
 from .query import resolve_path
 from .semantics import (
     DEFAULT_CONFIDENCE, NOTE_TYPES, RELATES_TO_MAX_WEIGHT, STATUSES, inverse_rel, normalize_rel, rel_weight,
@@ -121,6 +122,20 @@ def _g(d, k):
     return None if v is UNDEF else v
 
 
+def _resolved_targets(cfg, targets) -> list[str]:
+    """Stored paths of the notes `targets` name; names that match no note are left out."""
+    if not targets:
+        return []
+    try:
+        db = open_db(cfg["db"], readonly=True, create=False)
+    except Exception:
+        return []
+    try:
+        return [p for p in (_existing_path(db, t) for t in targets) if p]
+    finally:
+        db.close()
+
+
 # ── capture: general note ────────────────────────────────────────────────────
 
 
@@ -130,7 +145,8 @@ def capture_note(cfg, inp: dict) -> dict:
     type_ = _normalize_type(_g(inp, "type"))
     slug = slugify(inp["slug"]) if truthy(_g(inp, "slug")) else slugify(inp["title"])
     explicit = _g(inp, "path")
-    rel_path = explicit if explicit is not None else route_note(type_, _g(inp, "project"), slug, cfg)
+    projects, inferred = _projects_for(cfg, _g(inp, "project"))
+    rel_path = explicit if explicit is not None else route_note(type_, projects[0] if projects else None, slug, cfg)
     _assert_writable(rel_path, cfg)
 
     abs_path = os.path.join(cfg["vault"], rel_path)
@@ -140,14 +156,14 @@ def capture_note(cfg, inp: dict) -> dict:
 
     links = _normalize_links(_g(inp, "links"))
     check_link_targets(cfg, links, truthy(_g(inp, "allowDangling")))
-    tags = _normalize_tags(_g(inp, "tags"), type_, _g(inp, "project"))
+    tags = _normalize_tags(_g(inp, "tags"), type_, projects)
     # Keywords are never inferred: an inferred keyword would silently exclude the note
     # from scoped searches its author never meant to narrow.
     keywords = _normalize_keywords(_g(inp, "keywords"))
 
     fm: dict = {"title": inp["title"], "type": type_, "tags": tags, "keywords": keywords}
-    if truthy(_g(inp, "project")):
-        fm["project"] = inp["project"]
+    if projects:
+        fm["projects"] = projects
     fm["status"] = inp["status"] if _g(inp, "status") in STATUSES else "active"
     fm["confidence"] = coalesce(_g(inp, "confidence"), DEFAULT_CONFIDENCE)
     if truthy(_g(inp, "source")):
@@ -168,25 +184,62 @@ def capture_note(cfg, inp: dict) -> dict:
         body = _template_for(type_, inp)
     contents = f"{serialize_frontmatter(fm, links)}\n\n# {js_str(inp['title'])}\n\n{body}\n{_related_section(links)}"
     from .vectors import write_check
-    check = write_check(cfg, contents, exclude=[rel_path], allow_similar=truthy(_g(inp, "allowSimilar")))
+    sup_targets = [s for s in (sup if isinstance(sup, list) else [sup] if sup else []) if s]
+    replaced = _resolved_targets(cfg, sup_targets)
+    # A correction restates the note it replaces, so that note is no near-copy to refuse against.
+    check = write_check(cfg, contents, exclude=[rel_path, *replaced], allow_similar=truthy(_g(inp, "allowSimilar")))
     if "refuse" in check:
         raise CaptureError(check["refuse"])
     _write_file(cfg, rel_path, contents)
 
     backlinked = [] if _g(inp, "backlink") is False else _add_backlinks(cfg, rel_path, links, inp["title"])
-    index_result = _reindex(cfg, [rel_path, *backlinked])
+    retired = {"superseded": [], "skipped": []}
+    if sup_targets:
+        from .staleness import mark_superseded
+        retired = mark_superseded(cfg, sup_targets, rel_path)
+    index_result = _reindex(cfg, [rel_path, *backlinked, *retired["superseded"]])
     result = {"status": "created", "path": rel_path, "type": type_, "links": len(links),
               "backlinked": backlinked, "indexed": index_result["indexed"]}
+    if sup_targets:
+        result["superseded"] = retired["superseded"]
+        if retired["skipped"]:
+            result["supersedeSkipped"] = retired["skipped"]
     if check.get("similar"):
         # Close but not a copy: candidates to link (or to supersede) rather than a second answer.
         result["similar"] = check["similar"]
+        if check.get("nearCopy"):
+            result["nearCopy"] = check["nearCopy"]
     elif "similarity" in check:
         result["similarity"] = check["similarity"]
+    if inferred.get("project"):
+        result["projectInferred"] = (f"projects: [{inferred['project']}] from the working directory "
+                                     f"{inferred['from']}; pass --project none if this note is not project work.")
+    elif inferred.get("inProject") and type_ in ("troubleshooting", "derived", "decision", "memory"):
+        result["projectWarning"] = (f"Captured from {inferred['inProject']}, which matches no project in "
+                                    f"{inventory_path(cfg)}: pass --project <id> (or add the repo as an alias "
+                                    "there) so --project scopes can reach this note.")
+    unknown_projects = unregistered_projects(cfg, projects)
+    if unknown_projects:
+        result["projectWarning"] = (f"Project id(s) {', '.join(unknown_projects)} are not in the project inventory "
+                                    f"({inventory_path(cfg)}): add them there, or correct --project.")
     if not keywords:
         # Not refused — a note may genuinely belong to no scope — but every scoped query
         # (the default way to query) will now miss it.
         result["warning"] = NO_KEYWORDS_WARNING
     return result
+
+
+def _projects_for(cfg, value):
+    """(--project ids, inference). Explicit ids win; `--project none` means none and no inference;
+    otherwise the working directory's project (VP-7)."""
+    from .projects import NONE, infer_from_cwd
+    ids = normalise_projects(value)
+    if ids == [NONE]:
+        return [], {}
+    if ids:
+        return ids, {}
+    inferred = infer_from_cwd(cfg)
+    return ([inferred["project"]] if inferred.get("project") else []), inferred
 
 
 def _normalize_type(t) -> str:
@@ -199,12 +252,11 @@ def _normalize_keywords(keywords) -> list[str]:
     return sorted((k for k in out if k), key=utf16_key)
 
 
-def _normalize_tags(tags, type_, project) -> list[str]:
+def _normalize_tags(tags, type_, projects) -> list[str]:
     out = {re.sub(r"\A#", "", js_str(t)).lower() for t in (tags or [])}
     out.discard("")
     out.add(type_)
-    if truthy(project):
-        out.add(slugify(project))
+    out.update(projects or [])
     if type_ in MEMORY_TYPES:
         out.add("ai-note")
     return sorted(out, key=utf16_key)

@@ -81,7 +81,8 @@ class CurationServeTests(VaultFixture):
         report, _ = self.vg("curation", env=self.log_env)
         self.assertEqual(report["queries"], 1)
         self.assertEqual(report["serve_excluded"], 1)
-        self.assertEqual([z["query"] for z in report["zero_result"]], ["agent"])
+        # VP-12: the asker's words (arguments.term), not the queryString description.
+        self.assertEqual([z["query"] for z in report["zero_result"]], ["x"])
 
         report, _ = self.vg("curation", "--include-serve", env=self.log_env)
         self.assertEqual(report["queries"], 2)

@@ -210,10 +210,11 @@ def _result_entry(r: dict) -> dict:
 
 def should_log_query(result) -> bool:
     """A query that ran is logged; an error is not — except a refusal for an unknown keyword
-    (R-VAULT-006), which is logged with zero results so curation still sees the attempt."""
+    (R-VAULT-006) or project, which is logged with zero results so curation still sees the attempt.
+    The query-log tables record exactly the same set (VP-12)."""
     if not isinstance(result, dict) or "error" not in result:
         return isinstance(result, dict)
-    return "nearest" in result and str(result.get("error", "")).startswith("unknown keyword")
+    return "nearest" in result and str(result.get("error", "")).startswith(("unknown keyword", "unknown project"))
 
 
 def collect_hubs_skipped(result) -> list:

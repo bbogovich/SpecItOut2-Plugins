@@ -99,6 +99,9 @@ RELATES_TO_MAX_WEIGHT = 0.5
 HUB_TAGS = {"moc", "index"}
 HUB_TYPES = {"index", "moc"}
 _HUB_NAME = re.compile(r"(?:^|[/_-])(?:index|moc)\.md\Z", re.I)
+# Vault-root navigation pages: lists of every tag, keyword or project, close to everything and
+# answering nothing (VP-10).
+_NAV_PAGES = re.compile(r"\A(?:tags|keywords|Projects/projects)\.md\Z", re.I)
 
 
 def is_hub(path, note_type=None, tags=None) -> bool:
@@ -106,7 +109,7 @@ def is_hub(path, note_type=None, tags=None) -> bool:
         return True
     if tags and any(t in HUB_TAGS for t in tags):
         return True
-    return bool(path) and _HUB_NAME.search(path) is not None
+    return bool(path) and (_HUB_NAME.search(path) is not None or _NAV_PAGES.match(path) is not None)
 
 NOTE_TYPES: dict[str, dict] = {
     "concept": {"capture": False, "desc": "A durable technical idea, independent of any one project"},

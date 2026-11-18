@@ -165,6 +165,8 @@ def load_config(overrides: dict | None = None) -> dict:
     #  "passwordFile": "<instance>/secrets/postgres_password"}. VG_STORE overrides the kind; an explicit
     # --db / VG_DB path always means SQLite.
     cfg["store"] = {"kind": "sqlite", **(file_cfg.get("store") or {})}
+    if isinstance(cfg["store"].get("postgres"), dict):   # connection kept under "postgres": switch by `kind` alone
+        cfg["store"] = {**cfg["store"]["postgres"], **{k: v for k, v in cfg["store"].items() if k != "postgres"}}
     if os.environ.get("VG_STORE"):
         cfg["store"]["kind"] = os.environ["VG_STORE"]
     if overrides.get("db") or os.environ.get("VG_DB"):

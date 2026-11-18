@@ -52,13 +52,28 @@ def _events(log_dir: str, days: int):
                     yield event
 
 
+def _query_text(event) -> str:
+    """What was asked, in the asker's words; the log's queryString describes the SQL (VP-12)."""
+    args = event.get("arguments") if isinstance(event.get("arguments"), dict) else {}
+    text = args.get("question") or args.get("term") or " ".join(str(x) for x in (args.get("seeds") or []))
+    scope = ",".join(args["keyword"]) if isinstance(args.get("keyword"), list) else args.get("keyword")
+    text = text or event.get("queryString") or ""
+    return f"{text} --keyword {scope}" if scope and text else text
+
+
+def _from_test(event) -> bool:
+    return str(event.get("actor") or "").lower().startswith("test")
+
+
 def _from_serve(event) -> bool:
     args = event.get("arguments")
     return isinstance(args, dict) and args.get("via") == "serve"
 
 
-def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bool = False) -> dict:
-    queries = zero = with_via = any_term = serve_excluded = 0
+def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bool = False,
+                    include_tests: bool = False) -> dict:
+    queries = zero = with_via = any_term = serve_excluded = tests_excluded = 0
+    query_ids: dict = defaultdict(list)
     zero_queries: Counter = Counter()
     any_queries: Counter = Counter()
     relates: dict = defaultdict(lambda: {"count": 0, "queries": set()})
@@ -81,9 +96,13 @@ def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bo
             # counted, so the exclusion stays visible (SpecItOut#44).
             serve_excluded += 1
             continue
+        if not include_tests and _from_test(event):
+            tests_excluded += 1
+            continue
         queries += 1
         by_command[event.get("command") or "?"] += 1
-        query_string = event.get("queryString")
+        query_string = _query_text(event)
+        qid = event.get("queryId")
         results = event.get("results") or []
         for r in results:
             # R-MON-007: a direct match, or a note reached over a typed relation other than
@@ -95,12 +114,16 @@ def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bo
                 unrelated += 1
         if not results:
             zero += 1
-            zero_queries[event.get("queryString") or ""] += 1
+            zero_queries[query_string] += 1
+            if qid:
+                query_ids[("zero", query_string)].append(qid)
         elif event.get("matchMode") == "any":
             # No note matched every term; the OR fallback filled the answer. A gap as
             # surely as a zero, but it looks like a hit (SpecItOut#52).
             any_term += 1
-            any_queries[event.get("queryString") or ""] += 1
+            any_queries[query_string] += 1
+            if qid:
+                query_ids[("any", query_string)].append(qid)
         for hub in event.get("hubsSkipped") or []:
             hubs_skipped[hub] += 1
             cite(("hub", hub), query_string)
@@ -173,11 +196,15 @@ def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bo
         "hub_candidates": hub_candidates,
         "hubs_skipped": [{"path": p, "queries": c, "example_queries": examples[("hub", p)]}
                          for p, c in hubs_skipped.most_common(limit)],
-        "zero_result": [{"query": q, "times": c} for q, c in zero_queries.most_common(limit)],
-        "any_term": [{"query": q, "times": c} for q, c in any_queries.most_common(limit)],
+        "zero_result": [{"query": q, "times": c, "queryIds": query_ids[("zero", q)][-EXAMPLES:]}
+                        for q, c in zero_queries.most_common(limit)],
+        "any_term": [{"query": q, "times": c, "queryIds": query_ids[("any", q)][-EXAMPLES:]}
+                     for q, c in any_queries.most_common(limit)],
     }
     if report["hint"] is None:
         del report["hint"]
     if serve_excluded:
         report["serve_excluded"] = serve_excluded
+    if tests_excluded:
+        report["tests_excluded"] = tests_excluded
     return report

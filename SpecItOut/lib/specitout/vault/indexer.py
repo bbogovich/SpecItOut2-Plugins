@@ -6,11 +6,13 @@ Incremental by default: a file whose mtime is unchanged is skipped.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import sys
 
 from .db import open_db, set_meta
+from .projects import note_projects, write_index as write_projects
 from .frontmatter import (
     extract_keywords, extract_tags, extract_wikilinks, parse_note, strip_wikilink, utf16_key,
 )
@@ -18,7 +20,7 @@ from .jscompat import (
     DOT, ML_END, ML_START, S, coalesce, dumps, iso_from_ms, js_str, mtime_ms, now_iso, now_ms,
     trim, truthy,
 )
-from .semantics import DEFAULT_CONFIDENCE, DEFAULT_STATUS, NOTE_TYPES, STATUSES, UNTYPED_REL, UNTYPED_WEIGHT, rel_weight
+from .semantics import is_hub, DEFAULT_CONFIDENCE, DEFAULT_STATUS, NOTE_TYPES, STATUSES, UNTYPED_REL, UNTYPED_WEIGHT, rel_weight
 
 
 def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, embedder=None,
@@ -44,6 +46,12 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
         files = walk_vault(vault, cfg["ignoreDirs"])
     name_index = build_name_index(vault, cfg["ignoreDirs"])
 
+    def _vectors_current(db, rel_path):
+        # A hub has no chunks by design (VP-10); anything else without chunks needs indexing.
+        return vectors.has_chunks(db, rel_path) or _stored_hub(db, rel_path)
+
+    drop_hub_vectors(db)
+
     def index_one(abs_path):
         rel_path = os.path.relpath(abs_path, vault)
         try:
@@ -54,7 +62,7 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
 
         if not full:
             existing = db.get("SELECT updated_at, content_hash FROM nodes WHERE path = ?", rel_path)
-            if existing and existing["updated_at"] == mtime and vectors.has_chunks(db, rel_path):
+            if existing and existing["updated_at"] == mtime and _vectors_current(db, rel_path):
                 summary["skipped"] += 1
                 return
 
@@ -64,7 +72,7 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
 
         if not full:
             existing = db.get("SELECT updated_at, content_hash FROM nodes WHERE path = ?", rel_path)
-            if existing and existing["content_hash"] == digest and vectors.has_chunks(db, rel_path):
+            if existing and existing["content_hash"] == digest and _vectors_current(db, rel_path):
                 db.run("UPDATE nodes SET updated_at = ?, indexed_at = datetime('now') WHERE path = ?", mtime, rel_path)
                 summary["skipped"] += 1
                 return
@@ -74,6 +82,7 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
         tags = extract_tags(fm, body)
         keywords = extract_keywords(fm)
         segments = rel_path.split(os.sep)
+        projects = note_projects(fm, rel_path, cfg)
 
         fm_title = fm.get("title")
         node = {
@@ -81,7 +90,8 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
             "title": js_str(fm_title if truthy(fm_title) else _basename_md(rel_path)),
             "type": _normalize_enum(fm.get("type"), list(NOTE_TYPES.keys()), ""),
             "area": segments[0] if len(segments) > 1 else "",
-            "project": js_str(coalesce(fm.get("project"), _infer_project(segments), "")),
+            "project": (projects[0] if projects else ""),
+            "projects": dumps(projects),
             "status": _normalize_enum(fm.get("status"), STATUSES, DEFAULT_STATUS),
             "confidence": js_str(coalesce(fm.get("confidence"), DEFAULT_CONFIDENCE)).lower(),
             "source": js_str(coalesce(fm.get("source"), "")),
@@ -94,13 +104,13 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
             "content_hash": digest,
         }
         db.run_named("""
-      INSERT INTO nodes (path, title, type, area, project, status, confidence, source,
+      INSERT INTO nodes (path, title, type, area, project, projects, status, confidence, source,
                          tags, keywords, summary, word_count, created, updated_at, content_hash)
-      VALUES (:path, :title, :type, :area, :project, :status, :confidence, :source,
+      VALUES (:path, :title, :type, :area, :project, :projects, :status, :confidence, :source,
               :tags, :keywords, :summary, :word_count, :created, :updated_at, :content_hash)
       ON CONFLICT(path) DO UPDATE SET
         title = excluded.title, type = excluded.type, area = excluded.area,
-        project = excluded.project, status = excluded.status,
+        project = excluded.project, projects = excluded.projects, status = excluded.status,
         confidence = excluded.confidence, source = excluded.source,
         tags = excluded.tags, keywords = excluded.keywords, summary = excluded.summary,
         word_count = excluded.word_count, created = excluded.created,
@@ -112,7 +122,10 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
         db.run("INSERT INTO node_fts (path, title, tags, headings, body) VALUES (?, ?, ?, ?, ?)",
                rel_path, node["title"], " ".join(tags), " · ".join(_extract_headings(body)), fts_body)
 
-        cr = vectors.write_chunks(db, rel_path, vectors.chunk_note(node["title"], keywords, body), emb)
+        # VP-10: hubs (index pages, MoCs, the tag/keyword/project lists) get no vectors — their topic
+        # lists sit close to every query and took top vector slots without answering anything.
+        hub = is_hub(rel_path, node["type"], tags)
+        cr = vectors.write_chunks(db, rel_path, [] if hub else vectors.chunk_note(node["title"], keywords, body), emb)
         vec_sum["embedded"] += cr["embedded"]
         vec_sum["pending_written"] += cr["pending"]
 
@@ -124,6 +137,7 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
         db.run("DELETE FROM keywords WHERE path = ?", rel_path)
         for kw in keywords:
             db.run("INSERT OR IGNORE INTO keywords (path, keyword) VALUES (?, ?)", rel_path, kw)
+        write_projects(db, rel_path, projects)
 
         def issue(kind, detail):
             db.run("INSERT OR IGNORE INTO issues (path, kind, detail) VALUES (?, ?, ?)", rel_path, kind, detail)
@@ -219,6 +233,37 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
 
+def _stored_hub(db, rel_path) -> bool:
+    row = db.get("SELECT type, tags FROM nodes WHERE path = ?", rel_path)
+    if not row:
+        return False
+    try:
+        tags = json.loads(row["tags"] or "[]")
+    except ValueError:
+        tags = []
+    return is_hub(rel_path, row["type"], tags if isinstance(tags, list) else [])
+
+
+def drop_hub_vectors(db) -> int:
+    """Remove chunk vectors of notes that are hubs (VP-10) — indexed before hubs went unembedded,
+    or made a hub by a tag change. Cheap: one pass over the nodes that still have chunks."""
+    from . import vectors
+    rows = db.all("SELECT n.path, n.type, n.tags FROM nodes n WHERE EXISTS (SELECT 1 FROM chunks c WHERE c.path = n.path)")
+    hubs = []
+    for r in rows:
+        try:
+            tags = json.loads(r["tags"] or "[]")
+        except ValueError:
+            tags = []
+        if is_hub(r["path"], r["type"], tags if isinstance(tags, list) else []):
+            hubs.append(r["path"])
+    if hubs:
+        with db.transaction():
+            for path in hubs:
+                vectors.remove(db, path)
+    return len(hubs)
+
+
 def walk_vault(root: str, ignore_dirs) -> list[str]:
     ignore = set(ignore_dirs)
     out = []
@@ -299,12 +344,6 @@ def resolve_link(target_raw, source_rel, name_index) -> dict:
 def _normalize_enum(value, allowed, fallback):
     v = trim(js_str(coalesce(value, ""))).lower()
     return v if v in allowed else fallback
-
-
-def _infer_project(segments) -> str:
-    if len(segments) >= 3 and segments[0] == "Projects":
-        return segments[1]
-    return ""
 
 
 def _count_words(body: str) -> int:

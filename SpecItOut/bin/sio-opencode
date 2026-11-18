@@ -1,0 +1,10 @@
+#!/bin/sh
+# Install this plugin into OpenCode 2.x (hooks adapter, skills, agents, policies): see specitout/hosts/opencode.py.
+#   sio-opencode [--project <dir>] [--check | --uninstall]
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case "$LINK" in /*) SELF="$LINK" ;; *) SELF="$(dirname "$SELF")/$LINK" ;; esac
+done
+. "$(dirname "$SELF")/_py.sh"
+exec "$PYTHON_BIN" -m specitout.hosts.opencode --plugin "$PLUGIN_ROOT" "$@"

@@ -8,6 +8,9 @@
 //   vg-embed --model <dir> [--workers N]          serve: one JSON request per stdin line,
 //                                                 {"texts": ["…", …]} → {"dim":384,"vectors":["<base64 f32 LE>", …]}
 //   vg-embed --model <dir> --tokens "<text>"      the token ids (for tokenizer agreement tests)
+//   {"op":"rerank","query":"…","docs":["…",…]}    with a cross-encoder model (BertForSequenceClassification,
+//                                                 e.g. ms-marco-MiniLM-L6-v2): one relevance logit per doc,
+//                                                 {"scores":[…]} — [CLS] query [SEP] doc [SEP], pooler + classifier
 //
 // Called as a process by `sio-vault`, never linked into it. Standard Apple frameworks only.
 // Build: scripts/build_embedder.sh (swiftc -O, Accelerate).
@@ -167,6 +170,26 @@ struct Tokenizer {
         ids.append(contentsOf: pieces)
     }
 
+    /// Word pieces of `text` without [CLS]/[SEP], at most `limit` of them.
+    func pieces(_ text: String, limit: Int) -> [Int32] {
+        var ids: [Int32] = []
+        for w in basicTokens(text) {
+            wordPiece(w, into: &ids)
+            if ids.count >= limit { break }
+        }
+        return ids.count > limit ? Array(ids[0..<limit]) : ids
+    }
+
+    /// A cross-encoder pair: [CLS] query [SEP] doc [SEP] with token types 0 then 1, at most maxLen tokens
+    /// (the query keeps up to 64 pieces; the doc is cut to fit).
+    func encodePair(_ query: String, _ doc: String) -> (ids: [Int32], types: [Int32]) {
+        let q = pieces(query, limit: 64)
+        let d = pieces(doc, limit: maxLen - q.count - 3)
+        let ids = [cls] + q + [sep] + d + [sep]
+        let types = [Int32](repeating: 0, count: q.count + 2) + [Int32](repeating: 1, count: d.count + 1)
+        return (ids, types)
+    }
+
     func encode(_ text: String) -> [Int32] {
         var ids: [Int32] = [cls]
         for w in basicTokens(text) {
@@ -187,8 +210,10 @@ struct Layer {
 
 final class Bert {
     let hidden: Int, heads: Int, inter: Int, eps: Float
-    let word, pos, type0, lng, lnb: [Float]
+    let word, pos, type0, type1, lng, lnb: [Float]
     let layers: [Layer]
+    /// Present only in a sequence-classification (cross-encoder) checkpoint.
+    let poolW, poolB, clsW, clsB: [Float]?
 
     init(dir: String) throws {
         guard let cfgData = FileManager.default.contents(atPath: dir + "/config.json"),
@@ -203,7 +228,12 @@ final class Bert {
         let t = try Tensors(path: dir + "/model.safetensors")
         word = try t.get("embeddings.word_embeddings.weight")
         pos = try t.get("embeddings.position_embeddings.weight")
-        type0 = Array(try t.get("embeddings.token_type_embeddings.weight")[0..<(cfg["hidden_size"] as? Int ?? 384)])
+        let types = try t.get("embeddings.token_type_embeddings.weight")
+        let hs = cfg["hidden_size"] as? Int ?? 384
+        type0 = Array(types[0..<hs])
+        type1 = types.count >= 2 * hs ? Array(types[hs..<(2 * hs)]) : type0
+        poolW = try? t.get("pooler.dense.weight"); poolB = try? t.get("pooler.dense.bias")
+        clsW = try? t.get("classifier.weight"); clsB = try? t.get("classifier.bias")
         lng = try t.get("embeddings.LayerNorm.weight")
         lnb = try t.get("embeddings.LayerNorm.bias")
         var ls: [Layer] = []
@@ -248,11 +278,40 @@ final class Bert {
         }
     }
 
+    var isCrossEncoder: Bool { poolW != nil && clsW != nil }
+
+    /// Relevance logit of a cross-encoder pair: CLS → pooler (dense + tanh) → classifier.
+    func score(_ ids: [Int32], _ types: [Int32]) -> Float {
+        let h = hidden
+        let x = encode(ids, types)
+        var pooled = [Float](repeating: 0, count: h)
+        Array(x[0..<h]).withUnsafeBufferPointer { cp in
+            pooled.withUnsafeMutableBufferPointer { linear(cp.baseAddress!, 1, h, poolW!, poolB!, h, $0.baseAddress!) }
+        }
+        for j in 0..<h { pooled[j] = tanhf(pooled[j]) }
+        var logit: Float = 0
+        vDSP_dotpr(pooled, 1, clsW!, 1, &logit, vDSP_Length(h))
+        return logit + clsB![0]
+    }
+
     func embed(_ ids: [Int32]) -> [Float] {
+        let h = hidden
+        let x = encode(ids, [Int32](repeating: 0, count: ids.count))
+        var cls = Array(x[0..<h])   // CLS pooling, then L2 normalisation
+        var norm: Float = 0
+        vDSP_svesq(cls, 1, &norm, vDSP_Length(h))
+        var inv = 1 / max(sqrtf(norm), 1e-12)
+        vDSP_vsmul(cls, 1, &inv, &cls, 1, vDSP_Length(h))
+        return cls
+    }
+
+    /// The final hidden states, n × hidden.
+    func encode(_ ids: [Int32], _ types: [Int32]) -> [Float] {
         let n = ids.count, h = hidden, dh = h / heads
         var x = [Float](repeating: 0, count: n * h)
         for (r, id) in ids.enumerated() {
-            for c in 0..<h { x[r * h + c] = word[Int(id) * h + c] + pos[r * h + c] + type0[c] }
+            let tt = types[r] == 0 ? type0 : type1
+            for c in 0..<h { x[r * h + c] = word[Int(id) * h + c] + pos[r * h + c] + tt[c] }
         }
         var q = [Float](repeating: 0, count: n * h), k = q, v = q, ctx = q, tmp = q
         var scores = [Float](repeating: 0, count: n * n)
@@ -302,12 +361,7 @@ final class Bert {
                 layerNorm(xp.baseAddress!, n, L.ln2g, L.ln2b)
             }
         }
-        var cls = Array(x[0..<h])   // CLS pooling, then L2 normalisation
-        var norm: Float = 0
-        vDSP_svesq(cls, 1, &norm, vDSP_Length(h))
-        var inv = 1 / max(sqrtf(norm), 1e-12)
-        vDSP_vsmul(cls, 1, &inv, &cls, 1, vDSP_Length(h))
-        return cls
+        return x
     }
 }
 
@@ -441,6 +495,23 @@ while let line = readLine(strippingNewline: true) {
     guard let data = line.data(using: .utf8),
           let req = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
         emit(["error": "expected one JSON object per line"])
+        continue
+    }
+    if let op = req["op"] as? String, op == "rerank" {
+        guard bert.isCrossEncoder else { emit(["error": "rerank needs a cross-encoder model (pooler + classifier)"]); continue }
+        guard let query = req["query"] as? String, let docs = req["docs"] as? [String] else {
+            emit(["error": "expected {\"op\":\"rerank\",\"query\":\"…\",\"docs\":[\"…\"]}"]); continue
+        }
+        var scores = [Double](repeating: 0, count: docs.count)
+        let lock = NSLock()
+        DispatchQueue.concurrentPerform(iterations: docs.count) { idx in
+            let pair = tokenizer.encodePair(query, docs[idx])
+            let s = Double(bert.score(pair.ids, pair.types))
+            lock.lock(); scores[idx] = s; lock.unlock()
+        }
+        var resp: [String: Any] = ["model": modelId, "scores": scores]
+        if let id = req["id"] { resp["id"] = id }
+        emit(resp)
         continue
     }
     if let op = req["op"] as? String, op != "embed" {
