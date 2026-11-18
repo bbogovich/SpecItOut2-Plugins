@@ -33,6 +33,7 @@ READ
   context <question>        Seeds (bm25 full text fused with chunk vectors when an embedder is
                             installed) + weighted graph expansion. Start here.
                             --retrieval text|vector|hybrid (default hybrid) picks the seed source
+                            --entity-links: also seed from notes the query names by title (opt-in)
                             --brief: matches and linked notes only (titles, sections, summaries),
                             without the edge list — about a third of the tokens
   search <term>             Ranked note search (no bodies returned)
@@ -89,6 +90,25 @@ MAINTENANCE
                             --title --area --proposal [--evidence …] [--query-id …] [--impact]; repeats
                             aggregate. status <ID> --set open|accepted|rejected|done [--note];
                             assess --summary [--queries N --useful N --weak N --source]
+  move <note> <folder> [--name N] [--apply]
+                            Move (or rename) a note; references that spell its path (or its old
+                            name) are rewritten, chunk vectors carried over. Dry run without --apply
+  delete <note> [--keep-links] [--apply]
+                            Move a note to <vault>/.trash/<stamp>/, drop the links to it and turn
+                            body wikilinks to it into plain text (--keep-links leaves them dangling)
+  merge <keep> <absorb> [--file PATH|-] [--expect-keep H --expect-absorb H] [--apply]
+                            Collapse <absorb> into <keep>: the dry run returns both texts and a
+                            draft; --apply writes the given text to <keep>, points every reference
+                            to <absorb> at <keep>, and trashes <absorb>
+  supersessions             Every newer/older pair from supersedes links, their inverse and the
+                            `supersedes:` field, both notes described
+  inbox [note] [--neighbours] [--limit N]
+                            Inbox notes with suggested folders (links, capture routing, and with a
+                            note or --neighbours, the folders of its nearest notes by meaning)
+  terms keyword|tag [list | rename <old> <new> | drop <t> [--apply]
+        | declare <t> --description D [--section S] | undeclare <t>]
+                            The global lists: inventory joined with KEYWORDS.md / tags.md;
+                            rename/drop rewrite every writable note's front matter
   superseded [--apply] [--types memory,decision,troubleshooting|all]
                             Notes another note supersedes that still say `status: active` (dry run);
                             --apply sets `status: superseded` so retrieval stops returning them.
@@ -144,7 +164,7 @@ class _Exit(Exception):
 
 # Switches that never take a value, so `vg link A --replace B:implements:0.8` keeps B as a
 # positional argument instead of reading it as the switch's value.
-SWITCHES = {"replace", "allow-dangling", "allow-similar", "none"}
+SWITCHES = {"replace", "allow-dangling", "allow-similar", "none", "brief", "entity-links", "keep-links", "neighbours"}
 
 
 def parse_argv(argv):
@@ -258,6 +278,9 @@ WRITE_FLAGS = {
     "link": {"link", "links-json", "replace", "backlink", "allow-dangling"},
     "unlink": set(),
     "meta": {"add-keywords", "remove-keywords", "add-tags", "remove-tags"},
+    "move": {"name", "apply"},
+    "delete": {"apply", "keep-links"},
+    "merge": {"file", "expect-keep", "expect-absorb", "apply"},
 }
 WRITE_FLAGS["troubleshooting"] = WRITE_FLAGS["trouble"]
 WRITE_FLAGS["daily"] = WRITE_FLAGS["log"]
@@ -311,6 +334,71 @@ def describe_query(command, args):
     if command == "path":
         return f"shortest semantic path {js_str(args.get('from', UNDEF))} -> {js_str(args.get('to', UNDEF))}, maxHops {js_str(args.get('maxHops', UNDEF))}"
     return None
+
+
+def _organize_command(cfg, command, flags, args):
+    """Curation writes (organize.py): dry run unless --apply."""
+    from . import organize as O
+    from .capture import CaptureError
+    apply = flags.get("apply")
+    if isinstance(apply, str) and apply.lower() not in ("true", "1", "yes"):
+        args.insert(0, apply)   # `--apply` written before the note swallowed it
+        apply = True
+    apply = truthy(apply)
+    a = lambda i: args[i] if len(args) > i else None
+    try:
+        if command == "move":
+            if not a(0) or a(1) is None:
+                return {"error": "move needs a note and a destination folder: move <note> <folder> [--name N] [--apply]"}
+            name = flags.get("name")
+            return O.move_note(cfg, a(0), a(1), name if isinstance(name, str) else None, apply)
+        if command == "delete":
+            if not a(0):
+                return {"error": "delete needs a note: delete <note> [--keep-links] [--apply]"}
+            return O.delete_note(cfg, a(0), apply, truthy(flags.get("keep-links")))
+        if command == "merge":
+            if not a(0) or not a(1):
+                return {"error": "merge needs two notes: merge <keep> <absorb> [--file PATH|-] [--apply]"}
+            text = None
+            source = flags.get("file")
+            if source == "-" or source is True:
+                text = sys.stdin.read()
+            elif isinstance(source, str):
+                with open(source, "rb") as fh:
+                    text = fh.read().decode("utf-8", errors="replace")
+            ek, ea = flags.get("expect-keep"), flags.get("expect-absorb")
+            return O.merge_notes(cfg, a(0), a(1), text, ek if isinstance(ek, str) else None,
+                                 ea if isinstance(ea, str) else None, apply)
+        if command == "supersessions":
+            return O.supersessions(cfg)
+        if command == "inbox":
+            limit = flags.get("limit")
+            return O.inbox(cfg, a(0), int(to_number(limit)) if limit not in (None, True) else None,
+                           truthy(flags.get("neighbours")))
+        # terms <keyword|tag> [list | rename OLD NEW | drop T | declare T --description D [--section S] | undeclare T]
+        kind = (a(0) or "").rstrip("s")
+        if kind not in ("keyword", "tag"):
+            return {"error": "terms needs a kind: terms keyword|tag [list|rename|drop|declare|undeclare] …"}
+        op = a(1) or "list"
+        if op == "list":
+            return O.terms(cfg, kind)
+        if op == "rename":
+            if not a(2) or not a(3):
+                return {"error": "terms <kind> rename <old> <new> [--apply]"}
+            return O.rename_term(cfg, kind, a(2), a(3), apply)
+        if op == "drop":
+            if not a(2):
+                return {"error": "terms <kind> drop <term> [--apply]"}
+            return O.rename_term(cfg, kind, a(2), None, apply)
+        if op in ("declare", "undeclare"):
+            if not a(2):
+                return {"error": f"terms <kind> {op} <term>"}
+            desc, sec = flags.get("description"), flags.get("section")
+            return O.declare(cfg, kind, a(2), desc if isinstance(desc, str) else "",
+                             sec if isinstance(sec, str) else None, remove=op == "undeclare")
+        return {"error": f"Unknown terms operation: {op}"}
+    except CaptureError as err:
+        return {"error": str(err)}
 
 
 def _inspection_or_edit(cfg, command, flags, args, joined):
@@ -517,7 +605,8 @@ def main(argv=None) -> int:
                 from .brief import brief_context, wants_brief
                 emit_query("context", {"question": joined, **query_opts},
                            with_db(cfg, lambda db: context(db, joined, {**scoped_opts, "_cfg": cfg,
-                                                                         "retrieval": flags.get("retrieval")})),
+                                                                         "retrieval": flags.get("retrieval"),
+                                                                         "entityLinks": truthy(flags.get("entity-links"))})),
                            shape=brief_context if wants_brief(cfg, flags) else None)
             elif command in ("node", "info"):
                 emit(with_db(cfg, lambda db: node_detail(db, a0)))
@@ -672,6 +761,8 @@ def main(argv=None) -> int:
                     emit(PR.listing(cfg, opt("status"), opt("area")))
             elif command == "vectors":
                 emit(_vectors_command(cfg, a0, flags))
+            elif command in ("move", "delete", "merge", "supersessions", "inbox", "terms"):
+                emit(_organize_command(cfg, command, flags, list(args)))
             elif command == "superseded":
                 from .staleness import FINDING_TYPES, backfill
                 t = _flag(flags, "types")

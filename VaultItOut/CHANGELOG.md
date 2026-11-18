@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.0 — 2026-11-18
+Curation writes that keep notes and the index consistent (for the Vault Analysis Curation screen).
+Every one is a dry run unless `--apply`; read-only areas are never written.
+- `move <note> <folder> [--name N]`: references that spell the note's path (or its old name, on a
+  rename) are rewritten; the note's chunk vectors move with it; referencing notes are reindexed.
+- `delete <note> [--keep-links]`: the file goes to `<vault>/.trash/<stamp>/`; links to it are removed
+  and body wikilinks to it become plain text.
+- `merge <keep> <absorb>`: the dry run returns both texts and a mechanical draft; `--apply --file`
+  writes the merged text to `<keep>` (guarded by `--expect-keep/--expect-absorb` hashes), points every
+  reference to `<absorb>` at `<keep>`, and trashes `<absorb>`.
+- `supersessions`: every newer/older pair from `supersedes` / `superseded-by` links and the
+  `supersedes:` field. `inbox [note]`: inbox notes with folder suggestions (links, capture routing,
+  nearest notes by meaning). `terms keyword|tag [rename|drop|declare|undeclare]`: the inventory joined
+  with KEYWORDS.md / tags.md, and changes across every writable note.
+- vault-curator: a scoped pass over named notes; merge candidates are reported, not merged.
+
+## 0.8.1 — 2026-11-18
+- `context --entity-links`: the opt-in entity-link seeds as a flag (beside `VG_ENTITY`), so a shown
+  command line reproduces the query (the Vault Analysis workbench uses it).
+- `--brief` and `--entity-links` never take a value, so they work before the query terms too.
+
 ## 0.8.0 — 2026-11-18
 From the 2026-11-18 assessment of the vault client. Measured on the 131-question set (copy of the live
 index): ranking unchanged (hit@1 47, hit@5 69, MRR@10 0.433, target in answer 66); `--brief` answers

@@ -36,8 +36,8 @@
    "copy": "13ae73f7fe5d8a90"
   },
   "lib/specitout/vault/cli.py": {
-   "source": "981e021b1a838f25",
-   "copy": "981e021b1a838f25"
+   "source": "4053c011e79ff893",
+   "copy": "4053c011e79ff893"
   },
   "lib/specitout/vault/curation.py": {
    "source": "ec79b0062bdaedde",
@@ -71,6 +71,10 @@
    "source": "1cbadfa508f8c6fb",
    "copy": "1cbadfa508f8c6fb"
   },
+  "lib/specitout/vault/organize.py": {
+   "source": "12750b1247dd561a",
+   "copy": "12750b1247dd561a"
+  },
   "lib/specitout/vault/pgstore.py": {
    "source": "4ea54baaf056ebbd",
    "copy": "4ea54baaf056ebbd"
@@ -88,8 +92,8 @@
    "copy": "9c32c60bc612e8f0"
   },
   "lib/specitout/vault/query.py": {
-   "source": "bb17966bf91651c2",
-   "copy": "bb17966bf91651c2"
+   "source": "a2cb273e31556e14",
+   "copy": "a2cb273e31556e14"
   },
   "lib/specitout/vault/querylog.py": {
    "source": "9d77b3d674be58b7",

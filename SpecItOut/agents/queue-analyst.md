@@ -4,7 +4,7 @@ description: Analyses an open issue queue and records the order to work in: prio
 tools: Bash, Read, Glob, Grep
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.20
+  plugin_version: 2.0.0-proposal.21
   stage: Implement
   trigger: batch filed; what next
   input: project

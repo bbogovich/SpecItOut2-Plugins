@@ -4,7 +4,7 @@ description: Drafts design objects (UX items: screens, components, flows, sequen
 tools: Bash, Read, Glob, Grep, Edit, Write
 model: opus
 specitout:
-  plugin_version: 2.0.0-proposal.20
+  plugin_version: 2.0.0-proposal.21
   stage: Design
   trigger: definition approved
   input: issue

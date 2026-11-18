@@ -4,7 +4,7 @@ description: Resolves forge sync conflicts that need judgement on a forge-backed
 tools: Bash, Read, Glob, Grep
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.20
+  plugin_version: 2.0.0-proposal.21
   stage: Throughout
   trigger: sync conflict
   input: issues

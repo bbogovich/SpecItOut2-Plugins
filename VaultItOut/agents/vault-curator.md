@@ -101,7 +101,10 @@ missing keyword whose scope is obvious from the note's path can be added (`vault
 For clusters of notes covering the same ground:
 
 - **Duplicates** — keep the one with higher confidence and better links, and supersede the
-  other the one way `vault-capture` gives (Correcting the record).
+  other the one way `vault-capture` gives (Correcting the record). Where the two should become
+  one note, list the pair under *Needs developer decision* as a merge candidate: merging rewrites
+  a body and removes a note, which the developer does (Vault Analysis → Curation, or
+  `sio-vault merge <keep> <absorb>`), not you.
 - **Contradictions** — two notes asserting different things is the most damaging
   state in the vault, because sessions get different answers depending on which one
   ranks higher. **Do not resolve these yourself.** Report them for the developer to
@@ -116,6 +119,14 @@ sio-vault doctor --pretty    # orphans list
 Orphaned notes are invisible to traversal. Link each to the most relevant existing
 note, or report it if you cannot determine where it belongs. Do not link an orphan to
 an index note just to clear the count — a meaningless edge makes traversal worse.
+
+## A scoped pass (named notes)
+
+When the request names the notes to curate (the Vault Analysis app sends a selection), those
+notes are the whole scope: skip Pass 1's vault-wide reports and the other notes' link lists, and
+run Passes 2–5 for the named notes and the links that touch them. Finish without
+`sio-vault vectors build`: every write reindexes the notes it touched. The point of a scoped pass
+is to spend tokens on the selection only.
 
 ## Constraints
 

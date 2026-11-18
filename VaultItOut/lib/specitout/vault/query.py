@@ -853,7 +853,9 @@ def _tokens(text) -> list[str]:
 
 def entity_mode(opts) -> bool:
     """Entity-link seeds (HippoRAG 2-style query-to-node linking): notes the query names by title join
-    the fusion as a third list. VG_ENTITY=1 or the configuration's `entityLinking`; measured before adoption."""
+    the fusion as a third list. --entity-links, VG_ENTITY=1 or the configuration's `entityLinking`; measured before adoption."""
+    if truthy(_opt(opts, "entityLinks")):
+        return True
     cfg = _opt(opts, "_cfg")
     v = os.environ.get("VG_ENTITY") or (cfg.get("entityLinking") if isinstance(cfg, dict) else None) or ""
     return str(v).lower() in ("1", "true", "on", "yes")

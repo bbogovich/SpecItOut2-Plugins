@@ -163,6 +163,11 @@ class BriefContextTests(VaultFixture):
         self.assertLess(len(json.dumps(brief)), len(json.dumps(full)))
         self.assertTrue(brief["queryId"])
 
+    def test_brief_and_entity_links_are_switches_anywhere_on_the_line(self):
+        out, _ = self.vg("context", "--brief", "--entity-links", "telemetry publisher")
+        self.assertEqual(out["query"], "telemetry publisher")
+        self.assertIn("linked", out)
+
     def test_brief_drops_a_summary_that_restates_the_title(self):
         out = brief_context({"queryId": "q", "query": "x", "matches": [
             {"path": "M.md", "title": "Use netavark", "summary": "Decision: Use netavark", "section": "Use netavark"}],
