@@ -4,7 +4,7 @@ description: Reads a VibeItOut prototype's health report and code and files beha
 tools: Bash, Read, Glob, Grep
 model: sonnet
 vibeitout:
-  plugin_version: 0.1.0-proposal.18
+  plugin_version: 0.1.0-proposal.19
   role: auditor
   input: health JSON
 ---

@@ -11,6 +11,7 @@ target spells a path (`Areas/AI/some-note`). So:
   every reference;
 - a **delete** removes the links that point at the note (front matter) and turns body wikilinks
   into plain text, then moves the file to `<vault>/.trash/<stamp>/`, which the indexer ignores;
+- **relink** points path-spelled dangling links at the one note that now has that file name;
 - a **merge** writes the merged text into the note that is kept, points every reference to the
   absorbed note at the kept one, and trashes the absorbed note.
 The index is updated in place (rows renamed or removed, chunk vectors carried over on a move)
@@ -351,6 +352,85 @@ def delete_note(cfg, note, apply=False, keep_links=False) -> dict:
     out["unlinked"] = changed
     out["indexed"] = _reindex(cfg, referrers)["indexed"] if referrers else 0
     out["deleted"] = True
+    return out
+
+
+# ── relink ───────────────────────────────────────────────────────────────────
+
+
+def relink(cfg, apply=False) -> dict:
+    """Repair dangling links that spell a path which no longer exists (a folder was renamed or a note
+    moved outside `sio-vault move`): when exactly one note has that file name, the reference is
+    rewritten to its current path. Links that name only a file name, and paths whose file name
+    matches no note or several, are listed for a person to decide. Read-only notes are reported,
+    never written."""
+    db = open_db(cfg["db"], readonly=True, create=False)
+    try:
+        rows = db.all("""SELECT DISTINCT e.src_path, e.dst_path FROM edges e
+                         LEFT JOIN nodes n ON n.path = e.dst_path WHERE n.path IS NULL
+                         ORDER BY e.src_path, e.dst_path""")
+        by_stem: dict[str, list[str]] = {}
+        for r in db.all("SELECT path FROM nodes"):
+            by_stem.setdefault(_stem(r["path"]).lower(), []).append(r["path"])
+    finally:
+        db.close()
+    fixes: dict[str, list[tuple[str, str]]] = {}
+    unresolved = []
+    name_only = 0
+    for r in rows:
+        src, dst = r["src_path"], r["dst_path"]
+        if "/" not in dst:
+            name_only += 1
+            continue
+        found = by_stem.get(_stem(dst).lower(), [])
+        if len(found) == 1:
+            fixes.setdefault(src, []).append((dst, found[0]))
+        else:
+            unresolved.append({"path": src, "target": dst,
+                               "reason": "ambiguous" if found else "no note with that name",
+                               "candidates": sorted(found)})
+    notes, read_only = [], []
+    for src, pairs in sorted(fixes.items()):
+        entry = {"path": src, "links": [{"from": old, "to": new} for old, new in pairs]}
+        if is_read_only_path(src, cfg):
+            read_only.append(entry)
+            continue
+        abs_src = os.path.join(cfg["vault"], src)
+        if not os.path.isfile(abs_src):
+            continue
+        raw = read_file_text(abs_src)
+        text, n = raw, 0
+        for old, new in pairs:
+            text, k = retarget_text(text, old, new, self_path=src)
+            n += k
+        if not n:
+            entry["reason"] = "the stored target is not spelled this way in the text (relative link?)"
+            unresolved.append({"path": src, "target": ", ".join(o for o, _ in pairs),
+                               "reason": entry["reason"], "candidates": []})
+            continue
+        entry["references"] = n
+        notes.append((entry, text))
+    out = {"apply": apply,
+           "notes": [e for e, _ in notes],
+           "to_rewrite": len(notes),
+           "references": sum(e["references"] for e, _ in notes),
+           "read_only": read_only,
+           "unresolved": unresolved,
+           "name_only_dangling": name_only}
+    if not apply or not notes:
+        return out
+    changed = []
+    for entry, text in notes:
+        _write(cfg, entry["path"], _stamp_updated(_dedupe_links(text)))
+        changed.append(entry["path"])
+    db = open_db(cfg["db"])
+    try:
+        with db.transaction():
+            _mark_stale(db, changed)
+    finally:
+        db.close()
+    out["rewritten"] = changed
+    out["indexed"] = _reindex(cfg, changed)["indexed"]
     return out
 
 

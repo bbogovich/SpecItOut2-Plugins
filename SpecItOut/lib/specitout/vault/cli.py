@@ -100,6 +100,9 @@ MAINTENANCE
                             Collapse <absorb> into <keep>: the dry run returns both texts and a
                             draft; --apply writes the given text to <keep>, points every reference
                             to <absorb> at <keep>, and trashes <absorb>
+  relink [--apply]          Repair dangling links that spell a path that no longer exists: each is
+                            pointed at the one note now having that file name (ambiguous or missing
+                            names, and name-only links, are listed, not changed). Dry run without --apply
   supersessions             Every newer/older pair from supersedes links, their inverse and the
                             `supersedes:` field, both notes described
   inbox [note] [--neighbours] [--limit N]
@@ -281,6 +284,7 @@ WRITE_FLAGS = {
     "move": {"name", "apply"},
     "delete": {"apply", "keep-links"},
     "merge": {"file", "expect-keep", "expect-absorb", "apply"},
+    "relink": {"apply"},
 }
 WRITE_FLAGS["troubleshooting"] = WRITE_FLAGS["trouble"]
 WRITE_FLAGS["daily"] = WRITE_FLAGS["log"]
@@ -371,6 +375,8 @@ def _organize_command(cfg, command, flags, args):
                                  ea if isinstance(ea, str) else None, apply)
         if command == "supersessions":
             return O.supersessions(cfg)
+        if command == "relink":
+            return O.relink(cfg, apply)
         if command == "inbox":
             limit = flags.get("limit")
             return O.inbox(cfg, a(0), int(to_number(limit)) if limit not in (None, True) else None,
@@ -761,7 +767,7 @@ def main(argv=None) -> int:
                     emit(PR.listing(cfg, opt("status"), opt("area")))
             elif command == "vectors":
                 emit(_vectors_command(cfg, a0, flags))
-            elif command in ("move", "delete", "merge", "supersessions", "inbox", "terms"):
+            elif command in ("move", "delete", "merge", "relink", "supersessions", "inbox", "terms"):
                 emit(_organize_command(cfg, command, flags, list(args)))
             elif command == "superseded":
                 from .staleness import FINDING_TYPES, backfill

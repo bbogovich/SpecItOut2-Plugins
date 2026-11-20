@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 — 2026-11-18
+- `relink [--apply]`: repairs dangling links that spell a path that no longer exists (a folder renamed
+  or a note moved outside `move`, e.g. in Obsidian). Each is rewritten to the path of the one note that
+  now has that file name; ambiguous or unknown names and name-only dangling links are listed, not
+  changed; read-only notes are reported, never written. Rewritten notes are reindexed.
+
 ## 0.10.0 — 2026-11-18
 - **Renamed VaultItOut → SIO-Vault** (plugin id `sio-vault`, directory `SIO-Vault/`). Supporting components
   of the SpecItOut system are named for what they are; the *ItOut* suffix is kept for applications the user

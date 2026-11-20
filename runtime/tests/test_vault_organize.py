@@ -141,6 +141,31 @@ class OrganizeTests(VaultFixture):
                          "--apply", expect_ok=False)
         self.assertEqual(out["error"], "changed")
 
+    def test_relink_repairs_path_spelled_dangling_links(self):
+        self.write("Areas/Infra/stale.md", note("Stale paths", "See [[Old/Place/graph-notes|graph]] and [[Old/nowhere]].",
+                                                keywords=["vault"],
+                                                links=[("Old/Place/new-ports", "relates-to", 0.4), ("lost-note", "uses", 0.5)]))
+        self.write("SAP/stale-ro.md", note("RO stale", "See [[Old/Place/graph-notes]].", keywords=["vault"]))
+        self.index(full=True)
+        dry, _ = self.vg("relink")
+        self.assertFalse(dry["apply"])
+        self.assertEqual([n["path"] for n in dry["notes"]], ["Areas/Infra/stale.md"])
+        self.assertEqual(dry["references"], 2)
+        self.assertEqual([n["path"] for n in dry["read_only"]], ["SAP/stale-ro.md"])
+        self.assertIn("Old/nowhere.md", [u["target"] for u in dry["unresolved"]])
+        self.assertGreaterEqual(dry["name_only_dangling"], 1)                 # lost-note
+        self.assertIn("[[Old/Place/graph-notes|graph]]", self.read("Areas/Infra/stale.md"))
+        done, _ = self.vg("relink", "--apply")
+        self.assertEqual(done["rewritten"], ["Areas/Infra/stale.md"])
+        text = self.read("Areas/Infra/stale.md")
+        self.assertIn("[[Areas/Infra/graph-notes|graph]]", text)
+        self.assertIn("target: Memory/new-ports", text)
+        self.assertIn("[[Old/nowhere]]", text)
+        self.assertIn("[[Old/Place/graph-notes]]", self.read("SAP/stale-ro.md"))
+        self.assert_consistent()
+        again, _ = self.vg("relink")
+        self.assertEqual(again["notes"], [])
+
     def test_supersession_pairs(self):
         out, _ = self.vg("supersessions")
         pair = next(p for p in out["pairs"] if p["newer"]["path"] == "Memory/new-ports.md")
