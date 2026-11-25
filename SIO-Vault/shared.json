@@ -1,7 +1,7 @@
 {
  "_comment": "The vault client copied from runtime/ by scripts/build_sio_vault.py. Never edit it here.",
  "source": "../runtime",
- "copied": "2026-11-18",
+ "copied": "2026-11-25",
  "files": {
   "lib/specitout/__init__.py": {
    "source": "f5667de6a48b6baf",

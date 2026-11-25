@@ -22,12 +22,25 @@ else
 fi
 
 # On the PATH: Claude Code adds bin/ while the plugin is enabled; Qwen Code and OpenCode add nothing, so
-# SpecItOut's own commands are linked (sio-vault is SIO-Vault's).
-case "$HOST" in claude) NEED="" ;; *) NEED="sio sio-docs sio-policy" ;; esac
-for t in $NEED; do
-  command -v "$t" >/dev/null 2>&1 && continue
-  if [ $REPAIR = 1 ]; then mkdir -p "$HOME/.local/bin"; ln -sf "$ROOT/bin/$t" "$HOME/.local/bin/$t"; echo "  repaired: linked $t into ~/.local/bin"
-  else say "$t not on PATH: ln -s $ROOT/bin/$t ~/.local/bin/$t"; fi
+# SpecItOut's own commands go into ~/.local/bin (sio-vault is SIO-Vault's). Every entry is the same kind of
+# file: a wrapper that runs scripts/route.sh, which picks VibeItOut's launcher in a prototype project
+# (sdd.json "kind": "prototype") and SpecItOut's otherwise. Any other entry there under these names (an older
+# symlink or a wrapper pinned to one plugin) is stale on every host, because it shadows the right launcher.
+CMDS="sio sio-docs sio-policy sio-cost"
+case "$HOST" in claude) NEED="" ;; *) NEED="$CMDS" ;; esac
+wrapper() { printf '#!/bin/sh\n# Written by SpecItOut scripts/check_setup.sh --repair: routes by the project kind (SpecItOut or VibeItOut).\nexec "%s/scripts/route.sh" %s "$@"\n' "$ROOT" "$1"; }
+for t in $CMDS; do
+  E="$HOME/.local/bin/$t"
+  if [ -e "$E" ] || [ -L "$E" ]; then
+    [ ! -L "$E" ] && [ "$(cat "$E" 2>/dev/null)" = "$(wrapper "$t")" ] && continue
+    WHY="stale (shadows the VibeItOut/SpecItOut choice)"
+  else
+    case " $NEED " in *" $t "*) ;; *) continue ;; esac
+    command -v "$t" >/dev/null 2>&1 && continue
+    WHY="not on PATH"
+  fi
+  if [ $REPAIR = 1 ]; then mkdir -p "$HOME/.local/bin"; rm -f "$E"; wrapper "$t" > "$E"; chmod 755 "$E"; echo "  repaired: ~/.local/bin/$t now runs scripts/route.sh $t"
+  else say "~/.local/bin/$t $WHY: $0 --repair --host $HOST"; fi
 done
 
 case "$HOST" in

@@ -4,7 +4,7 @@ description: Runs the sdd-init interview (layout, then implementation kind, lang
 tools: Bash, Read, Glob, Grep
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.22
+  plugin_version: 2.0.0-proposal.23
   stage: Initialize
   trigger: New Project
   input: name and answers

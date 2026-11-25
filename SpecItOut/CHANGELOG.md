@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-proposal.23 — 2026-11-25
+- Every `bin/` launcher resolves its own symlinks before sourcing `_py.sh`, so `sio-docs`, `sio-policy`, `sio-cost` and `sio-delegate` work when linked into `~/.local/bin` (they failed with `_py.sh: No such file or directory`).
+- `scripts/route.sh <command>`: picks VibeItOut's launcher when the nearest `.specitout/sdd.json` has `"kind": "prototype"`, SpecItOut's otherwise. `check_setup.sh --repair` now writes the same wrapper (running `route.sh`) for `sio`, `sio-docs`, `sio-policy` and `sio-cost`, and reports any other `~/.local/bin` entry under those names as stale on every host.
+- The issue client names the fix when it meets a prototype manifest (use VibeItOut's `sio`) instead of only rejecting the kind.
+- `tests/test_launchers.py`: every launcher of every plugin runs through a symlink; routing and `check_setup --repair` are covered.
+
 ## 2.0.0-proposal.17 — 2026-11-15
 - Bundled runtime: vault vector retrieval and coverage ranking (see VaultItOut 0.3.0); `runtime/eval/` retrieval and capture evaluation harness.
 

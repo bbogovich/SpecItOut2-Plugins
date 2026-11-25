@@ -4,7 +4,7 @@ description: Independent check of one change before it merges into the work-item
 tools: Bash, Read, Glob, Grep
 model: opus
 specitout:
-  plugin_version: 2.0.0-proposal.22
+  plugin_version: 2.0.0-proposal.23
   stage: Implement
   trigger: tests and trace pass
   input: issue

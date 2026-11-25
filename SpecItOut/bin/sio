@@ -5,7 +5,12 @@
 #   Bootstrap templates (scripts/templates.py): templates
 #   Everything else (issues, spec, …) goes to the bundled issue and specification client.
 set -e
-. "$(dirname "$0")/_py.sh"
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case "$LINK" in /*) SELF="$LINK" ;; *) SELF="$(dirname "$SELF")/$LINK" ;; esac
+done
+. "$(dirname "$SELF")/_py.sh"
 case "${1:-}" in
   env|init|context|change|handoff|reconcile|source)
     exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/lifecycle.py" "$@" ;;

@@ -59,6 +59,11 @@ class Project:
         """`specification` or `implementation` (R-ISSUE-009). Never guessed: a project that
         does not declare it is misconfigured, and every operation that depends on it says so."""
         kind = self.sdd.get("kind")
+        if kind == "prototype":
+            raise IssueError(f"project {self.name} is a VibeItOut prototype ({self.root}/.specitout/sdd.json has "
+                             f"kind 'prototype'); this is SpecItOut's issue client — use VibeItOut's sio "
+                             f"(VibeItOut/bin/sio, or rerun SpecItOut's scripts/check_setup.sh --repair so the "
+                             f"~/.local/bin entries route by project kind) (R-ISSUE-009)")
         if kind not in KINDS:
             found = "has no 'kind'" if kind is None else f"has kind {kind!r}"
             raise IssueError(f"project {self.name} is misconfigured: {self.root}/.specitout/sdd.json {found}; "

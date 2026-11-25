@@ -4,7 +4,7 @@ description: Drafts architecture and data-model changes (A-, M-, ADR- items, glo
 tools: Bash, Read, Glob, Grep, Edit, Write
 model: opus
 specitout:
-  plugin_version: 2.0.0-proposal.22
+  plugin_version: 2.0.0-proposal.23
   stage: Architect
   trigger: impact local or global; architecture issue
   input: issue

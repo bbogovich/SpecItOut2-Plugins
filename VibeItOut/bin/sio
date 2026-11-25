@@ -6,7 +6,12 @@
 #   templates                             → scripts/templates.py
 #   everything else (issues, spec, …)     → the copied issue client, through scripts/issues.py
 set -e
-. "$(dirname "$0")/_py.sh"
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case "$LINK" in /*) SELF="$LINK" ;; *) SELF="$(dirname "$SELF")/$LINK" ;; esac
+done
+. "$(dirname "$SELF")/_py.sh"
 case "${1:-}" in
   run|commit|health|graduate)
     exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/vibe.py" "$@" ;;

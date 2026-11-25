@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-proposal.20 — 2026-11-25
+- Re-copied from SpecItOut 2.0.0-proposal.23: launchers resolve their symlinks before sourcing `_py.sh`; `bin/sio` (VibeItOut's own) does the same.
+
 ## 0.1.0-proposal.8 — 2026-11-15
 - Re-copied from SpecItOut 2.0.0-proposal.17 (runtime update).
 

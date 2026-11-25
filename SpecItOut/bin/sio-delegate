@@ -1,4 +1,9 @@
 #!/bin/sh
 # sio-delegate — see scripts/delegate.py
-. "$(dirname "$0")/_py.sh"
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case "$LINK" in /*) SELF="$LINK" ;; *) SELF="$(dirname "$SELF")/$LINK" ;; esac
+done
+. "$(dirname "$SELF")/_py.sh"
 exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/delegate.py" "$@"
