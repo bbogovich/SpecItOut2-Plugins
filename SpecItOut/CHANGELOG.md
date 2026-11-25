@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-proposal.27 — 2026-11-25
+- **SpecItOut's legacy prototype mode is removed; VibeItOut is the prototyping workflow.** Gone: the `sdd-prototype` skill, the `prototype` policy topic, the `prototype` review preset, and the `standalone` and `prototype` init layouts (`sio init` makes `federated` or `consolidated`). A prototype starts with VibeItOut's `vibe-init`; a production project built from one comes from `vibe-graduate` and is rebuilt under `fast-track`.
+- Shared `lifecycle.py` keeps the `prototype` kind and preset handling that VibeItOut's own manifests use.
+
 ## 2.0.0-proposal.26 — 2026-11-25
 - `route.sh`: a docs worktree (only `.specitout/docs.json`) takes its kind from the `sdd.json` of the repository it is a git worktree of, so commands run inside a VibeItOut prototype's docs worktree route to VibeItOut (they went to SpecItOut: `sio-policy need vibe-flow` failed and `sio-docs check` used SpecItOut's freshness rules). A `docs.json` with no resolvable repository stops the search and routes to SpecItOut.
 

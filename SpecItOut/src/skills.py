@@ -30,16 +30,15 @@ S["specitout-setup"] = ("Use when installing, enabling, configuring or checking 
    show the dry run, then `--apply`. `sio-delegate list` confirms delegation.
 5. Run `check_setup.sh --repair` only when the developer asks.""")
 
-S["sdd-init"] = ("Use when starting a new product or bringing a repository under SpecItOut: places the definition, specification and implementation (federated, consolidated, standalone or prototype), interviews for the implementation, and creates them.",
-"""1. `sio-policy need lifecycle docs-sites impl-common dependencies`. New prototypes use the VibeItOut
-   plugin; the `standalone`/`prototype` layouts here serve existing prototype projects (add `prototype`).
+S["sdd-init"] = ("Use when starting a new product or bringing a repository under SpecItOut: places the definition, specification and implementation (federated or consolidated), interviews for the implementation, and creates them.",
+"""1. `sio-policy need lifecycle docs-sites impl-common dependencies`. A prototype is VibeItOut's
+   (`vibe-init`); a production project built from one starts with `vibe-graduate` there.
 2. Interview for what is missing (or delegate to `project-initializer`): name, parent directory,
    layout, existing repositories, then the implementation questions `impl-common` lists.
 3. `sio templates match --kind K --platform P [--framework F] [--language L]`; `sio templates show <id>`.
 4. Dry run `sio init --name N --layout L --dir D --impl-kind K --lang L --platform P[,P] [--framework F]
    --targets T[,T] [--deps a,b] [--template ID]`; show the plan; on confirmation, `--apply`.
-5. `sio-docs check` in each repository; standalone or prototype: merge `.specitout/nav-snippet.yml`
-   into `mkdocs.yml`. File the first issues (`sdd-issue-create`); capture the layout (`vault-capture`).""")
+5. `sio-docs check` in each repository. File the first issues (`sdd-issue-create`); capture the layout (`vault-capture`).""")
 
 S["sdd-issue-create"] = ("Use when the developer wants to file an issue in a SpecItOut project of any kind. Asks for the type first, then title, description and what that type must cite; files it as the developer.",
 """1. `sio-policy need issues-client lifecycle`.
@@ -200,14 +199,6 @@ f"""1. `sio-policy need release versioning docs-sites review-policy`.
 5. After go: `sio release record <version> --notes-file <F> --go-by human:<po> --tag`; commit the
    site; `git push origin v<version>`; `publish-pages` for every site that moved.
 6. `sdd-capture` (the release in the daily log). {COST}""")
-
-S["sdd-prototype"] = ("Use in a prototype project (review preset prototype) for every request: records the request, updates features and requirements, releases, and queues the work, in one pass before any code.",
-"""1. `sio-policy need prototype change-control versioning issues-client`. New prototypes use the
-   VibeItOut plugin; this skill serves prototype projects already under SpecItOut.
-2. `sio source add --title … --text "<the developer's words>"`.
-3. Features and requirements: `sio-docs new` for new items, `sio-docs draft` + `sio-docs record` for changes; test cases with them.
-4. `sio-docs release --bump <patch|minor> --summary …` (no approval in this preset), then `sio-docs build`.
-5. File the issues (`sio issues create --spec-ref …`), then build from the queue (`sdd-implement`).""")
 
 S["sdd-trace"] = ("Use to answer where an ID comes from or goes to, what changed between versions, which items are suspect, where coverage has gaps, or what requirements cost.",
 """1. `sio-policy need conventions`.

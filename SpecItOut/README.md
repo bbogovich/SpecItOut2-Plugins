@@ -25,7 +25,7 @@ lib/              sio_docs.py (shared); specitout/ (built: the vault and issue c
 skills/           26 skills (built from src/skills.py)
 agents/           22 agents (built from src/agents/)
 hooks/            hooks.json (shared): SessionStart, PreToolUse, PostToolUse, Stop → scripts/policy.py
-policies/         own topics (lifecycle, prototype, release, review, setup, …) + the shared ones; registry.json
+policies/         own topics (lifecycle, release, review, setup, …) + the shared ones; registry.json
                   (built: own topics merged with ../shared/policies/registry.json)
 scripts/          lifecycle.py (sio init|change|handoff|reconcile|context|source|env), stages.py (sio items|correct|
                   release|coverage|plan|config), templates.py (sio templates),
@@ -67,7 +67,7 @@ tests/            test_policy_guard.py (29 cases), test_stages.py (the stage com
 | Trace · coverage · cost | `sdd-trace` | spec-reader | `sio coverage`, `sio-cost report` | conventions, delegation |
 | Capture | `sdd-capture`, `vault-*` | vault-scribe/-librarian/-curator | `sio-vault` | vault-capture, vault-retrieval |
 
-Prototypes: the VibeItOut plugin; `sdd-prototype` serves prototype projects already under SpecItOut.
+Prototypes: the VibeItOut plugin. A graduated prototype becomes a SpecItOut project (`vibe-graduate`), rebuilt under the `fast-track` preset.
 
 ## Install and enable (Claude Code)
 

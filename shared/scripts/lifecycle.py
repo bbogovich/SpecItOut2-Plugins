@@ -100,9 +100,7 @@ def env(proj: Path) -> dict:
 LAYOUTS = {
     "federated":   {"definition": "{d}/{n}-Definition", "specification": "{d}/{n}-Specification", "implementation": "{d}/{n}"},
     "consolidated":   {"definition": "{d}/{n}-Specification", "specification": "{d}/{n}-Specification", "implementation": "{d}/{n}"},
-    "standalone": {"definition": "{d}/{n}", "specification": "{d}/{n}", "implementation": "{d}/{n}"},
-    "prototype":  {"definition": "{d}/{n}", "specification": "{d}/{n}", "implementation": "{d}/{n}"},
-}
+}   # prototypes are VibeItOut's (`sio init --layout prototype` in that plugin, scripts/vibe.py)
 SRC_DIR = {"definition": "definition", "specification": "spec"}
 
 
@@ -183,8 +181,6 @@ def cmd_init(a) -> None:
     where = {t: Path(v.format(d=base, n=a.name)) for t, v in LAYOUTS[a.layout].items()}
     if a.impl:
         where["implementation"] = Path(a.impl).expanduser().resolve()
-        if a.layout in ("standalone", "prototype"):
-            where["definition"] = where["specification"] = where["implementation"]
     plan: dict[Path, dict[str, str]] = {}
     for tier in ("definition", "specification"):
         repo = where[tier]
@@ -197,8 +193,8 @@ def cmd_init(a) -> None:
                 tiers[t].update({"source": f"{SRC_DIR[t]}/", "version": f"{SRC_DIR[t]}/VERSION", "docs": "docs/",
                                  "docsPrefix": f"{t}/" if sum(1 for x in where if where[x] == repo) > 1 else ""})
         kinds = [t for t in where if where[t] == repo]
-        manifest = {"project": repo.name, "kind": "prototype" if a.layout == "prototype" else (kinds if len(kinds) > 1 else kinds[0]),
-                    "forge": a.forge, "tiers": tiers, "review": ({"preset": "prototype"} if a.layout == "prototype" else {"preset": "standard"}),
+        manifest = {"project": repo.name, "kind": kinds if len(kinds) > 1 else kinds[0],
+                    "forge": a.forge, "tiers": tiers, "review": {"preset": "standard"},
                     "specVersion": None if "implementation" in kinds else None}
         mpath = repo / ".specitout" / "sdd.json"
         if mpath.exists():
@@ -215,16 +211,7 @@ def cmd_init(a) -> None:
                 tt_tiers["spec" if t == "specification" else "definition"] = cfg
         if tt_tiers:
             cfg = {"docs": "docs", "tiers": tt_tiers}
-            if "implementation" in kinds:
-                # The implementation owns docs/ and mkdocs.yml; tt writes only docs/<prefix>/ and
-                # leaves a navigation snippet for the implementation site to include.
-                nav = ["# Merge into the implementation's mkdocs.yml nav (written by sio init)"]
-                for t in tt_tiers.values():
-                    pre = t["docs_prefix"]
-                    nav += [f"- {t['title'].replace('{{name}}', a.name)}:", f"    - Home: {pre}index.md",
-                            f"    - Change history: {pre}meta/change-history.md"]
-                plan[repo][".specitout/nav-snippet.yml"] = "\n".join(nav) + "\n"
-            elif len(tt_tiers) > 1:
+            if len(tt_tiers) > 1:
                 head = (TEMPLATES / "definition" / "site.yml").read_text().split("\nnav:")[0].replace("{{name}} Definition", "{{name}}")
                 nav = ["nav:"] + [f"  - {('Definition' if k == 'definition' else 'Specification')}:\n"
                                   f"      - Home: {t['docs_prefix']}index.md\n      - Change history: {t['docs_prefix']}meta/change-history.md"
@@ -411,6 +398,7 @@ def cmd_change(a) -> None:
             raise SystemExit("open drafts remain — record or discard them first (sio change validate)")
         rv = e.get("review") or {}
         # The preset decides (review-policy); per-stage keys override it. Automatic presets need no `approved`.
+        # the `prototype` preset and kind are VibeItOut's (no gates in a prototype)
         policy = rv.get("specify", rv.get("default", "auto" if rv.get("preset") in ("full-automatic", "prototype") else "required"))
         if policy not in ("none", "auto") and "prototype" not in e["kind"]:
             shown = sio("issues", "show", str(a.issue), "--project", str(proj))

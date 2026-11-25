@@ -29,14 +29,7 @@
     },
     "review-policy": {
       "file": "review-policy.md",
-      "summary": "Who approves each stage, presets (standard, fast-track, prototype, full-automatic), floors"
-    },
-    "prototype": {
-      "file": "prototype.md",
-      "summary": "The prototype workflow: request to running record to queue, in one pass",
-      "bash": [
-        "\\bsio\\s+init\\b.*--layout\\s+(standalone|prototype)"
-      ]
+      "summary": "Who approves each stage, presets (standard, fast-track, full-automatic), floors"
     },
     "test-first": {
       "file": "test-first.md",

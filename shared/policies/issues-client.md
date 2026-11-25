@@ -16,7 +16,7 @@ the main session as `agent:claude` (or the host's name), a person as `human:<ali
   `spec-gap`. `under-review` is retired. The order per issue kind is in `lifecycle`.
 - **Closing**: the reasons are `completed` and `not_planned`, nothing else. An implementation issue is
   closed `completed` only by the developer's sign-off after `verified`; a definition or specification
-  change issue is closed by `sio change apply`; under the `prototype` preset the run closes its issues.
+  change issue is closed by `sio change apply`; in a VibeItOut prototype (`prototype` preset) the run closes its issues.
 - spec-refs use the citation grammar (`conventions`), never paths.
 
 ## The queue and run ownership

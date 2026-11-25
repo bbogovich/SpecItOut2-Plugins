@@ -19,9 +19,7 @@ every page appears exactly once; `sio-docs check` fails on a page missing from i
 **The implementation site** lives on the implementation's `docs` branch: architecture by area (each
 page cites the `A-`/`M-` items it realizes and the requirements it implements, with data-flow
 diagrams, key symbols, API reference, debugging), the test catalogue (`IT-n`), status, deviations and
-release records. An implementation issue reaches `verified` only after a docs commit citing it. In a
-standalone project `sio-docs` writes only `docs/definition/` and `docs/spec/`, and the implementation's
-`mkdocs.yml` includes them (the navigation snippet `sio init` leaves in `.specitout/`).
+release records. An implementation issue reaches `verified` only after a docs commit citing it.
 
 Publish with the `publish-pages` skill: built HTML goes to the forge's pages branch, never to `main`.
 
