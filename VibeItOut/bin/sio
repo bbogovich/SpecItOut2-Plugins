@@ -1,5 +1,5 @@
 #!/bin/sh
-# sio — VibeItOut's dispatcher (its own file; everything it calls besides scripts/vibe.py is copied from SpecItOut).
+# sio — VibeItOut's dispatcher (its own file; everything it calls besides scripts/vibe.py and scripts/issues.py comes from ../shared).
 #   run | commit | health | graduate      → scripts/vibe.py (P71)
 #   init --layout prototype               → scripts/vibe.py; any other layout → the copied scripts/lifecycle.py
 #   env | context | change | handoff | reconcile | source → scripts/lifecycle.py

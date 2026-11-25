@@ -28,7 +28,9 @@ scripts/          lifecycle.py (sio init|change|handoff|reconcile|context|source
                   build_plugin.py, check_setup.sh, publish_pages.sh
 templates/        Tier A skeletons; docs.*.json; the global context block; implementation/ (28 project templates, common/, docs-site/)
 hosts/            claude-code/, qwen/ (settings fallback), opencode/ (plugin + config)
-src/              skills.py; agents/registry.json, agents/shared/, agents/bodies/
+src/              skills.py; agents/registry.json, agents/bodies/ · agents/shared/ from ../shared
+shared.json       the files copied from ../shared (launchers, clients, guard, hooks, templates, shared policies) with
+                  their hashes — edit those in ../shared, never here
 tests/            test_policy_guard.py (29 cases), test_stages.py (the stage commands on copies of the examples)
 ```
 

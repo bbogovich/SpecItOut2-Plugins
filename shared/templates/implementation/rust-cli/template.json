@@ -1,0 +1,20 @@
+{
+  "id": "rust-cli",
+  "title": "Command-line tool (Rust, std argument parsing, JSON output)",
+  "kind": "cli",
+  "platforms": ["windows", "macos", "linux"],
+  "framework": null,
+  "language": "rust",
+  "targets": ["cli"],
+  "profiles": ["impl-common", "impl-headless", "impl-rust"],
+  "build": "cargo build --locked",
+  "test": "cargo test --locked",
+  "allow": ["cargo build", "cargo test", "cargo clippy", "cargo fmt", "cargo generate-lockfile"],
+  "gitignore": ["target/"],
+  "scaffold": [],
+  "post": ["cargo generate-lockfile"],
+  "remove": [],
+  "status": "ready",
+  "verified": false,
+  "notes": "Argument parsing uses the standard library: a CLI with a few subcommands does not justify clap's dependency tree; add clap through the `dependencies` evaluation when the flag surface grows. serde_json (pinned exactly) is the one dependency: correct JSON escaping and parsing is not worth re-implementing. The core (src/lib.rs) does no I/O; main.rs is the adapter. NOT VERIFIED: no Rust toolchain on the machine that wrote it — run `cargo generate-lockfile && cargo test` once and commit Cargo.lock. Versions to verify: serde_json 1.0.154, rust-version 1.85."
+}

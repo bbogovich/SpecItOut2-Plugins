@@ -4,7 +4,7 @@ description: Assembles one review pack per repository for a finished work item: 
 tools: Bash, Read, Glob, Grep
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.23
+  plugin_version: 2.0.0-proposal.24
   stage: Implement
   trigger: work item complete
   input: work item

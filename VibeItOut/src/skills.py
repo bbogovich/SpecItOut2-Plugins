@@ -2,13 +2,12 @@
 """Source of VibeItOut's skills: one entry per skill, written to skills/<name>/SKILL.md.
 
 Skills are short: the rules live in policies/ (each rule once, loaded with `sio-policy need`), and every
-action two skills share is a command (`sio run|commit|health|graduate` in scripts/vibe.py, and the copied
-SpecItOut clients). A skill names the policies its step needs, the commands, and what to report.
-The vault skills' text is SpecItOut's, copied by the build into src/shared-skills.json.
+action two skills share is a command (`sio run|commit|health|graduate` in scripts/vibe.py, and the clients
+copied from ../shared). A skill names the policies its step needs, the commands, and what to report.
+The vault skills come from the SIO-Vault plugin.
 
     python3 src/skills.py      (build_vibeitout.py runs it)
 """
-import json
 import re
 from pathlib import Path
 
@@ -110,8 +109,7 @@ def _agents() -> list:
     return names + ["vault-librarian", "vault-scribe"]   # SIO-Vault's agents, delegated by name
 
 def main() -> None:
-    shared = json.loads((ROOT / "src" / "shared-skills.json").read_text())["skills"]
-    skills = {**{n: (v["description"], v["body"]) for n, v in shared.items()}, **S}
+    skills = S
     for name, (desc, body) in skills.items():
         d = ROOT / "skills" / name
         d.mkdir(parents=True, exist_ok=True)
@@ -121,7 +119,7 @@ def main() -> None:
         (d / "SKILL.md").write_text(f"---\nname: {name}\ndescription: {desc}\n---\n\n# {name}\n\n{body}{models}\n\n{TOOLS}\n")
     for d in (ROOT / "skills").iterdir():
         if d.is_dir() and d.name not in skills:
-            raise SystemExit(f"skills/{d.name} is not in src/skills.py or src/shared-skills.json")
+            raise SystemExit(f"skills/{d.name} is not in src/skills.py")
     print(f"{len(skills)} skills")
 
 

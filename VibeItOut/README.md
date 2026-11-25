@@ -21,17 +21,17 @@ skill descriptions **~610 tokens** (9 skills) and agent descriptions **~594 toke
 .claude-plugin/   plugin.json (defaultEnabled: false), marketplace.json (specitout-plugins, at the repository root), icon.svg, build-stamp.json
 bin/sio           OWN dispatcher: run|commit|health|graduate and init --layout prototype → scripts/vibe.py;
                   other lifecycle verbs → scripts/lifecycle.py; templates; everything else → scripts/issues.py
-bin/sio-*         copied: sio-docs, sio-policy, sio-vault, sio-delegate, sio-cost, _py.sh
-lib/              copied: sio_docs.py; specitout/ (issue and vault clients, from the SpecItOut runtime)
+bin/sio-*         shared: sio-docs, sio-policy, sio-delegate, sio-cost, _py.sh
+lib/              shared: sio_docs.py · specitout/ (issue and vault clients, bundled from ../runtime by the build)
 scripts/          OWN: vibe.py, issues.py (the issue-client shim), build_vibeitout.py
-                  copied: lifecycle.py, templates.py, policy.py, cost.py, delegate.py
-hooks/            hooks.json (copied: SpecItOut's guard) · vibe-hooks.json (OWN: session line, worktree guard)
-policies/         OWN: vibe-flow, vibe-queue, vibe-audit, graduation · copied: 12 shared topics + impl-*
-                  registry.json is merged by the build (origin: vibeitout | specitout; `extend` adds rules)
-skills/ agents/   generated from src/ (never edit by hand); vault-librarian, vault-scribe copied whole
-src/              OWN: skills.py, agents/registry.json, agents/bodies/ · copied: agents/shared/, shared-skills.json
-templates/        copied: Tier A skeletons, docs.*.json, implementation templates
-shared.json       every copied file with its hash; anything not listed is VibeItOut's own
+                  shared: lifecycle.py, templates.py, policy.py, cost.py, delegate.py
+hooks/            hooks.json (shared: the policy guard) · vibe-hooks.json (OWN: session line, worktree guard)
+policies/         OWN: vibe-flow, vibe-queue, vibe-audit, graduation · shared: the common topics + impl-*
+                  registry.json is merged by ../sync_shared.py (origin: vibeitout | shared; `extend` adds rules)
+skills/ agents/   generated from src/ (never edit by hand); the vault skills and agents are SIO-Vault's
+src/              OWN: skills.py, agents/registry.json, agents/bodies/ · shared: agents/shared/
+templates/        shared: Tier A skeletons, docs.*.json, implementation templates
+shared.json       every file copied from ../shared with its hash; anything not listed is VibeItOut's own
 tests/            test_vibe.py
 ```
 
@@ -56,13 +56,14 @@ cd <prototype> && claude plugin enable vibeitout@specitout-plugins --scope proje
 ## Build and check
 
 ```bash
-python3 scripts/build_vibeitout.py --from ../SpecItOut --runtime ../runtime   # copy, merge, generate
-python3 scripts/build_vibeitout.py --check-only [--from ../SpecItOut]   # nothing stale or edited; copies current
+python3 ../sync_shared.py VibeItOut                                          # copy shared/, merge the registry
+python3 scripts/build_vibeitout.py [--runtime ../runtime]                      # bundle runtime, generate, check
+python3 scripts/build_vibeitout.py --check-only                                # nothing stale or edited; copies current
 python3 tests/test_vibe.py                                                     # init → commit → health → graduate
 claude plugin validate . --strict
 ```
 
-Never edit a copied file here: change it in SpecItOut-Plugin, then copy it again. The build refuses a copied
+Never edit a shared file here: change it in `../shared`, then run `../build.sh`. The build refuses a copied
 file whose hash has changed, and refuses changed contents under an unchanged version.
 
 ## Known gaps

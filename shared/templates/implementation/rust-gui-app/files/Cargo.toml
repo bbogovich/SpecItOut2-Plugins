@@ -1,0 +1,30 @@
+[package]
+name = "{{lower}}"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+description = "{{name}}"
+license = "UNLICENSED"
+publish = false
+
+[workspace]
+members = [".", "core"]
+
+# Exact pins. eframe (egui's native shell, MIT OR Apache-2.0) is the only GUI dependency; the
+# application's logic lives in `core`, which has no GUI dependency.
+[dependencies]
+eframe = "=0.37.0"
+{{lower}}-core = { path = "core" }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

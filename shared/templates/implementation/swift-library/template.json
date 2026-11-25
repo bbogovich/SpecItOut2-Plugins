@@ -1,0 +1,27 @@
+{
+  "id": "swift-library",
+  "title": "Swift library with reference app",
+  "kind": "library",
+  "platforms": [
+    "macos",
+    "ios"
+  ],
+  "framework": null,
+  "language": "swift",
+  "targets": [
+    "library"
+  ],
+  "profiles": [
+    "impl-common",
+    "impl-library",
+    "impl-macos"
+  ],
+  "build": "swift build",
+  "test": "swift test",
+  "gitignore": [
+    ".build/"
+  ],
+  "scaffold": [],
+  "status": "ready",
+  "notes": ""
+}

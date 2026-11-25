@@ -4,7 +4,7 @@ description: Independent review of one design draft against the feature's criter
 tools: Bash, Read, Glob, Grep
 model: opus
 specitout:
-  plugin_version: 2.0.0-proposal.23
+  plugin_version: 2.0.0-proposal.24
   stage: Design
   trigger: design draft ready
   input: issue

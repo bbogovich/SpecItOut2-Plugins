@@ -4,7 +4,7 @@ description: Implements one ready issue headless for sdd-implement: its own fail
 tools: Bash, Read, Glob, Grep, Edit, Write
 model: sonnet
 specitout:
-  plugin_version: 2.0.0-proposal.23
+  plugin_version: 2.0.0-proposal.24
   stage: Implement
   trigger: queue runner
   input: issue

@@ -4,7 +4,7 @@ description: Drafts one feature, change request or persona in a definition proje
 tools: Bash, Read, Glob, Grep, Edit, Write
 model: opus
 specitout:
-  plugin_version: 2.0.0-proposal.23
+  plugin_version: 2.0.0-proposal.24
   stage: Define
   trigger: brief submitted
   input: issue

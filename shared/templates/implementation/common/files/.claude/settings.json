@@ -1,0 +1,15 @@
+{
+  "enabledPlugins": {
+    "specitout@specitout-plugins": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(sio:*)",
+      "Bash(sio-docs:*)",
+      "Bash(sio-vault:*)",
+      "Bash(sio-policy:*)",
+      "Bash(sio-cost:*)",
+      "Bash(sio-delegate:*)"
+    ]
+  }
+}

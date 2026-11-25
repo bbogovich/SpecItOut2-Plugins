@@ -1,0 +1,47 @@
+{
+  "id": "android-compose-app",
+  "title": "Android app (Kotlin, Jetpack Compose, single activity)",
+  "kind": "app",
+  "platforms": [
+    "android"
+  ],
+  "framework": "compose",
+  "language": "kotlin",
+  "targets": [
+    "mobile",
+    "tablet"
+  ],
+  "profiles": [
+    "impl-common",
+    "impl-app",
+    "impl-android",
+    "impl-mobile"
+  ],
+  "build": "./gradlew assembleDebug",
+  "test": "./gradlew :core:test lint",
+  "allow": [
+    "./gradlew",
+    "gradle wrapper"
+  ],
+  "gitignore": [
+    ".gradle/",
+    "build/",
+    "local.properties",
+    ".kotlin/",
+    "captures/",
+    "*.apk",
+    "*.aab",
+    "*.jks",
+    "*.keystore",
+    ".externalNativeBuild/",
+    ".cxx/"
+  ],
+  "scaffold": [],
+  "post": [
+    "gradle wrapper --gradle-version 9.9.1 --distribution-type bin"
+  ],
+  "remove": [],
+  "status": "ready",
+  "verified": false,
+  "notes": "Single activity hosting Compose; Gradle Kotlin DSL with the version catalog gradle/libs.versions.toml; a pure-Kotlin :core module (coroutines/Flow state) tested on the JVM; Gradle dependency locking on every module (commit gradle.lockfile; `./gradlew dependencies --write-locks` after a catalog change); Compose UI tests in app/src/androidTest for named flows. AGP 9 compiles Kotlin itself, so there is no kotlin-android plugin. The Gradle wrapper is generated after the files are written when `gradle` is installed \u2014 otherwise run `gradle wrapper --gradle-version 9.9.1` once (or let Android Studio do it) and commit gradle/wrapper and gradlew. NOT VERIFIED: no JDK, Gradle or Android SDK on the machine that wrote it. Versions to verify (latest stable on Google Maven / Maven Central, Nov 2026): AGP 9.5.1, Kotlin 2.4.21, Compose BOM 2026.09.00, activity-compose 1.13.0, lifecycle 2.11.0, core-ktx 1.19.1, coroutines 1.11.0, Gradle 9.9.1; compileSdk/targetSdk 36 (API 37 platforms exist \u2014 raise when AGP supports it and Play requires it)."
+}

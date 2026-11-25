@@ -1,0 +1,29 @@
+{
+  "id": "linux-gtk-app",
+  "title": "Native Linux app (Rust, GTK 4)",
+  "kind": "app",
+  "platforms": [
+    "linux"
+  ],
+  "framework": "gtk4",
+  "language": "rust",
+  "targets": [
+    "desktop"
+  ],
+  "profiles": [
+    "impl-common",
+    "impl-app",
+    "impl-linux"
+  ],
+  "build": "cargo build",
+  "test": "cargo test",
+  "gitignore": [
+    "target/"
+  ],
+  "scaffold": [
+    "cargo init --name {{lower}} --vcs none",
+    "cargo add gtk4 --rename gtk"
+  ],
+  "status": "ready",
+  "notes": "gtk4-rs is MIT; GTK itself is LGPL and linked dynamically (policy impl-linux)."
+}

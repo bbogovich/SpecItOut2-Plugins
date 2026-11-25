@@ -1,5 +1,5 @@
 {
- "_comment": "VibeItOut's own agents. build_vibeitout.py generates agents/<name>.md from this, src/agents/bodies/<name>.md and the shared blocks in src/agents/shared/ (copied from SpecItOut). vault-librarian and vault-scribe are copied whole.",
+ "_comment": "VibeItOut's own agents. build_vibeitout.py generates agents/<name>.md from this, src/agents/bodies/<name>.md and the shared blocks in src/agents/shared/ (copied from ../shared). The vault agents are SIO-Vault's.",
  "agents": [
   {
    "name": "prototype-planner",

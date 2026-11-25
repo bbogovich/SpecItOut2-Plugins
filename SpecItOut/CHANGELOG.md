@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0-proposal.24 — 2026-11-25
+- The files SpecItOut and VibeItOut both ship (launchers, `sio_docs.py`, `policy.py`, `lifecycle.py`, `templates.py`, `cost.py`, `delegate.py`, the guard hooks, the shared agent blocks, `templates/`, the 27 shared policy topics, `LICENSE`, `.gitignore`) moved to the repository's `shared/` folder, laid out like a plugin. `sync_shared.py` copies them into both plugins and records their hashes in `shared.json`; an edited copy is refused. Contents are unchanged.
+- `policies/registry.json` is merged: shared topics (`origin: shared`) from `shared/policies/registry.json`, SpecItOut's own topics marked `origin: specitout`.
+- The build checks the shared copies (`sync_shared.py --check`). `tests/test_sync_shared.py` covers the sync.
+
 ## 2.0.0-proposal.23 — 2026-11-25
 - Every `bin/` launcher resolves its own symlinks before sourcing `_py.sh`, so `sio-docs`, `sio-policy`, `sio-cost` and `sio-delegate` work when linked into `~/.local/bin` (they failed with `_py.sh: No such file or directory`).
 - `scripts/route.sh <command>`: picks VibeItOut's launcher when the nearest `.specitout/sdd.json` has `"kind": "prototype"`, SpecItOut's otherwise. `check_setup.sh --repair` now writes the same wrapper (running `route.sh`) for `sio`, `sio-docs`, `sio-policy` and `sio-cost`, and reports any other `~/.local/bin` entry under those names as stale on every host.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.21 — 2026-11-25
+- Shared files now come from the repository's `shared/` folder (via `sync_shared.py`) instead of being copied out of SpecItOut; shared policy topics carry `origin: shared`. Contents are unchanged.
+- The build bundles `lib/specitout` from `../runtime` directly (`--runtime`); `--from` and the unused `src/shared-skills.json` are gone.
+
 ## 0.1.0-proposal.20 — 2026-11-25
 - Re-copied from SpecItOut 2.0.0-proposal.23: launchers resolve their symlinks before sourcing `_py.sh`; `bin/sio` (VibeItOut's own) does the same.
 

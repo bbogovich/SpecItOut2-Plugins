@@ -8,7 +8,8 @@
    (agent contract rule 1: generated, versioned; nobody edits agents/ by hand).
 2. With --runtime, copies the SpecItOut Python package (vault client, issue client) into
    lib/specitout, so the plugin is self-contained: no PATH links, no MCP server.
-3. Checks every skill (frontmatter name = folder, a description, scripts it names exist),
+3. Checks the files copied from ../shared (sync_shared.py --check: none edited here, none behind shared/),
+   checks every skill (frontmatter name = folder, a description, scripts it names exist),
    runs the sio-policy audit, and smoke-tests the bundled tools.
 4. Refuses a build whose contents changed while plugin.json's version did not (R-INST-005 C2),
    using .claude-plugin/build-stamp.json.
@@ -135,6 +136,11 @@ def main() -> int:
         if tree(rt) != tree(dst):
             errs.append("lib/specitout differs from runtime/ — run build_plugin.py")
 
+    r = subprocess.run([sys.executable, str(ROOT.parent / "sync_shared.py"), "--check", str(ROOT)],
+                       capture_output=True, text=True)
+    if r.returncode:
+        errs += [ln.strip().removeprefix("FAIL ").strip() + " (shared files: edit ../shared, run ../sync_shared.py)"
+                 for ln in r.stdout.splitlines() if "FAIL" in ln] or [r.stdout.strip()[-300:]]
     errs += check_skills()
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "policy.py"), "audit"], capture_output=True, text=True)
     if r.returncode:
