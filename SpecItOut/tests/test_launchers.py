@@ -64,6 +64,24 @@ for cmd in ("sio", "sio-docs", "sio-policy", "sio-cost"):
     expect(f"{cmd} in an implementation goes to SpecItOut", routed(tmp / "impl", cmd)[1] == (ROOT / "bin" / cmd).resolve(),
            routed(tmp / "impl", cmd))
 expect("outside any project goes to SpecItOut", routed(tmp / "none")[1] == (ROOT / "bin" / "sio").resolve(), routed(tmp / "none"))
+# A docs worktree (only .specitout/docs.json) takes its kind from the repository it is a worktree of.
+for name in ("proto", "impl"):
+    g = ["git", "-C", str(tmp / name)]
+    subprocess.run(g + ["init", "-q", "-b", "main"], check=True)
+    subprocess.run(g + ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init"], check=True)
+    subprocess.run(g + ["worktree", "add", "-q", "-b", "docs", str(tmp / f"{name}.docs")], check=True)
+    (tmp / f"{name}.docs" / ".specitout").mkdir()
+    (tmp / f"{name}.docs" / ".specitout" / "docs.json").write_text("{}")
+    (tmp / f"{name}.docs" / "docs" / "x").mkdir(parents=True)
+expect("a prototype's docs worktree goes to VibeItOut",
+       routed(tmp / "proto.docs" / "docs" / "x")[1] == (REPO / "vibeitout" / "bin" / "sio").resolve(), routed(tmp / "proto.docs"))
+expect("an implementation's docs worktree goes to SpecItOut",
+       routed(tmp / "impl.docs")[1] == (ROOT / "bin" / "sio").resolve(), routed(tmp / "impl.docs"))
+(tmp / "loose" / ".specitout").mkdir(parents=True)
+(tmp / "loose" / ".specitout" / "docs.json").write_text("{}")
+expect("docs.json outside any git repository goes to SpecItOut", routed(tmp / "loose")[1] == (ROOT / "bin" / "sio").resolve(),
+       routed(tmp / "loose"))
+
 code, err = routed(tmp / "proto", extra={"SPECITOUT_VIBEITOUT_ROOT": str(tmp / "missing")})
 expect("an explicit VibeItOut root that lacks the command falls back to the sibling", code == 0, err)
 

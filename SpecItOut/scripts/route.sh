@@ -1,7 +1,9 @@
 #!/bin/sh
 # route.sh <command> [args…] — what the ~/.local/bin entries run (written by check_setup.sh --repair).
 # Finds the nearest .specitout/sdd.json from the working directory up; a project with "kind": "prototype"
-# goes to VibeItOut's bin/<command>, anything else (or no project) to SpecItOut's.
+# goes to VibeItOut's bin/<command>, anything else (or no project) to SpecItOut's. A docs worktree has only
+# .specitout/docs.json: its kind is read from the sdd.json of the repository it is a worktree of (git's
+# common directory), so a VibeItOut prototype's docs worktree routes to VibeItOut too.
 # VibeItOut is looked for in $SPECITOUT_VIBEITOUT_ROOT, then beside this plugin (the build's staging folder:
 # release/.staging/vibeitout), then as …/vibeitout/<version> beside this plugin's own version folder (the
 # release folder, release/vibeitout/current or the newest version, and the Claude Code plugin cache).
@@ -18,10 +20,16 @@ CMD="$1"; shift
 KIND=""
 D="$PWD"
 while :; do
-  if [ -f "$D/.specitout/sdd.json" ]; then
-    grep -Eq '"kind"[[:space:]]*:[[:space:]]*"prototype"' "$D/.specitout/sdd.json" && KIND=prototype
+  SDD="$D/.specitout/sdd.json"
+  if [ ! -f "$SDD" ] && [ -f "$D/.specitout/docs.json" ]; then
+    COMMON=$(git -C "$D" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+    case "$COMMON" in */.git) SDD="${COMMON%/.git}/.specitout/sdd.json" ;; esac
+  fi
+  if [ -f "$SDD" ]; then
+    grep -Eq '"kind"[[:space:]]*:[[:space:]]*"prototype"' "$SDD" && KIND=prototype
     break
   fi
+  [ -f "$D/.specitout/docs.json" ] && break
   [ "$D" = "/" ] && break
   D=$(dirname "$D")
 done

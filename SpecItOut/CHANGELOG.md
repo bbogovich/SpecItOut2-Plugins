@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.0-proposal.26 — 2026-11-25
+- `route.sh`: a docs worktree (only `.specitout/docs.json`) takes its kind from the `sdd.json` of the repository it is a git worktree of, so commands run inside a VibeItOut prototype's docs worktree route to VibeItOut (they went to SpecItOut: `sio-policy need vibe-flow` failed and `sio-docs check` used SpecItOut's freshness rules). A `docs.json` with no resolvable repository stops the search and routes to SpecItOut.
+
 ## 2.0.0-proposal.25 — 2026-11-25
 - Built for distribution by the repository's `build.py` into `release/specitout/<version>/` (git-ignored). The `SpecItOut/` folder now holds only SpecItOut's own sources: the shared files (from `../shared`), the bundled runtime (`lib/specitout`) and the generated skills and agents are added only in the release. `shared.json` and `build-stamp.json` are gone; the version-bump rule is enforced against the released version.
 - `policies/registry.json` in the source lists only SpecItOut's own topics; the released one merges the shared topics (`origin: shared`) and marks SpecItOut's `origin: specitout`.
