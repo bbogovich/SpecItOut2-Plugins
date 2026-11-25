@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import math
 import os
+import datetime as dt
 import re
 import json
 
 from .db import get_meta, open_db
-from .projects import normalise as normalise_projects, paths_in as project_paths, unknown_project_error
+from .projects import (empty_project_hint, paths_in as project_paths, resolve_scope as resolve_projects,
+                       unknown_project_error)
 from .jscompat import (
     S, UNDEF, coalesce, collation_key, js_str, local_date, local_midnight_iso, now_ms,
     nullish, parse_iso_ms, round_to, trim, truthy,
@@ -43,6 +45,11 @@ def with_db(cfg, fn):
         return fn(db)
     finally:
         db.close()
+
+
+def _cfg_of(opts):
+    cfg = _opt(opts, "_cfg")
+    return cfg if isinstance(cfg, dict) else None
 
 
 def _opt(opts, key):
@@ -116,7 +123,8 @@ class _Scope:
         self.keywords = normalise_keywords(_opt(opts, "keyword"))
         # --project narrows the SEEDS (search hits, the vector list) but not expansion: notes
         # outside any project (general knowledge) are still context for project work.
-        self.projects = normalise_projects(_opt(opts, "project"))
+        cfg = _opt(opts, "_cfg")
+        self.projects = resolve_projects(_opt(opts, "project"), cfg if isinstance(cfg, dict) else None)
 
     def excluded(self, path, tags) -> bool:
         if self.folders and path and path.startswith(self.folders):
@@ -156,7 +164,7 @@ def search(db, term, opts=None):
     opts = opts or {}
     if not truthy(term):
         return {"error": "search requires a term"}
-    unknown = unknown_keyword_error(db, _opt(opts, "keyword")) or unknown_project_error(db, _opt(opts, "project"))
+    unknown = unknown_keyword_error(db, _opt(opts, "keyword")) or unknown_project_error(db, _opt(opts, "project"), _cfg_of(opts))
     if unknown:
         return unknown
     limit = coalesce(_opt(opts, "limit"), 12)
@@ -190,7 +198,104 @@ def search(db, term, opts=None):
     # For the query log only; the CLI and vg serve strip it before output (LOG_ONLY).
     result[LOG_ONLY] = {"matchesTotal": total, "matchesReturned": result["count"]}
     result["ranking"] = ranking
+    if not result["results"] and scope.projects:
+        hint = empty_project_hint(db, scope.projects)   # VP-13
+        if hint:
+            result["hint"] = hint
     return result
+
+
+def search_signal(db, term, opts, result):
+    """VP-21: `search` is what agents run to check "is this already recorded?", so it must say when its
+    answer is probably not there. When the all-terms pass found nothing and the any-term fallback filled
+    the answer, the best chunk similarity decides (the hybrid rule, VP-3): below WEAK_MATCH it is flagged
+    weak. The `retrieval` block also puts best_similarity and weak_match into the query log."""
+    if not isinstance(result, dict) or "error" in result:
+        return result
+    from .vectors import WEAK_MATCH
+    info = {"mode": "full-text", "note": f"full text {result.get('ranking', 'bm25')}, {result.get('match_mode')}"}
+    if result.get("results") and result.get("match_mode") == "any term":
+        vec, why = _vector_list(db, term, opts)
+        if vec is None:
+            info["note"] += f"; {why}"
+        else:
+            top = vec[0][1][0] if vec else 0.0
+            info["best_similarity"] = round_to(top)
+            if top < WEAK_MATCH and not result.get("weak_match"):
+                result["weak_match"] = True
+                result["hint"] = (f"Weak: no note matches every term and the closest by meaning scores {top:.2f} "
+                                  f"(below {WEAK_MATCH}) — the vault probably does not hold this. " + result["hint"])
+    if result.get("weak_match"):
+        info["weak_match"] = True
+    result["retrieval"] = info
+    return result
+
+
+# VP-22: "where did the last <project> session leave off?" is answered by the newest daily logs and notes
+# about the subject, not by the best text or meaning match (October handoffs of another project won).
+_HANDOFF = re.compile(r"\b(?:hand-?offs?|re-?entry|left\s+off|leave\s+off|last\s+session|previous\s+session|"
+                      r"where\s+(?:did|were)\s+(?:we|i)|pick\s+up\s+where)\b", re.I)
+_HANDOFF_WORDS = frozenset("""handoff handoffs hand off hand-off re-entry reentry re entry left leave last previous
+session sessions where did were we i pick up note notes status latest recent""".split())
+RECENCY_DAYS = 45
+
+
+def recency_question(term) -> bool:
+    return bool(_HANDOFF.search(js_str(term)))
+
+
+def recency_search(db, term, opts, limit=None):
+    """VP-22: a handoff / re-entry question. The subject (the question without its handoff words, plus the
+    --project ids) is matched against every note including daily logs, and the matches are returned newest
+    first. Daily logs carry no project, so --project becomes part of the subject instead of a filter."""
+    limit = coalesce(limit, coalesce(_opt(opts, "limit"), 12))
+    scope = _Scope(opts)
+    subject_terms = [" ".join(p) for p in query_terms(term) if not set(p) <= _HANDOFF_WORDS]
+    subject = " ".join(dict.fromkeys([*scope.projects, *subject_terms]))
+    if not subject:
+        return search(db, term, opts)
+    o = {**opts, "includeDaily": True, "project": None, "limit": max(40, limit * 4)}
+    res = search(db, subject, o)
+    if "error" in res:
+        return res
+    daily = js_str(coalesce(_opt(opts, "dailyDir"), "DailyNotes")).strip("/") + "/"
+
+    # The newest daily logs that mention the subject, found directly: in a bm25 window over the whole vault a
+    # log that names the project once ranks below every note about it.
+    have = {r["path"] for r in res["results"]}
+    if getattr(db, "kind", "sqlite") == "sqlite":
+        try:
+            logs = db.all("SELECT n.path FROM node_fts JOIN nodes n ON n.path = node_fts.path WHERE node_fts MATCH ? "
+                          "AND substr(n.path, 1, ?) = ? ORDER BY n.path DESC LIMIT 5",
+                          _fts_query(subject, "OR"), len(daily), daily)
+        except Exception:
+            logs = []
+        extra = [r["path"] for r in logs if r["path"] not in have]
+        rows_by = _rows_by_path(db, extra)
+        for p in extra:
+            row = rows_by.get(p)
+            if row:
+                res["results"].append({"path": p, "title": row["title"], "type": row["type"] or "daily",
+                                       "summary": row["summary"], "updated": (row["updated_at"] or "")[:10] or UNDEF,
+                                       "score": 0, "terms_matched": 1})
+
+    def when(r):
+        m = re.match(re.escape(daily) + r"(\d{4}-\d{2}-\d{2})", r["path"])
+        return m.group(1) if m else js_str(r.get("updated") or "")
+    cutoff = (dt.date.today() - dt.timedelta(days=RECENCY_DAYS)).isoformat()
+    # Within a day the daily log comes first: it says what was done and what is next.
+    rows = sorted(res["results"], key=lambda r: (when(r) >= cutoff, r.get("terms_matched") or 0, when(r),
+                                                 r["path"].startswith(daily)), reverse=True)[:limit]
+    out = dict(res)
+    out["query"] = term
+    out["results"] = rows
+    out["count"] = len(rows)
+    out["recency"] = {"subject": subject, "order": f"notes matching the subject, newest first (last {RECENCY_DAYS} "
+                      "days before older ones), daily logs included"}
+    out["hint"] = ("A handoff question: the newest notes and daily logs about the subject come first. Read the top "
+                   "daily log entry and any re-entry note before anything older.")
+    out[LOG_ONLY] = {**res.get(LOG_ONLY, {}), "matchesReturned": len(rows)}
+    return out
 
 
 # Two or more capitalised words in a row: a name ("Space Invaders"), tried as a phrase first (VP-9).
@@ -1077,7 +1182,10 @@ def fusion_mode(opts) -> str:
     """Hybrid fusion: "rrf" (plain reciprocal rank fusion, the default) or "weighted" (VP-8: each list
     weighted by its own confidence). VG_FUSION or the configuration's `fusion` chooses. Measured
     2026-11-15 on 131 answerable questions: hit@1 47 → 49, hit@5 70 → 73, MRR@10 0.434 → 0.460,
-    in-answer 67 → 72, no query kind worse. A ranking change, so opt-in until real feedback (VP-4)."""
+    in-answer 67 → 72, no query kind worse. Re-measured 2026-11-25 (same set, current index): hit@1 45 → 46,
+    hit@5 68 → 71, MRR@10 0.423 → 0.443, in-answer 65 → 70 (paired bootstrap p≈0.06 for in-answer; partial
+    questions hit@1 9 → 7); on five logged VP-8 queries two improve and two get worse. An idf-weighted variant
+    measured clearly worse (hit@5 −9 against weighted) and was dropped. Opt-in until the developer decides."""
     cfg = _opt(opts, "_cfg")
     v = os.environ.get("VG_FUSION") or (cfg.get("fusion") if isinstance(cfg, dict) else None) or "rrf"
     return "weighted" if str(v).lower() == "weighted" else "rrf"
@@ -1095,7 +1203,13 @@ def weak_mode(opts) -> str:
 
 def context(db, term, opts=None):
     opts = opts or {}
-    hits, retrieval = _hybrid_seeds(db, term, opts, coalesce(_opt(opts, "seeds"), context_seeds()))
+    n_seeds = coalesce(_opt(opts, "seeds"), context_seeds())
+    if recency_question(term) and js_str(_opt(opts, "retrieval") or "hybrid").lower() == "hybrid":
+        hits = recency_search(db, term, opts, n_seeds)
+        retrieval = {"mode": "recency", "note": "handoff question (VP-22): " + (hits.get("recency") or {}).get(
+            "order", "newest first")}
+    else:
+        hits, retrieval = _hybrid_seeds(db, term, opts, n_seeds)
     if "error" in hits:
         return hits
     if not hits["results"]:
@@ -1588,6 +1702,14 @@ def doctor(db, opts=None):
                 "SELECT n.path FROM nodes n WHERE n.path LIKE ? AND NOT EXISTS "
                 "(SELECT 1 FROM projects p WHERE p.path = n.path) ORDER BY n.updated_at DESC LIMIT ?",
                 f"{_inbox(opts)}/%", limit)],
+        },
+        # VP-14: a note without keywords is outside every --keyword scope.
+        "without_keywords": {
+            "count": db.get("SELECT COUNT(*) c FROM nodes WHERE keywords IN ('', '[]') AND type <> 'daily'")["c"],
+            "sample": [r["path"] for r in db.all(
+                "SELECT path FROM nodes WHERE keywords IN ('', '[]') AND type <> 'daily' ORDER BY updated_at DESC "
+                "LIMIT ?", limit)],
+            "hint": "Add keywords from KEYWORDS.md with `vg meta <note> --add-keywords K[,K]`.",
         },
         "notes_needing_link_curation": untyped,
         "known_rel_groups": rel_groups(),

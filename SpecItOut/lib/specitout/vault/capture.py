@@ -156,10 +156,15 @@ def capture_note(cfg, inp: dict) -> dict:
 
     links = _normalize_links(_g(inp, "links"))
     check_link_targets(cfg, links, truthy(_g(inp, "allowDangling")))
-    tags = _normalize_tags(_g(inp, "tags"), type_, projects)
-    # Keywords are never inferred: an inferred keyword would silently exclude the note
-    # from scoped searches its author never meant to narrow.
+    origin = _origin_folder(cfg, projects, inferred)
+    tags = _normalize_tags([*(_g(inp, "tags") or []), *([origin] if origin else [])], type_, projects)
+    # Keywords are not guessed from the text. Without any, tags that are vocabulary keywords (KEYWORDS.md)
+    # stand in (VP-14): the indexer does the same, and a note without keywords misses every scoped query.
     keywords = _normalize_keywords(_g(inp, "keywords"))
+    derived_keywords = []
+    if not keywords:
+        from .frontmatter import declared_keywords, keywords_from_tags
+        keywords = derived_keywords = keywords_from_tags(tags, declared_keywords(cfg["vault"]))
 
     fm: dict = {"title": inp["title"], "type": type_, "tags": tags, "keywords": keywords}
     if projects:
@@ -168,6 +173,8 @@ def capture_note(cfg, inp: dict) -> dict:
     fm["confidence"] = coalesce(_g(inp, "confidence"), DEFAULT_CONFIDENCE)
     if truthy(_g(inp, "source")):
         fm["source"] = inp["source"]
+    if origin:
+        fm["origin"] = origin
     fm["created"] = coalesce(_g(inp, "created"), today())
     fm["updated"] = today()
     if truthy(_g(inp, "session")):
@@ -214,7 +221,10 @@ def capture_note(cfg, inp: dict) -> dict:
     if inferred.get("project"):
         result["projectInferred"] = (f"projects: [{inferred['project']}] from the working directory "
                                      f"{inferred['from']}; pass --project none if this note is not project work.")
-    elif inferred.get("inProject") and type_ in ("troubleshooting", "derived", "decision", "memory"):
+    if origin:
+        result["origin"] = (f"Captured outside any registered project: tagged #{origin} (the working folder) so a "
+                            f"search for it finds this note. If {origin} is a project, add it to {inventory_path(cfg)}.")
+    if inferred.get("inProject") and type_ in ("troubleshooting", "derived", "decision", "memory"):
         result["projectWarning"] = (f"Captured from {inferred['inProject']}, which matches no project in "
                                     f"{inventory_path(cfg)}: pass --project <id> (or add the repo as an alias "
                                     "there) so --project scopes can reach this note.")
@@ -222,6 +232,9 @@ def capture_note(cfg, inp: dict) -> dict:
     if unknown_projects:
         result["projectWarning"] = (f"Project id(s) {', '.join(unknown_projects)} are not in the project inventory "
                                     f"({inventory_path(cfg)}): add them there, or correct --project.")
+    if derived_keywords:
+        result["keywordsDerived"] = (f"keywords: {derived_keywords} from the note's tags (no --keywords given); "
+                                     "correct with `vg meta <note> --add-keywords/--remove-keywords`.")
     if not keywords:
         # Not refused — a note may genuinely belong to no scope — but every scoped query
         # (the default way to query) will now miss it.
@@ -235,11 +248,28 @@ def _projects_for(cfg, value):
     from .projects import NONE, infer_from_cwd
     ids = normalise_projects(value)
     if ids == [NONE]:
-        return [], {}
+        return [], {"none": True}
     if ids:
         return ids, {}
     inferred = infer_from_cwd(cfg)
     return ([inferred["project"]] if inferred.get("project") else []), inferred
+
+
+def _origin_folder(cfg, projects, inferred) -> str | None:
+    """VP-17: work outside the project inventory (e.g. a QwenEvaluation folder) was captured with no project and
+    no trace of where it came from, so a search for the folder's name found nothing. Such a capture is tagged
+    with the slug of the repository folder (or the working folder, below home and outside the vault)."""
+    if projects or inferred.get("none") or inferred.get("project"):
+        return None
+    from .projects import slug
+    folder = inferred.get("inProject")
+    if not folder:
+        cwd = os.path.abspath(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+        home, vault = os.path.expanduser("~"), os.path.abspath(cfg.get("vault") or "/nonexistent")
+        if cwd == home or not cwd.startswith(home + os.sep) or cwd == vault or cwd.startswith(vault + os.sep):
+            return None
+        folder = cwd
+    return slug(os.path.basename(folder.rstrip(os.sep))) or None
 
 
 def _normalize_type(t) -> str:

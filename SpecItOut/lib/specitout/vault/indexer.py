@@ -14,7 +14,8 @@ import sys
 from .db import open_db, set_meta
 from .projects import note_projects, write_index as write_projects
 from .frontmatter import (
-    extract_keywords, extract_tags, extract_wikilinks, parse_note, strip_wikilink, utf16_key,
+    declared_keywords, extract_keywords, extract_tags, extract_wikilinks, keywords_from_tags, parse_note,
+    strip_wikilink, utf16_key,
 )
 from .jscompat import (
     DOT, ML_END, ML_START, S, coalesce, dumps, iso_from_ms, js_str, mtime_ms, now_iso, now_ms,
@@ -38,6 +39,10 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
     own_embedder = embedder is None
     emb = embedder if embedder is not None else vectors.Embedder(cfg)
     reembed = vectors.check_model(db, emb)
+    # VP-14: keywords derived from vocabulary tags reach unchanged notes only on a full pass; run it once.
+    from .db import get_meta
+    if not paths and get_meta(db, "keywordsFromTags") != "2":
+        full = True
     vec_sum = {"embedded": 0, "pending_written": 0}
 
     if paths:
@@ -45,6 +50,7 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
     else:
         files = walk_vault(vault, cfg["ignoreDirs"])
     name_index = build_name_index(vault, cfg["ignoreDirs"])
+    vocabulary = declared_keywords(vault)
 
     def _vectors_current(db, rel_path):
         # A hub has no chunks by design (VP-10); anything else without chunks needs indexing.
@@ -80,7 +86,10 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
         parsed = parse_note(raw)
         fm, body, semantic_links = parsed["frontmatter"], parsed["body"], parsed["links"]
         tags = extract_tags(fm, body)
+        # VP-14: a tag that is a vocabulary keyword (#swiftui) also scopes as one; --keyword swiftui missed a
+        # note tagged swiftui whose keywords named only swift.
         keywords = extract_keywords(fm)
+        keywords += [k for k in keywords_from_tags(tags, vocabulary) if k not in keywords]
         segments = rel_path.split(os.sep)
         projects = note_projects(fm, rel_path, cfg)
 
@@ -225,6 +234,8 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
     set_meta(db, "vault_path", vault)
     if full:
         set_meta(db, "last_full_index", now_iso())
+        if not paths:
+            set_meta(db, "keywordsFromTags", "2")
     result = {**summary, "elapsed_ms": now_ms() - started, "vault": vault, "db": cfg["db"]}
     db.close()
     return result

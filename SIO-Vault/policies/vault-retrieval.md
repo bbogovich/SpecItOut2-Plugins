@@ -12,8 +12,12 @@ list (about half the tokens); drop it only when you need the full graph.
   the vault root or `sio-vault keywords`, never the language alone. Several keywords are ANDed; several
   projects (comma-separated) match any of them.
 - A few distinctive terms, in your own words: notes are ranked by how much of the query they cover and,
-  when vectors are on, by meaning too, so paraphrase is fine. Retry without `--keyword` / `--project` only if
-  the scoped query returned nothing.
+  when vectors are on, by meaning too, so paraphrase is fine. **Keep the proper noun the question is about**
+  (the product, project, tool or file name: `vibeitout`, `mockitdown`, `build_vibeitout`): generic words
+  alone (install, plugin, build) match across the whole vault. Retry without `--keyword` / `--project` only
+  if the scoped query returned nothing.
+- Handoff questions ("where did the last mockitdown session leave off?") name `handoff`, `re-entry` or
+  `left off`: the answer then lists the newest daily logs and notes about the subject first.
 - Read the summaries; open at most the top 1–3 notes, by the section each match names
   (`sio-vault read "<path>" --section "<section>"`). `retrieval.weak_match` means even the best match is
   only loosely related: treat it as "probably not in the vault", check the summary, then derive and capture.
@@ -37,12 +41,14 @@ Every query prints a `queryId`. After you have **read** a query's results and us
 not), report once:
 
 `sio-vault feedback <queryId> --question "<what you were actually trying to answer>" --useful <note> [--useful <note> …]`
-— or `--none` when no returned note helped.
+— or `--none` when no returned note helped, or `--absent` when nothing helped because the vault does not
+hold it yet (a capture check that came back empty — then capture it).
 
 - Report every query whose results you read, whether or not it helped; do not report queries whose results
   you did not read.
 - A note is useful only if your answer or action relied on it — not because it looked related.
 - `--question` is the need behind the search in your own words (the query is only how you searched); the
-  analysis judges relevance against it, so write it plainly.
+  analysis judges relevance against it, so write it plainly: "How do I stop key presses being dropped in a
+  fixed-timestep loop?", not "Did the vault help?" and not the query terms again (both are refused).
 - `sio-vault read` of a returned note is recorded against the query automatically (opening is not relying);
   it does not replace this report.

@@ -32,16 +32,16 @@
    "copy": "91c5af24a591d412"
   },
   "lib/specitout/vault/capture.py": {
-   "source": "13ae73f7fe5d8a90",
-   "copy": "13ae73f7fe5d8a90"
+   "source": "0cb7e480281525ce",
+   "copy": "0cb7e480281525ce"
   },
   "lib/specitout/vault/cli.py": {
-   "source": "d2755eced468ae82",
-   "copy": "d2755eced468ae82"
+   "source": "cc86ba09009a9330",
+   "copy": "cc86ba09009a9330"
   },
   "lib/specitout/vault/curation.py": {
-   "source": "ec79b0062bdaedde",
-   "copy": "ec79b0062bdaedde"
+   "source": "c5e363002a181218",
+   "copy": "c5e363002a181218"
   },
   "lib/specitout/vault/db.py": {
    "source": "dfd8f463244ee0af",
@@ -52,12 +52,12 @@
    "copy": "67630656367030bd"
   },
   "lib/specitout/vault/frontmatter.py": {
-   "source": "755e77ec7caddb3f",
-   "copy": "755e77ec7caddb3f"
+   "source": "fdd0c0a664f7963e",
+   "copy": "fdd0c0a664f7963e"
   },
   "lib/specitout/vault/indexer.py": {
-   "source": "543767d41b3ce792",
-   "copy": "543767d41b3ce792"
+   "source": "3745e60237b14cf7",
+   "copy": "3745e60237b14cf7"
   },
   "lib/specitout/vault/inspection.py": {
    "source": "31f10bb05333f44b",
@@ -68,8 +68,8 @@
    "copy": "76a3b050ecac8a49"
   },
   "lib/specitout/vault/meta.py": {
-   "source": "1cbadfa508f8c6fb",
-   "copy": "1cbadfa508f8c6fb"
+   "source": "4c574dff33cd199a",
+   "copy": "4c574dff33cd199a"
   },
   "lib/specitout/vault/organize.py": {
    "source": "dfe74656f88d4bbf",
@@ -84,20 +84,20 @@
    "copy": "5a534e18ea814be3"
   },
   "lib/specitout/vault/projects.py": {
-   "source": "ebc7b3d69ad9edb4",
-   "copy": "ebc7b3d69ad9edb4"
+   "source": "792980ad2e7809e6",
+   "copy": "792980ad2e7809e6"
   },
   "lib/specitout/vault/proposals.py": {
    "source": "9c32c60bc612e8f0",
    "copy": "9c32c60bc612e8f0"
   },
   "lib/specitout/vault/query.py": {
-   "source": "a2cb273e31556e14",
-   "copy": "a2cb273e31556e14"
+   "source": "1164ed245666d793",
+   "copy": "1164ed245666d793"
   },
   "lib/specitout/vault/querylog.py": {
-   "source": "9d77b3d674be58b7",
-   "copy": "9d77b3d674be58b7"
+   "source": "6ddfac0de384183e",
+   "copy": "6ddfac0de384183e"
   },
   "lib/specitout/vault/semantics.py": {
    "source": "06a8a904b12d7ec4",
@@ -116,8 +116,8 @@
    "copy": "4ef926b7597e7973"
   },
   "lib/specitout/vault/vectors.py": {
-   "source": "53efc3e65b9f9929",
-   "copy": "53efc3e65b9f9929"
+   "source": "ae87575f7fd3677b",
+   "copy": "ae87575f7fd3677b"
   },
   "lib/specitout/vault/watch.py": {
    "source": "4e52147a0e20945b",

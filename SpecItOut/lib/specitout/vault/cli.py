@@ -19,7 +19,7 @@ from .jscompat import UNDEF, coalesce, dumps, js_str, now_ms, to_number, trim, t
 from .query import (
     CONTEXT_DEPTH, CONTEXT_LIMIT, ROUTE_MAX_HOPS, ROUTE_MIN_LINK, ROUTE_MIN_STRENGTH,
     context, doctor, find_path, list_area, list_keywords, list_recent, list_tags, neighborhood,
-    node_detail, normalise_keywords, read_note, route, search, session_check, stats, with_db,
+    node_detail, normalise_keywords, read_note, recency_question, recency_search, route, search, search_signal, session_check, stats, with_db,
 )
 from .semantics import NOTE_TYPES, RELATIONS, rel_groups
 from .telemetry import (
@@ -79,7 +79,10 @@ WRITE (an unrecognised flag is refused before anything is written)
 
 MAINTENANCE
   index [--full]            Index the vault (incremental by default)
-  feedback <queryId> --question "<what you needed>" --useful <note> [--useful …] | --none [--note N]
+  feedback <queryId> --question "<what you needed>" --useful <note> [--useful …] | --none | --absent [--note N]
+                            --absent: nothing returned helped and the vault did not hold it (a capture check
+                            that came back empty) — a correct absence, counted apart from misses (VP-20).
+                            feedback backfill-captures: record earlier captures from the telemetry logs.
                             After using a query's results: which of them your answer relied on
                             (R-VAULT-041). Stored in the query log tables (~/.specitout/vault-log.sqlite),
                             which survive index rebuilds. feedback stats [--days N] [--by retrieval|
@@ -167,7 +170,7 @@ class _Exit(Exception):
 
 # Switches that never take a value, so `vg link A --replace B:implements:0.8` keeps B as a
 # positional argument instead of reading it as the switch's value.
-SWITCHES = {"replace", "allow-dangling", "allow-similar", "none", "brief", "entity-links", "keep-links", "neighbours"}
+SWITCHES = {"replace", "allow-dangling", "allow-similar", "none", "absent", "brief", "entity-links", "keep-links", "neighbours"}
 
 
 def parse_argv(argv):
@@ -564,7 +567,7 @@ def main(argv=None) -> int:
         }
         # From config, not a flag: the scope every query runs in. Kept out of query_opts'
         # logged arguments below so each log line does not repeat the whole config.
-        scoped_opts = {**query_opts, "exclude": cfg["exclude"], "dailyDir": cfg["dailyDir"]}
+        scoped_opts = {**query_opts, "exclude": cfg["exclude"], "dailyDir": cfg["dailyDir"], "_cfg": cfg}
         command_start = now_ms()
 
         def emit_query(cmd, qargs, result, shape=None):
@@ -597,6 +600,9 @@ def main(argv=None) -> int:
             emit(result)
             if not isinstance(result, dict) or "error" in result:
                 return
+            if cmd != "log" and result.get("status") == "created":
+                from .querylog import record_capture
+                record_capture(cfg, cmd, result.get("path") or "")   # VP-20
             publish_event(cfg, note_created_event(cmd, result))
 
         joined = " ".join(args)
@@ -606,7 +612,9 @@ def main(argv=None) -> int:
         try:
             if command in ("search", "topic"):
                 emit_query("search", {"term": joined, **query_opts},
-                           with_db(cfg, lambda db: search(db, joined, scoped_opts)))
+                           with_db(cfg, lambda db: search_signal(db, joined, scoped_opts,
+                                                                 (recency_search if recency_question(joined)
+                                                                  else search)(db, joined, scoped_opts))))
             elif command in ("context", "ask"):
                 from .brief import brief_context, wants_brief
                 emit_query("context", {"question": joined, **query_opts},
@@ -723,7 +731,9 @@ def main(argv=None) -> int:
                 emit(index_vault(cfg, full=truthy(flags.get("full")), paths=None if paths is UNDEF else paths))
             elif command == "feedback":
                 from . import querylog as QL
-                if a0 in ("stats", "recent"):
+                if a0 == "backfill-captures":
+                    emit(QL.backfill_captures(cfg))
+                elif a0 in ("stats", "recent"):
                     days = int(_num_or_none(flags, "days") or 7)
                     tests = truthy(flags.get("include-tests"))
                     emit(QL.stats(cfg, days, _flag(flags, "by") or "retrieval", tests) if a0 == "stats"
@@ -734,7 +744,8 @@ def main(argv=None) -> int:
                     useful = [u for x in useful for u in str(x).split(",") if u.strip()]
                     try:
                         emit(QL.feedback(cfg, a0 if isinstance(a0, str) else "", useful, truthy(flags.get("none")),
-                                         _flag(flags, "note") or "", _flag(flags, "question") or ""))
+                                         _flag(flags, "note") or "", _flag(flags, "question") or "",
+                                         absent=truthy(flags.get("absent"))))
                     except QL.FeedbackError as err:
                         emit_error(err)
             elif command == "proposals":

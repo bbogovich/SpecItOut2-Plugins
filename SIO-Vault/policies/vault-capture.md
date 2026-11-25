@@ -7,7 +7,8 @@ met a toolchain the vault does not cover; a problem recurred; or a decision was 
 the code will not show. Not for common knowledge, things already captured, or routine changes.
 
 **Check first**: `sio-vault search "<key phrase>" --keyword <scope> --limit 5`; update an existing note
-rather than writing a near-duplicate. A write that returns `nearCopy` names a note that is very close: supersede or update it if
+rather than writing a near-duplicate. `weak_match` on the result means it is probably not recorded; report
+that check with `feedback <queryId> --absent` and capture. A write that returns `nearCopy` names a note that is very close: supersede or update it if
 yours restates it, link them with `extends` if yours adds to it.
 
 | Finding | Command |
@@ -45,7 +46,9 @@ near-copy of the correction. If two notes contradict and you cannot tell which i
 developer.
 
 **Daily log**: one to six outcome entries per session — a feature, a fix, a decision, and especially
-an approach abandoned. Report each capture inline in one line: `[vault] captured: <path>`.
+an approach abandoned; tag each with the project id (`--tags <project>`) and end the session's last entry
+with what is next, so the next session's handoff query finds it. Report each capture inline in one line:
+`[vault] captured: <path>`.
 
 **Read-only areas**: folders listed in `readOnlyPrefixes` of `~/.claude/specitout.json` are queried
 but never written; the CLI refuses, and nothing works around it.

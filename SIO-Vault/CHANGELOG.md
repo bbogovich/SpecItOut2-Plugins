@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.12.0 — 2026-11-25
+From the accepted proposals of the 2026-11-16 and 2026-11-25 analyses (ledger VP-7 … VP-25).
+- **Correct absences (VP-20).** `feedback <id> --absent` reports a lookup that found nothing because the vault
+  did not hold it yet. Captures are recorded in the query log (`captures`); a none-useful query followed in the
+  same session (within 120 min) by a capture whose file name shares a distinctive word with the query also
+  counts as a correct absence. `feedback stats` reports `correct_absence` and `misses`; `answered` and
+  `top1_useful_rate` now exclude correct absences (`answered_raw` keeps the old figure). `feedback
+  backfill-captures` records earlier captures from the telemetry logs. On the 10-day log: search answered
+  0.31 → 0.52, hybrid context 0.63 → 0.74.
+- **Feedback questions (VP-16).** A `--question` that asks whether the results helped ("Did the vault help …?")
+  or only restates the query is refused, with an example of a need-shaped question.
+- **Stats labels (VP-25).** `--by retrieval` groups by mode and command: `hybrid (context)`, `text (search)`.
+- **search says when it is weak (VP-21).** On an any-term fallback, the best chunk similarity decides (as in
+  hybrid): below 0.70 the answer is flagged `weak_match`. Every search carries a `retrieval` block, so the query
+  log records best_similarity and weak_match for searches too.
+- **Handoff questions (VP-22).** A query naming handoff / re-entry / left off / last session is answered from the
+  notes and daily logs about its subject (the rest of the query plus --project), newest first.
+- **Project scopes (VP-13).** `--project` accepts any inventory id, name or alias; one with no notes yet returns
+  an empty answer and a hint instead of "unknown project".
+- **Keywords (VP-14).** Tags that are vocabulary keywords (KEYWORDS.md) are indexed as keywords too, so
+  `--keyword swiftui` reaches a note only tagged #swiftui (live vault: notes without keywords 235 → 127). Capture
+  writes them as keywords when no `--keywords` are given. `doctor` lists `without_keywords`. The first index after
+  upgrading runs a full pass once.
+- **Origin of captures outside projects (VP-17).** A capture outside every registered project (and not
+  `--project none`) is tagged with the working folder's slug and records `origin:`.
+- **Curation (VP-18, VP-19, VP-24).** `similar_unlinked` leaves daily logs out (live: 696 → 471 pairs, real
+  near-duplicates first); `same_name_notes` lists notes sharing a file name across folders; `source` states
+  which log the report reads and how its count differs from `feedback stats`.
+- Policies: keep the question's proper noun in the query terms (VP-23); report empty capture checks with
+  `--absent`; daily-log entries carry the project tag and the session's last entry says what is next (the
+  re-entry note, VP-22).
+
 ## 0.11.0 — 2026-11-18
 - `relink [--apply]`: repairs dangling links that spell a path that no longer exists (a folder renamed
   or a note moved outside `move`, e.g. in Obsidian). Each is rewritten to the path of the one note that

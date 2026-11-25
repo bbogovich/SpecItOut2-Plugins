@@ -183,18 +183,44 @@ def paths_in(db, ids: list[str]) -> set[str]:
     return {r["path"] for r in db.all(f"SELECT DISTINCT path FROM projects WHERE project IN ({marks})", *ids)}
 
 
-def unknown_project_error(db, value):
-    """An id no indexed note carries is an error naming the nearest carried ids (as for keywords)."""
+def unknown_project_error(db, value, cfg: dict | None = None):
+    """An id that is neither carried by an indexed note nor defined by the inventory (id, name or alias) is an
+    error naming the nearest ids. An inventory project without notes is not an error (VP-13): the scoped query
+    returns nothing and `empty_project_hint` says why."""
     wanted = normalise(value)
     if not wanted:
         return None
     counts = carried(db)
+    aliases = alias_map(load_inventory(cfg)) if isinstance(cfg, dict) and cfg.get("vault") else {}
     for pid in wanted:
-        if pid not in counts:
+        if pid not in counts and pid not in aliases:
             from .query import nearest_keywords
-            return {"error": f"unknown project '{pid}'", "nearest": nearest_keywords(pid, counts) if counts else [],
+            known = {**counts, **{a: 0 for a in aliases}}
+            return {"error": f"unknown project '{pid}'", "nearest": nearest_keywords(pid, known) if known else [],
                     "hint": "Project ids are listed by `vg projects` (the inventory is Projects/projects.md)."}
     return None
+
+
+def resolve_scope(value, cfg: dict | None = None) -> list[str]:
+    """`--project` values → inventory ids (an alias or a project's name names its id)."""
+    ids = normalise(value)
+    if not ids or not (isinstance(cfg, dict) and cfg.get("vault")):
+        return ids
+    return resolve(ids, alias_map(load_inventory(cfg)))
+
+
+def empty_project_hint(db, ids: list[str]) -> str | None:
+    """VP-13: for scoped projects no note carries yet, say so (and how many notes carry the id as a tag)."""
+    counts = carried(db)
+    empty = [p for p in ids if not counts.get(p)]
+    if not empty:
+        return None
+    parts = []
+    for pid in empty:
+        tagged = db.get("SELECT COUNT(DISTINCT path) AS c FROM tags WHERE tag = ?", pid)["c"]
+        parts.append(f"project '{pid}' has no notes yet" + (f"; {tagged} note(s) carry the tag #{pid} "
+                     f"(record the project on them: `vg projects backfill`)" if tagged else ""))
+    return "; ".join(parts) + ". Retry without --project to search the whole vault."
 
 
 # ── vg projects ──────────────────────────────────────────────────────────────

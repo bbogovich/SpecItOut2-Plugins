@@ -20,6 +20,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import re
 import secrets
 import sqlite3
 
@@ -46,7 +47,15 @@ CREATE TABLE IF NOT EXISTS reads (
   path TEXT NOT NULL, section TEXT, query_id TEXT, rank INTEGER, role TEXT, how TEXT NOT NULL DEFAULT '',
   actor TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS idx_reads_query ON reads(query_id);
+CREATE TABLE IF NOT EXISTS captures (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, session TEXT NOT NULL DEFAULT '', command TEXT NOT NULL,
+  path TEXT NOT NULL, actor TEXT NOT NULL DEFAULT '');
+CREATE INDEX IF NOT EXISTS idx_captures_session ON captures(session, ts);
 """
+
+# VP-20: a none-useful query followed, in the same session and within this window, by a capture is a correct
+# absence ("is X already recorded?" → no → captured), not a retrieval miss.
+CAPTURE_WINDOW_MIN = 120
 
 # A read counts toward the session's latest query that returned the note, within this window.
 READ_WINDOW_MIN = 60
@@ -93,12 +102,16 @@ def _open(cfg):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     con = sqlite3.connect(p, timeout=5, isolation_level=None)
     con.row_factory = sqlite3.Row
+    con.create_function("about", 2, _about, deterministic=True)
     con.execute("PRAGMA journal_mode = WAL")
     con.execute("PRAGMA foreign_keys = ON")
     con.executescript(SCHEMA)
     cols = {r["name"] for r in con.execute("PRAGMA table_info(queries)")}
     if "error" not in cols:
         con.execute("ALTER TABLE queries ADD COLUMN error TEXT NOT NULL DEFAULT ''")
+    fcols = {r["name"] for r in con.execute("PRAGMA table_info(feedback)")}
+    if "absent" not in fcols:
+        con.execute("ALTER TABLE feedback ADD COLUMN absent INTEGER NOT NULL DEFAULT 0")
     return con
 
 
@@ -145,7 +158,31 @@ class FeedbackError(ValueError):
     pass
 
 
-def feedback(cfg: dict, qid: str, useful: list, none: bool, note: str = "", question: str = "") -> dict:
+# VP-16: a yes/no about the query ("Did the vault help …?") is not the need; relevance cannot be judged against it.
+_YES_NO = re.compile(r"\A\s*(?:did|does|do|was|were|is|are|has|have|could|can)\s+(?:the|this|that|these|those|it|"
+                     r"vault|anything|any|results?|search|query|notes?)\b", re.I)
+_ABOUT_RESULTS = re.compile(r"\b(?:help(?:ed|ful)?|useful|relevant|surfaced?|results?|returned)\b", re.I)
+QUESTION_EXAMPLE = ('e.g. --question "How do I stop key presses being dropped in a fixed-timestep game loop?" — '
+                    "the need in your own words, not whether the query helped")
+
+
+def _words(text: str) -> set:
+    return set(re.findall(r"[a-z0-9]+", (text or "").lower()))
+
+
+def check_question(question: str, query: str) -> str | None:
+    """Why a feedback question cannot be judged against (None when it can)."""
+    q = (question or "").strip()
+    if _YES_NO.match(q) and _ABOUT_RESULTS.search(q):
+        return "the question asks whether the results helped; state what you were trying to find out"
+    qw, tw = _words(q), _words(query)
+    if qw and tw and qw <= tw:
+        return "the question only restates the query terms; state the need behind them"
+    return None
+
+
+def feedback(cfg: dict, qid: str, useful: list, none: bool, note: str = "", question: str = "",
+             absent: bool = False) -> dict:
     """R-VAULT-041, against the log tables: the id must exist; useful notes must be among its results.
     `question` is what the agent was actually trying to answer — the query is only how it searched — so a
     later analysis can judge relevance itself instead of trusting the count."""
@@ -154,13 +191,17 @@ def feedback(cfg: dict, qid: str, useful: list, none: bool, note: str = "", ques
     if not (question or "").strip():
         raise FeedbackError("feedback needs --question \"<what you were trying to answer>\" — the analysis "
                             "judges relevance against it")
+    none = none or absent
     if bool(useful) == bool(none):
-        raise FeedbackError("give --useful <note> (one or more) or --none, not both and not neither")
+        raise FeedbackError("give --useful <note> (one or more), --none or --absent, not both and not neither")
     con = _open(cfg)
     try:
-        q = con.execute("SELECT id FROM queries WHERE id = ?", (qid,)).fetchone()
+        q = con.execute("SELECT id, query FROM queries WHERE id = ?", (qid,)).fetchone()
         if not q:
             raise FeedbackError(f"no logged query {qid} (logging off, or older than the log)")
+        why = check_question(question, q["query"])
+        if why:
+            raise FeedbackError(f"--question cannot be judged against: {why}; {QUESTION_EXAMPLE}")
         paths = {r["path"] for r in con.execute("SELECT path FROM query_results WHERE query_id = ?", (qid,))}
         norm = []
         for u in useful:
@@ -170,12 +211,15 @@ def feedback(cfg: dict, qid: str, useful: list, none: bool, note: str = "", ques
                 raise FeedbackError(f"{u} is not among the results of {qid}")
             norm.append(hit)
         with con:
-            con.execute("INSERT INTO feedback (query_id, ts, returned, useful, useful_count, none, note, actor, question) "
-                        "VALUES (?,?,?,?,?,?,?,?,?)",
+            con.execute("INSERT INTO feedback (query_id, ts, returned, useful, useful_count, none, note, actor, question, "
+                        "absent) VALUES (?,?,?,?,?,?,?,?,?,?)",
                         (qid, dt.datetime.now().isoformat(timespec="seconds"), len(paths), json.dumps(sorted(set(norm))),
                          len(set(norm)), 1 if none else 0, note or "", actor(),
-                         question.strip()))
-        return {"queryId": qid, "returned": len(paths), "useful": len(set(norm)), "relevant": sorted(set(norm))}
+                         question.strip(), 1 if absent else 0))
+        out = {"queryId": qid, "returned": len(paths), "useful": len(set(norm)), "relevant": sorted(set(norm))}
+        if absent:
+            out["absent"] = True
+        return out
     finally:
         con.close()
 
@@ -216,6 +260,78 @@ def record_read(cfg: dict, path: str, section=None, query_id: str = "") -> dict 
         return None
 
 
+def record_capture(cfg: dict, command: str, path: str) -> None:
+    """VP-20: a note written in this session, so the session's preceding none-useful lookups count as correct
+    absences. Never raises."""
+    if not enabled() or not path:
+        return
+    try:
+        con = _open(cfg)
+        with con:
+            con.execute("INSERT INTO captures (ts, session, command, path, actor) VALUES (?,?,?,?,?)",
+                        (dt.datetime.now().isoformat(timespec="seconds"), session_id(), command, path, actor()))
+        con.close()
+    except Exception:
+        pass
+
+
+def backfill_captures(cfg: dict) -> dict:
+    """VP-20: captures written before the captures table existed, from the daily telemetry logs' note_created
+    events (UTC timestamps, converted to the query log's local time). Idempotent."""
+    log_dir = (cfg.get("logs") or {}).get("dir")
+    added = seen = 0
+    if not log_dir or not os.path.isdir(log_dir):
+        return {"added": 0, "events": 0, "logs": log_dir}
+    con = _open(cfg)
+    try:
+        have = {(r["session"], r["path"], r["ts"]) for r in con.execute("SELECT session, path, ts FROM captures")}
+        rows = []
+        for name in sorted(os.listdir(log_dir)):
+            if not re.match(r"vault-\d{4}-\d{2}-\d{2}\.jsonl\Z", name):
+                continue
+            with open(os.path.join(log_dir, name), encoding="utf-8", errors="replace") as fh:
+                for line in fh:
+                    try:
+                        e = json.loads(line)
+                    except ValueError:
+                        continue
+                    if not isinstance(e, dict) or e.get("event") != "note_created" or e.get("command") == "log":
+                        continue
+                    seen += 1
+                    try:
+                        ts = (dt.datetime.fromisoformat(str(e["ts"]).replace("Z", "+00:00")).astimezone()
+                              .replace(tzinfo=None).isoformat(timespec="seconds"))
+                    except (KeyError, ValueError):
+                        continue
+                    key = (e.get("sessionId") or "", e.get("path") or "", ts)
+                    if key[1] and key not in have:
+                        have.add(key)
+                        rows.append((ts, key[0], e.get("command") or "", key[1], e.get("actor") or ""))
+        with con:
+            con.executemany("INSERT INTO captures (ts, session, command, path, actor) VALUES (?,?,?,?,?)", rows)
+        added = len(rows)
+    finally:
+        con.close()
+    return {"added": added, "events": seen, "logs": log_dir}
+
+
+# A none-useful report is a correct absence when the agent said so (--absent) or when the same session captured
+# a note within CAPTURE_WINDOW_MIN minutes after the query (VP-20).
+_ABSENT_SQL = ("(l.absent = 1 OR (q.session != '' AND EXISTS (SELECT 1 FROM captures c WHERE c.session = q.session "
+               "AND c.ts >= q.ts AND c.ts <= strftime('%Y-%m-%dT%H:%M:%S', q.ts, "
+               f"'+{CAPTURE_WINDOW_MIN} minutes') AND about(q.query, c.path))))")
+
+_SHORT = frozenset("the and for with from into what how why does did was are not via use using when where which "
+                   "this that recorded already".split())
+
+
+def _about(query, path) -> int:
+    """A capture answers the query it follows when its file name shares a distinctive word with the query."""
+    qw = {w for w in _words(query) if len(w) >= 3 and w not in _SHORT}
+    pw = set(re.findall(r"[a-z0-9]+", (path or "").rsplit("/", 1)[-1].lower()))
+    return 1 if qw & pw else 0
+
+
 def _implicit(con, col: str, since: str, real_q: str) -> dict:
     """Read-through per group: of the queries that carry a session (so a read can be tied to them),
     how many had a returned note read, whether the top match was, and the best rank read."""
@@ -239,8 +355,10 @@ def _implicit(con, col: str, since: str, real_q: str) -> dict:
 
 def stats(cfg: dict, days: int = 7, by: str = "retrieval", include_tests: bool = False) -> dict:
     """Precision from feedback (latest report per query): useful / returned, overall and grouped."""
-    col = {"retrieval": "q.retrieval", "command": "q.command", "keyword": "q.keyword", "store": "q.store",
-           "ranking": "q.ranking", "match_mode": "q.match_mode", "day": "substr(q.ts, 1, 10)"}.get(by, "q.retrieval")
+    # VP-25: `search` logs no retrieval mode; label each group by mode and command ("text (search)").
+    retrieval_col = ("(CASE WHEN q.retrieval IN ('', 'full-text') THEN 'text' ELSE q.retrieval END || ' (' || q.command || ')')")
+    col = {"retrieval": retrieval_col, "command": "q.command", "keyword": "q.keyword", "store": "q.store",
+           "ranking": "q.ranking", "match_mode": "q.match_mode", "day": "substr(q.ts, 1, 10)"}.get(by, retrieval_col)
     since = (dt.datetime.now() - dt.timedelta(days=days)).isoformat(timespec="seconds")
     con = _open(cfg)
     try:
@@ -251,6 +369,7 @@ def stats(cfg: dict, days: int = 7, by: str = "retrieval", include_tests: bool =
           WITH latest AS (SELECT f.* FROM feedback f WHERE f.id = (SELECT MAX(id) FROM feedback g WHERE g.query_id = f.query_id))
           SELECT {col} AS grp, COUNT(*) AS queries, SUM(l.returned) AS returned, SUM(l.useful_count) AS useful,
                  SUM(CASE WHEN l.useful_count = 0 THEN 1 ELSE 0 END) AS none_useful,
+                 SUM(CASE WHEN l.useful_count = 0 AND {_ABSENT_SQL} THEN 1 ELSE 0 END) AS correct_absence,
                  SUM(CASE WHEN EXISTS (SELECT 1 FROM query_results r WHERE r.query_id = q.id AND r.role = 'match'
                           AND r.rank = 1 AND l.useful LIKE '%"' || r.path || '"%') THEN 1 ELSE 0 END) AS top1_useful
           FROM latest l JOIN queries q ON q.id = l.query_id WHERE q.ts >= ?{real_q} GROUP BY grp ORDER BY queries DESC""",
@@ -259,15 +378,25 @@ def stats(cfg: dict, days: int = 7, by: str = "retrieval", include_tests: bool =
         for r in rows:
             g = dict(r)
             g["precision"] = round(g["useful"] / g["returned"], 3) if g["returned"] else None
-            g["answered"] = round(1 - g["none_useful"] / g["queries"], 3) if g["queries"] else None
-            g["top1_useful_rate"] = round(g["top1_useful"] / g["queries"], 3) if g["queries"] else None
+            # VP-20: a correct absence is neither answered nor a miss; `answered` counts only questions the
+            # vault could answer. `answered_raw` is the old figure (every none-useful report a miss).
+            g["misses"] = g["none_useful"] - g["correct_absence"]
+            answerable = g["queries"] - g["correct_absence"]
+            g["answered"] = round(1 - g["misses"] / answerable, 3) if answerable else None
+            g["answered_raw"] = round(1 - g["none_useful"] / g["queries"], 3) if g["queries"] else None
+            g["top1_useful_rate"] = round(g["top1_useful"] / answerable, 3) if answerable else None
             if g["queries"] < 5:
                 g["note"] = "fewer than five queries with feedback: indicative only"
             groups.append(g)
         with_fb = sum(g["queries"] for g in groups)
         out = {"days": days, "by": by, "queries": total, "with_feedback": with_fb,
                "feedback_rate": round(with_fb / total, 3) if total else None, "groups": groups, "log": log_path(cfg),
-               "implicit": _implicit(con, col, since, real_q)}
+               "implicit": _implicit(con, col, since, real_q),
+               "definitions": {"correct_absence": "none useful, and reported --absent or followed by a capture in the "
+                                                  f"same session within {CAPTURE_WINDOW_MIN} min whose file name "
+                                                  "shares a distinctive word with the query",
+                               "answered": "1 - misses / (queries - correct_absence)",
+                               "top1_useful_rate": "top-1 useful / (queries - correct_absence)"}}
         if not include_tests:
             out["tests_excluded"] = con.execute(f"SELECT COUNT(*) FROM queries WHERE ts >= ? AND NOT ({_not_test()})",
                                                 (since,)).fetchone()[0]
@@ -287,9 +416,13 @@ def recent(cfg: dict, limit: int = 50, days: int = 7, include_tests: bool = Fals
         for q in qs:
             q["results"] = [dict(r) for r in con.execute(
                 "SELECT rank, path, role, section, score, similarity FROM query_results WHERE query_id = ? ORDER BY rank", (q["id"],))]
-            fb = con.execute("SELECT ts, question, useful, useful_count, none, note FROM feedback WHERE query_id = ? ORDER BY id DESC LIMIT 1",
+            fb = con.execute("SELECT ts, question, useful, useful_count, none, absent, note FROM feedback WHERE query_id = ? ORDER BY id DESC LIMIT 1",
                              (q["id"],)).fetchone()
             q["feedback"] = dict(fb) if fb else None
+            q["captured_after"] = [r["path"] for r in con.execute(
+                "SELECT path FROM captures WHERE session = ? AND session != '' AND ts >= ? AND "
+                f"ts <= strftime('%Y-%m-%dT%H:%M:%S', ?, '+{CAPTURE_WINDOW_MIN} minutes') ORDER BY ts",
+                (q["session"], q["ts"], q["ts"]))]
             q["reads"] = [dict(r) for r in con.execute(
                 "SELECT ts, path, section, rank, role, how FROM reads WHERE query_id = ? ORDER BY id", (q["id"],))]
         return {"count": len(qs), "queries": qs}

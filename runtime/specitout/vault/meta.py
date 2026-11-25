@@ -19,7 +19,6 @@ from .frontmatter import FM_RE, extract_keywords, parse_note, quote_if_needed
 from .jscompat import js_str
 from .query import resolve_path
 
-_DECLARED_ROW = re.compile(r"(?m)^\|\s*([a-z0-9][a-z0-9._-]*)\s*\|")
 
 
 def _clean_keywords(values) -> list[str]:
@@ -80,12 +79,8 @@ def _set_field(text: str, key: str, values: list[str]) -> str:
 
 
 def declared_keywords(cfg) -> set[str]:
-    path = os.path.join(cfg["vault"], "KEYWORDS.md")
-    try:
-        text = read_file_text(path)
-    except OSError:
-        return set()
-    return {k for k in _DECLARED_ROW.findall(text) if k != "keyword"}
+    from .frontmatter import declared_keywords as declared
+    return declared(cfg["vault"])
 
 
 def meta_note(cfg, path_input, add_keywords=None, remove_keywords=None, add_tags=None, remove_tags=None) -> dict:

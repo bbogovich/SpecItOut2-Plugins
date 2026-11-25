@@ -15,6 +15,10 @@ notes and the daily log, applying `vault-capture` to each. You are given a summa
 happened; you decide what deserves to persist. A vault full of low-value notes dilutes ranking:
 be willing to write nothing and say so.
 
+The re-entry note is the session's last daily-log entry: `sio-vault log "<state reached>; next: <first step>"
+--tags <project>`. Handoff questions ("where did the last <project> session leave off?") are answered from
+the newest daily logs that name the project, so the project id must be in the entry.
+
 Finish with `sio-vault doctor --pretty` and fix any dangling link or invalid relation you introduced.
 
 ## Output

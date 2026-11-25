@@ -32,6 +32,8 @@ _LOG = re.compile(r"^vault-(\d{4}-\d{2}-\d{2})\.jsonl$")
 FANOUT_MIN = 4
 # Queries cited per ranked link or hub.
 EXAMPLES = 3
+_TEMPLATE_NAMES = frozenset({"readme.md", "index.md", "_index.md", "changelog.md", "todo.md", "overview.md",
+                             "handoff.md", "notes.md"})
 
 
 def _events(log_dir: str, days: int):
@@ -159,6 +161,16 @@ def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bo
         def fan_in(path):
             return db.get("SELECT COUNT(*) AS c FROM edges WHERE dst_path = ? AND rel = 'part-of'", path)["c"]
 
+        # VP-19: the same file name in two folders is usually one note copied (0-Inbox and a project folder),
+        # and both copies take answer slots. Template names (index, README) are left out.
+        by_name: dict = defaultdict(list)
+        for r in db.all("SELECT path, type FROM nodes"):
+            name = r["path"].rsplit("/", 1)[-1].lower()
+            if r["type"] in ("daily", "index") or name in _TEMPLATE_NAMES:
+                continue
+            by_name[name].append(r["path"])
+        same_name = [{"name": k, "paths": sorted(v)} for k, v in sorted(by_name.items()) if len(v) > 1]
+
         hub_candidates = []
         for src, v in sorted(fanout.items(), key=lambda kv: (-kv[1]["queries"], -kv[1]["notes"], kv[0])):
             if label(src):
@@ -173,6 +185,12 @@ def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bo
     top_relates = sorted(relates.items(), key=lambda kv: (-len(kv[1]["queries"]), -kv[1]["count"], kv[0]))[:limit]
     report = {
         "window_days": days,
+        # VP-18: which log this reads and what it leaves out — `feedback stats` reads the query-log database
+        # instead, and counts only real agent queries in its own window, so the two totals differ.
+        "source": {"log": cfg.get("logs", {}).get("dir"), "format": "daily telemetry JSONL (query events)",
+                   "excluded": "app replays (vg serve) and test actors unless --include-serve / --include-tests",
+                   "compare": "feedback stats reads the query-log database (logDb); its `queries` counts the same "
+                              "commands without serve replays, so totals differ by the replays and by window edges"},
         "queries": queries,
         "by_command": dict(by_command.most_common()),
         "zero_result_queries": zero,
@@ -196,6 +214,8 @@ def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bo
         "hub_candidates": hub_candidates,
         "hubs_skipped": [{"path": p, "queries": c, "example_queries": examples[("hub", p)]}
                          for p, c in hubs_skipped.most_common(limit)],
+        "same_name_notes": {"count": len(same_name), "groups": same_name[:limit],
+                            "hint": "Likely copies: merge with `vg merge <keep> <absorb>` (dry run first)."},
         "zero_result": [{"query": q, "times": c, "queryIds": query_ids[("zero", q)][-EXAMPLES:]}
                         for q, c in zero_queries.most_common(limit)],
         "any_term": [{"query": q, "times": c, "queryIds": query_ids[("any", q)][-EXAMPLES:]}

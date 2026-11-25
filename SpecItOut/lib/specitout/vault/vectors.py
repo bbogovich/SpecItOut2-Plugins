@@ -533,9 +533,14 @@ def similar_unlinked(cfg: dict, limit: int = 30) -> dict:
     db = open_db(cfg["db"], readonly=True, create=False)
     try:
         linked = {(r["src_path"], r["dst_path"]) for r in db.all("SELECT src_path, dst_path FROM edges")}
-        excluded = tuple((cfg.get("exclude") or {}).get("folders") or ())
+        # VP-24: daily logs share one template, so their pairs (0.96–0.97) swamped the list; they are never
+        # merged or linked to each other. Excluded folders are left out as everywhere else.
+        daily = (cfg.get("dailyDir") or "DailyNotes").strip("/") + "/"
+        dailies = {r["path"] for r in db.all("SELECT path FROM nodes WHERE type = 'daily'")}
+        excluded = tuple((cfg.get("exclude") or {}).get("folders") or ()) + (daily,)
         out = [p for p in pairs if (p["a"], p["b"]) not in linked and (p["b"], p["a"]) not in linked
-               and not (excluded and (p["a"].startswith(excluded) or p["b"].startswith(excluded)))]
+               and not (p["a"].startswith(excluded) or p["b"].startswith(excluded))
+               and p["a"] not in dailies and p["b"] not in dailies]
     finally:
         db.close()
     return {"available": True, "range": list(SIMILAR_PAIRS), "count": len(out),

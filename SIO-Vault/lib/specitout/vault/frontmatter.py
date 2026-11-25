@@ -341,3 +341,24 @@ def replace_frontmatter(raw: str, new_frontmatter_text: str) -> str:
     if not m:
         return f"{new_frontmatter_text}\n\n{raw}"
     return f"{new_frontmatter_text}\n{m.group(2)}"
+
+
+_DECLARED_KEYWORD = re.compile(r"(?m)^\|\s*([a-z0-9][a-z0-9._-]*)\s*\|")
+
+
+def declared_keywords(vault: str) -> set[str]:
+    """The keyword vocabulary: the first column of KEYWORDS.md in the vault root."""
+    import os
+    try:
+        with open(os.path.join(vault, "KEYWORDS.md"), encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError:
+        return set()
+    return {k for k in _DECLARED_KEYWORD.findall(text) if k != "keyword"}
+
+
+def keywords_from_tags(tags, vocabulary) -> list[str]:
+    """VP-14: the note's tags that are vocabulary keywords (#swiftui). The index counts them as keywords, so a
+    --keyword scope reaches a note that only tags its topic; capture writes them when no --keywords are given."""
+    return sorted({t for t in (tags or []) if t in vocabulary})
+
