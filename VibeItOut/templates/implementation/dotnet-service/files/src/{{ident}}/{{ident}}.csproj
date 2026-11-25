@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
-  <PropertyGroup>
-    <RootNamespace>{{ident}}</RootNamespace>
-    <InvariantGlobalization>true</InvariantGlobalization>
-  </PropertyGroup>
-  <ItemGroup>
-    <InternalsVisibleTo Include="{{ident}}.Tests" />
-  </ItemGroup>
-</Project>

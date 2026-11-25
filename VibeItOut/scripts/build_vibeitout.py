@@ -1,26 +1,22 @@
 #!/usr/bin/env python3
-"""Build and check the VibeItOut plugin.
+"""Build step for the VibeItOut plugin. Run by ../build.py inside the staged plugin (release/.staging/vibeitout:
+this plugin's own files plus ../shared), never in the source tree.
 
-    build_vibeitout.py [--runtime ../runtime] [--check-only]
+    scripts/build_vibeitout.py --runtime <repo>/runtime
 
-VibeItOut shares its clients, guard, hooks, templates and most policies with the SpecItOut plugin. Those
-files live in the repository's shared/ folder and are copied into both plugins by ../sync_shared.py (run it
-first; ../build.sh does). `shared.json` lists every copied file with its hash; everything not listed is
-VibeItOut's own (src/, scripts/vibe.py, scripts/issues.py, scripts/build_vibeitout.py, bin/sio, the vibe-*
-and graduation policies, hooks/vibe-hooks.json, tests/).
+VibeItOut's own files are src/, scripts/vibe.py, scripts/issues.py, bin/sio, the vibe-* and graduation
+policies, hooks/vibe-hooks.json and tests/; the clients, guard, hooks, templates and shared policies come from
+the repository's shared/ folder, added by ../build.py.
 
-1. Checks the shared copies with `sync_shared.py --check` (none edited here, none behind shared/).
-2. Unless --check-only, bundles the Python runtime as lib/specitout (from --runtime, default ../runtime).
-3. Regenerates skills/ (src/skills.py) and agents/ (src/agents/), checks their size budgets, runs the
-   policy audit against VibeItOut's own skills and agents, and smoke-tests bin/.
-4. Refuses contents that changed while plugin.json's version did not (.claude-plugin/build-stamp.json).
+1. Bundles the Python runtime from --runtime as lib/specitout.
+2. Generates skills/ (src/skills.py) and agents/ (src/agents/), checks their size budgets, runs the policy
+   audit against VibeItOut's skills and agents, and smoke-tests bin/.
 
-Standard library only. Exit 1 on any failure.
+Version bumps are enforced by ../build.py. Standard library only. Exit 1 on any failure.
 """
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -41,21 +37,10 @@ def walk(base: Path) -> list[Path]:
                   and p.name != ".DS_Store" and not p.name.endswith(".pyc"))
 
 
-def check_shared() -> list[str]:
-    r = subprocess.run([sys.executable, str(ROOT.parent / "sync_shared.py"), "--check", str(ROOT)],
-                       capture_output=True, text=True)
-    return [] if r.returncode == 0 else [ln.strip().removeprefix("FAIL ").strip() for ln in r.stdout.splitlines()
-                                          if "FAIL" in ln] or [r.stdout.strip()[-300:]]
-
-
-def bundle_runtime(runtime: Path, check_only: bool) -> list[str]:
+def bundle_runtime(runtime: Path) -> list[str]:
     rt, dst = runtime / "specitout", ROOT / "lib" / "specitout"
     if not rt.is_dir():
-        return [f"runtime not found: {os.path.relpath(rt, ROOT)}"]
-    if check_only:
-        def tree(b: Path) -> dict:
-            return {p.relative_to(b).as_posix(): p.read_bytes() for p in b.rglob("*.py") if "__pycache__" not in p.parts}
-        return [] if tree(rt) == tree(dst) else ["lib/specitout differs from runtime/ — run the build"]
+        return [f"runtime not found: {rt}"]
     shutil.rmtree(dst, ignore_errors=True)
     shutil.copytree(rt, dst, ignore=SKIP)
     return []
@@ -134,16 +119,6 @@ def check_agents(gen: dict[str, str]) -> list[str]:
     return errs
 
 
-def tree_hash() -> str:
-    h = hashlib.sha256()
-    for p in walk(ROOT):
-        rel = p.relative_to(ROOT).as_posix()
-        if rel.startswith((".claude-plugin/build-stamp", "lib/specitout/", "tests/__pycache__")):
-            continue
-        h.update(rel.encode() + b"\0" + p.read_bytes())
-    return h.hexdigest()[:16]
-
-
 def smoke() -> list[str]:
     errs = []
     env = {**os.environ, "HOME": os.environ.get("HOME", "")}
@@ -158,34 +133,20 @@ def smoke() -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runtime", default=str(ROOT.parent / "runtime"),
-                    help="the Python runtime to bundle as lib/specitout (default: the repository's runtime/)")
-    ap.add_argument("--check-only", action="store_true", help="verify only: nothing is copied or regenerated")
+    ap.add_argument("--runtime", required=True, help="the repository's runtime/ (bundled as lib/specitout)")
     a = ap.parse_args()
     version = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
-    errs = check_shared()
-    if errs:
-        for e in errs:
-            print("  FAIL", e)
-        print(f"build: {len(errs)} problem(s) — run ../sync_shared.py (edits to shared files belong in ../shared)")
-        return 1
-    errs += bundle_runtime(Path(a.runtime).resolve(), a.check_only)
+    errs = bundle_runtime(Path(a.runtime).resolve())
 
-    if not a.check_only:
-        r = subprocess.run([sys.executable, str(ROOT / "src" / "skills.py")], capture_output=True, text=True)
-        if r.returncode:
-            errs.append(f"src/skills.py: {r.stderr.strip() or r.stdout.strip()}")
+    r = subprocess.run([sys.executable, str(ROOT / "src" / "skills.py")], capture_output=True, text=True)
+    if r.returncode:
+        errs.append(f"src/skills.py: {(r.stderr or r.stdout).strip()[-300:]}")
     agents = gen_agents(version)
-    stale = [n for n, t in agents.items() if not (ROOT / "agents" / f"{n}.md").exists()
-             or (ROOT / "agents" / f"{n}.md").read_text() != t]
-    if a.check_only:
-        errs += [f"agents/{n}.md is stale — run the build" for n in stale]
-    else:
-        (ROOT / "agents").mkdir(exist_ok=True)
-        for n, t in agents.items():
-            (ROOT / "agents" / f"{n}.md").write_text(t)
-    extra = [p.stem for p in (ROOT / "agents").glob("*.md") if p.stem not in agents]
-    errs += [f"agents/{n}.md is not in src/agents/registry.json" for n in extra]
+    (ROOT / "agents").mkdir(exist_ok=True)
+    for n, text in agents.items():
+        (ROOT / "agents" / f"{n}.md").write_text(text)
+    errs += [f"agents/{p.stem}.md is not in src/agents/registry.json" for p in (ROOT / "agents").glob("*.md")
+             if p.stem not in agents]
     errs += check_skills() + check_agents(agents)
 
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "policy.py"), "audit"], capture_output=True, text=True)
@@ -195,23 +156,13 @@ def main() -> int:
            if v.get("origin") == "vibeitout"]
     errs += smoke()
 
-    stamp_p = ROOT / ".claude-plugin" / "build-stamp.json"
-    h = tree_hash()
-    stamp = json.loads(stamp_p.read_text()) if stamp_p.exists() else {}
-    if stamp.get("version") == version and stamp.get("hash") != h and not a.check_only:
-        errs.append(f"contents changed but plugin.json version is still {version} — bump it")
-    elif a.check_only and stamp.get("hash") != h:
-        errs.append(f"contents differ from the stamped build ({stamp.get('hash')} != {h}) — run the build")
     for e in errs:
         print("  FAIL", e)
     if errs:
         print(f"build: {len(errs)} problem(s)")
         return 1
-    if not a.check_only:
-        stamp_p.write_text(json.dumps({"version": version, "hash": h}, indent=1) + "\n")
-    print(f"build: OK — vibeitout {version}, {len(list((ROOT / 'skills').glob('*/SKILL.md')))} skills, "
-          f"{len(list((ROOT / 'agents').glob('*.md')))} agents, {len(own)} own policies, "
-          f"{len(json.loads((ROOT / 'shared.json').read_text())['files'])} shared files, hash {h}")
+    print(f"vibeitout {version}: {len(list((ROOT / 'skills').glob('*/SKILL.md')))} skills, "
+          f"{len(list((ROOT / 'agents').glob('*.md')))} agents, {len(own)} own policies — OK")
     return 0
 
 

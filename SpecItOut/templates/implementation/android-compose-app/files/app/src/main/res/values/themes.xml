@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- The window theme only; the UI theme is Material 3 in Compose. -->
-    <style name="Theme.{{ident}}" parent="android:Theme.Material.Light.NoActionBar" />
-</resources>

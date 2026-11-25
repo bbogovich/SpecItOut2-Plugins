@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Build and check the SIO-Vault plugin.
 
-    build_sio_vault.py [--runtime ../runtime] [--check-only]
+    scripts/build_sio_vault.py --runtime <repo>/runtime
+
+Run by ../build.py inside the staged plugin (release/.staging/sio-vault), never in the source tree. SIO-Vault
+is independent: it can be used without SpecItOut or VibeItOut and takes nothing from the repository's shared/.
 
 SIO-Vault is the only owner of the vault in the SpecItOut plugins: its skills (vault-query, vault-capture,
 vault-maintain), agents (vault-librarian, vault-scribe, vault-curator), policies (vault-retrieval,
@@ -9,20 +12,16 @@ vault-capture), hooks and commands (sio-vault, vg, vault-policy) live here and n
 VibeItOut rely on it being enabled.
 
 Only the vault client's Python package is copied, from the repository's runtime/ (the single Python source):
-specitout/__init__.py, specitout/config.py and specitout/vault/ → lib/specitout, hashes in shared.json.
+specitout/__init__.py, specitout/config.py, specitout/vault/ and specitout/hosts/ → lib/specitout.
 
-1. Verifies every copied file still has its recorded hash (a local edit is refused).
-2. Unless --check-only, copies afresh and rewrites shared.json.
-3. Smoke-tests bin/ and the hook. Standard library only. Exit 1 on any failure.
+1. Bundles those files from --runtime.
+2. Checks that no skill, agent or policy refers to sio-policy (SpecItOut's), and smoke-tests bin/ and the hook.
+Standard library only. Exit 1 on any failure.
 """
 from __future__ import annotations
 
 import argparse
-import datetime as dt
-import hashlib
 import json
-import os
-import re
 import shutil
 import subprocess
 import sys
@@ -33,37 +32,23 @@ RUNTIME_FILES = ["specitout/__init__.py", "specitout/config.py"]
 RUNTIME_TREES = ["specitout/vault", "specitout/hosts"]
 
 
-def sha(p: Path) -> str:
-    return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
-
-
 def walk(base: Path) -> list[Path]:
     return sorted(p for p in base.rglob("*") if p.is_file() and "__pycache__" not in p.parts
                   and p.name != ".DS_Store" and not p.name.endswith(".pyc"))
 
 
-def copy(rt: Path) -> dict:
-    files: dict[str, dict] = {}
+def bundle(rt: Path) -> int:
     shutil.rmtree(ROOT / "lib" / "specitout", ignore_errors=True)
     rels = list(RUNTIME_FILES) + [p.relative_to(rt).as_posix() for t in RUNTIME_TREES for p in walk(rt / t)]
     for rel in rels:
         d = ROOT / "lib" / rel
         d.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(rt / rel, d)
-        files[f"lib/{rel}"] = {"source": sha(rt / rel), "copy": sha(d)}
-    return {"_comment": "The vault client copied from runtime/ by scripts/build_sio_vault.py. Never edit it here.",
-            "source": os.path.relpath(rt, ROOT), "copied": dt.date.today().isoformat(),
-            "files": dict(sorted(files.items()))}
+    return len(rels)
 
 
-def verify(man: dict) -> list[str]:
+def verify() -> list[str]:
     errs = []
-    for rel, h in man.get("files", {}).items():
-        p = ROOT / rel
-        if not p.exists():
-            errs.append(f"{rel}: missing — rerun with --from")
-        elif sha(p) != h["copy"]:
-            errs.append(f"{rel}: edited in SIO-Vault — change it in SpecItOut-Plugin and re-copy")
     for p in [*(ROOT / "skills").glob("*/SKILL.md"), *(ROOT / "agents").glob("*.md"), *(ROOT / "policies").glob("*.md")]:
         if "sio-policy" in p.read_text():
             errs.append(f"{p.relative_to(ROOT)}: refers to sio-policy, which is SpecItOut's")
@@ -94,16 +79,14 @@ def smoke() -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runtime", default=str(ROOT.parent / "runtime"))
-    ap.add_argument("--check-only", action="store_true")
+    ap.add_argument("--runtime", required=True, help="the repository's runtime/")
     a = ap.parse_args()
-    mp = ROOT / "shared.json"
-    if not a.check_only:
-        mp.write_text(json.dumps(copy(Path(a.runtime).resolve()), indent=1) + "\n")
-    errs = verify(json.loads(mp.read_text()) if mp.exists() else {"files": {}}) + smoke()
+    n = bundle(Path(a.runtime).resolve())
+    errs = verify() + smoke()
     for e in errs:
         print("FAIL", e)
-    print("OK" if not errs else f"{len(errs)} failure(s)")
+    version = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
+    print(f"sio-vault {version}: {n} runtime files bundled — OK" if not errs else f"{len(errs)} failure(s)")
     return 1 if errs else 0
 
 

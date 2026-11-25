@@ -1,8 +1,0 @@
-:host {
-  display: block;
-}
-
-h1 {
-  font-size: clamp(1.5rem, 4vw, 3rem);
-  margin: 0;
-}

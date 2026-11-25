@@ -15,23 +15,27 @@ loaded only when a step needs it (about 420 tokens a topic), once per context. T
 ## Layout
 
 ```
-.claude-plugin/   plugin.json (disabled by default), marketplace.json, icon.svg, build-stamp.json
-bin/              sio · sio-vault · sio-docs · sio-policy · sio-delegate · sio-cost   (on the PATH while enabled)
-lib/              sio_docs.py; specitout/ (the vault and issue clients, bundled by the build)
-skills/           29 skills, generated from src/skills.py           — never edit by hand
-agents/           25 agents, generated from src/agents/             — never edit by hand
-hooks/            hooks.json: SessionStart, PreToolUse, PostToolUse, Stop → scripts/policy.py
-policies/         31 topics + registry.json (what each governs; which guard rule loads it)
+The released plugin (release/specitout/<version>/). Marked (shared) comes from ../shared; (built) is produced by
+the build; everything else is this folder's own source.
+
+.claude-plugin/   plugin.json (disabled by default), icon.svg
+bin/              sio · sio-cost · sio-delegate · sio-opencode (own) · sio-docs · sio-policy · _py.sh (shared)
+                  (on the PATH while enabled)
+lib/              sio_docs.py (shared); specitout/ (built: the vault and issue clients from ../runtime)
+skills/           26 skills (built from src/skills.py)
+agents/           22 agents (built from src/agents/)
+hooks/            hooks.json (shared): SessionStart, PreToolUse, PostToolUse, Stop → scripts/policy.py
+policies/         own topics (lifecycle, prototype, release, review, setup, …) + the shared ones; registry.json
+                  (built: own topics merged with ../shared/policies/registry.json)
 scripts/          lifecycle.py (sio init|change|handoff|reconcile|context|source|env), stages.py (sio items|correct|
                   release|coverage|plan|config), templates.py (sio templates),
-                  policy.py (guard, hooks, sio-policy), delegate.py (sio-delegate), cost.py (sio-cost),
-                  build_plugin.py, check_setup.sh, publish_pages.sh
-templates/        Tier A skeletons; docs.*.json; the global context block; implementation/ (28 project templates, common/, docs-site/)
+                  policy.py (guard, hooks, sio-policy), delegate.py (sio-delegate), cost.py (sio-cost)
+                  (those five shared), check_setup.sh, route.sh, publish_pages.sh; build_plugin.py (source only)
+templates/        (shared) Tier A skeletons; docs.*.json; the global context block; implementation/ (28 project templates, common/, docs-site/)
 hosts/            claude-code/, qwen/ (settings fallback), opencode/ (plugin + config)
-src/              skills.py; agents/registry.json, agents/bodies/ · agents/shared/ from ../shared
-shared.json       the files copied from ../shared (launchers, clients, guard, hooks, templates, shared policies) with
-                  their hashes — edit those in ../shared, never here
-tests/            test_policy_guard.py (29 cases), test_stages.py (the stage commands on copies of the examples)
+src/              skills.py; agents/registry.json, agents/bodies/ · agents/shared/ (shared)
+tests/            test_policy_guard.py (29 cases), test_stages.py (the stage commands on copies of the examples), …
+                  (source only, run by ../build.py against the staged plugin)
 ```
 
 ## Commands
@@ -68,7 +72,7 @@ Prototypes: the VibeItOut plugin; `sdd-prototype` serves prototype projects alre
 ## Install and enable (Claude Code)
 
 ```bash
-claude plugin marketplace add <path>/SpecItOut-Plugins
+claude plugin marketplace add <path>/SpecItOut-Plugins/release     # after ../build.sh
 claude plugin install specitout@specitout-plugins
 cd <project> && claude plugin enable specitout@specitout-plugins --scope project
 <plugin>/scripts/check_setup.sh --repair --host claude
@@ -83,14 +87,13 @@ OpenCode 2.x: `sio-opencode --project <dir>` links the `hosts/opencode/specitout
 ## Build and check
 
 ```bash
-python3 scripts/build_plugin.py --runtime ../runtime   # bundle the clients; regenerate skills and agents
-python3 scripts/build_plugin.py --check-only                        # CI: nothing stale, audit clean
-python3 tests/test_policy_guard.py                                  # the guard
-claude plugin validate . --strict                                   # Claude Code's own checks
+cd .. && ./build.sh      # stages the plugin with ../shared, runs scripts/build_plugin.py and tests/ there,
+                         # validates, and releases it to release/specitout/<version>/
 ```
 
-The build refuses contents that changed under an unchanged version. In development without a bundled
-runtime, set `SPECITOUT_SRC=../runtime`.
+This folder is not a runnable plugin on its own (the shared files, the runtime and the generated skills and
+agents are added only in the release); run commands from `release/specitout/current`. The build refuses to
+overwrite a released version with different contents: bump `plugin.json`.
 
 ## Verified
 

@@ -1,9 +1,0 @@
-{
-  "name": "{{lower}}",
-  "private": true,
-  "type": "module",
-  "description": "No dependencies: this file only makes .js files ES modules for `node --test`.",
-  "scripts": {
-    "test": "node --test"
-  }
-}

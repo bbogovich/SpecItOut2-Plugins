@@ -2,8 +2,9 @@
 # route.sh <command> [args…] — what the ~/.local/bin entries run (written by check_setup.sh --repair).
 # Finds the nearest .specitout/sdd.json from the working directory up; a project with "kind": "prototype"
 # goes to VibeItOut's bin/<command>, anything else (or no project) to SpecItOut's.
-# VibeItOut is looked for in $SPECITOUT_VIBEITOUT_ROOT, then beside this plugin (development checkout:
-# SpecItOut-Plugins/VibeItOut), then in the plugin cache (…/specitout-plugins/vibeitout/<version>, newest).
+# VibeItOut is looked for in $SPECITOUT_VIBEITOUT_ROOT, then beside this plugin (the build's staging folder:
+# release/.staging/vibeitout), then as …/vibeitout/<version> beside this plugin's own version folder (the
+# release folder, release/vibeitout/current or the newest version, and the Claude Code plugin cache).
 # SIO_ROUTE_PRINT=1 prints the chosen launcher instead of running it (used by the tests).
 SELF="$0"
 while [ -L "$SELF" ]; do
@@ -28,8 +29,8 @@ done
 TARGET="$ROOT"
 if [ "$KIND" = prototype ]; then
   VIBE=""
-  for c in "${SPECITOUT_VIBEITOUT_ROOT:-}" "$ROOT/../VibeItOut" \
-           $(ls -d "$ROOT"/../../vibeitout/*/ 2>/dev/null | sort -V | tail -1); do
+  for c in "${SPECITOUT_VIBEITOUT_ROOT:-}" "$ROOT/../vibeitout" "$ROOT/../../vibeitout/current" \
+           $(ls -d "$ROOT"/../../vibeitout/*/ 2>/dev/null | grep -v '/current/$' | sort -V | tail -1); do
     [ -n "$c" ] && [ -x "$c/bin/$CMD" ] && { VIBE=$(cd "$c" && pwd); break; }
   done
   if [ -z "$VIBE" ]; then

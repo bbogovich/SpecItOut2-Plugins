@@ -1,8 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/{{ident}}/{{ident}}.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/{{ident}}.Tests/{{ident}}.Tests.csproj" />
-  </Folder>
-</Solution>

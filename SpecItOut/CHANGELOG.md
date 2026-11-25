@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-proposal.25 — 2026-11-25
+- Built for distribution by the repository's `build.py` into `release/specitout/<version>/` (git-ignored). The `SpecItOut/` folder now holds only SpecItOut's own sources: the shared files (from `../shared`), the bundled runtime (`lib/specitout`) and the generated skills and agents are added only in the release. `shared.json` and `build-stamp.json` are gone; the version-bump rule is enforced against the released version.
+- `policies/registry.json` in the source lists only SpecItOut's own topics; the released one merges the shared topics (`origin: shared`) and marks SpecItOut's `origin: specitout`.
+- `route.sh` finds VibeItOut in the release layout (`…/vibeitout/current`, the newest version, or the staging sibling) and in the plugin cache.
+- `check_setup.sh` names the release folder as the marketplace to add.
+
 ## 2.0.0-proposal.24 — 2026-11-25
 - The files SpecItOut and VibeItOut both ship (launchers, `sio_docs.py`, `policy.py`, `lifecycle.py`, `templates.py`, `cost.py`, `delegate.py`, the guard hooks, the shared agent blocks, `templates/`, the 27 shared policy topics, `LICENSE`, `.gitignore`) moved to the repository's `shared/` folder, laid out like a plugin. `sync_shared.py` copies them into both plugins and records their hashes in `shared.json`; an edited copy is refused. Contents are unchanged.
 - `policies/registry.json` is merged: shared topics (`origin: shared`) from `shared/policies/registry.json`, SpecItOut's own topics marked `origin: specitout`.

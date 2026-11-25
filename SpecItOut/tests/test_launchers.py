@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Launchers on the PATH: every bin/ launcher of every plugin in this repository runs through a symlink
+"""Launchers on the PATH: every bin/ launcher of every staged plugin (run by ../build.py in release/.staging,
+where the plugins are siblings named by plugin id) runs through a symlink
 (the ~/.local/bin case), scripts/route.sh picks VibeItOut's launcher in a prototype project and SpecItOut's
 otherwise, and check_setup.sh --repair writes the same wrapper for every command and replaces stale symlinks.
 Isolated HOME and projects in a temp dir."""
@@ -26,7 +27,7 @@ def expect(name, ok, detail=""):
 # 1. Every launcher through a symlink in an unrelated directory.
 links = tmp / "links"
 links.mkdir()
-for plugin in ("SpecItOut", "VibeItOut", "SIO-Vault"):
+for plugin in ("specitout", "vibeitout", "sio-vault"):
     bindir = REPO / plugin / "bin"
     if not bindir.is_dir():
         continue
@@ -58,7 +59,7 @@ def routed(cwd, cmd="sio", extra=None):
 
 
 for cmd in ("sio", "sio-docs", "sio-policy", "sio-cost"):
-    expect(f"{cmd} in a prototype goes to VibeItOut", routed(tmp / "proto" / "deep" / "er", cmd)[1] == (REPO / "VibeItOut" / "bin" / cmd).resolve(),
+    expect(f"{cmd} in a prototype goes to VibeItOut", routed(tmp / "proto" / "deep" / "er", cmd)[1] == (REPO / "vibeitout" / "bin" / cmd).resolve(),
            routed(tmp / "proto" / "deep" / "er", cmd))
     expect(f"{cmd} in an implementation goes to SpecItOut", routed(tmp / "impl", cmd)[1] == (ROOT / "bin" / cmd).resolve(),
            routed(tmp / "impl", cmd))

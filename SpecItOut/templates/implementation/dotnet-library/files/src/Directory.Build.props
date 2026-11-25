@@ -1,7 +1,0 @@
-<Project>
-  <!-- The library's public API is documented (policy impl-library); tests and the reference app are not held to it. -->
-  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
-  <PropertyGroup>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-  </PropertyGroup>
-</Project>

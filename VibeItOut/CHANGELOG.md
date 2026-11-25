@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.22 — 2026-11-25
+- Built for distribution by the repository's `build.py` into `release/vibeitout/<version>/` (git-ignored). The `VibeItOut/` folder now holds only VibeItOut's own sources; shared files, the bundled runtime and the generated skills and agents are added only in the release. `shared.json` and `build-stamp.json` are gone.
+- `policies/registry.json` in the source lists only VibeItOut's own topics and its `extend` rules.
+
 ## 0.1.0-proposal.21 — 2026-11-25
 - Shared files now come from the repository's `shared/` folder (via `sync_shared.py`) instead of being copied out of SpecItOut; shared policy topics carry `origin: shared`. Contents are unchanged.
 - The build bundles `lib/specitout` from `../runtime` directly (`--runtime`); `--from` and the unused `src/shared-skills.json` are gone.

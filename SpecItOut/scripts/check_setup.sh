@@ -47,7 +47,7 @@ case "$HOST" in
   claude)
     CM="$HOME/.claude/CLAUDE.md"
     if command -v claude >/dev/null 2>&1; then
-      claude plugin list --json 2>/dev/null | grep -q '"specitout' || say "plugin not installed: claude plugin marketplace add $(dirname "$ROOT") && claude plugin install specitout@specitout-plugins"
+      claude plugin list --json 2>/dev/null | grep -q '"specitout' || say "plugin not installed: claude plugin marketplace add $(cd "$ROOT/../.." && pwd) (the release folder) && claude plugin install specitout@specitout-plugins"
     fi
     if [ -f "$PROJ/.specitout/sdd.json" ]; then
       grep -qs '"specitout@' "$PROJ/.claude/settings.json" "$PROJ/.claude/settings.local.json" \

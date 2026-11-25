@@ -20,15 +20,17 @@ in the project's `.claude/settings.json`:
 ```
 
 ```bash
-claude plugin marketplace add <path>/SpecItOut-Plugins
+claude plugin marketplace add <path>/SpecItOut-Plugins/release     # after ../build.sh
 claude plugin install sio-vault@specitout-plugins --scope user
 ```
 
 ## Source of truth
 
 SIO-Vault is the **only** home of the vault skills, agents, policies, hooks and commands in the SpecItOut
-plugins; SpecItOut and VibeItOut rely on it and carry none of them. The one copied part is the vault client's
-Python package, taken from the repository's `runtime/` by `scripts/build_sio_vault.py` (hashes in `shared.json`).
+plugins; SpecItOut and VibeItOut rely on it and carry none of them. SIO-Vault is independent and works
+standalone: it takes nothing from the repository's `shared/` and defines no coding policy (capture and retrieval
+only). The one part not written here is the vault client's Python package, which `../build.py` bundles from the
+repository's `runtime/` into the release (`scripts/build_sio_vault.py`); this folder is sources only.
 
 ## OpenCode
 
