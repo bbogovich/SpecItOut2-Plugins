@@ -53,13 +53,25 @@ obligation. Write items through `sio-docs new`, `draft` and `record` as change-c
 
 - A screen's mockup is one of `mockup.html`, a `*.mockitdown` file (when the site's MkDocs config loads the
   mockitdown extension), or an image exported from a design app or captured from the running build
-  (`mockup.png`), in the item folder.
+  (`mockup.png`), in the item folder. A screenshot illustrates; the clauses are the authority.
+- In mockitdown (version line `mockitdown: 1`), label every element a clause describes `@E<n>`, matching
+  clause `E<n>`; `@ref(F-n.ACk)` ties an element to a criterion; `@go(SCR-…)` is navigation and matches an
+  `I` clause; states are `variant S<n>` blocks. Import components with `use "<relative url>"` (another
+  project's library by qualified, pinned ID) and images with `Image(src: "<relative url>")`. Check with
+  `sio-mockit check` and `sio-mockit elements`. Detailed editing happens in MockItOut; its edits are drafts.
 - `callouts.md` numbers the marked parts: `N[ @ x,y][ → E3, S2]: text`. Every marker has a callout and
   every callout a marker; each cites the clauses it explains. An image takes its marker positions from
   `@ x,y`.
 - A flow's chart is generated from its N clauses: `N1: start "label" [SCR-…] → N2`, kinds start, action,
   decision, gate, agent, end; a decision lists its branches `→ N3 "yes" | N4 "no"`. A hand-drawn
   `chart.mmd` overrides it and must show the same nodes and edges. `sequence.mmd` is optional.
+
+## Older projects
+
+A project without a design tier keeps its design objects as `UX-n` items in `definition/design/` (or
+scoped in a feature), with the screen clauses above. Moving them follows P79 §4: each becomes a design item
+with a new ID and `alias: UX-n`, recorded as one change set in each tier. New design work goes in the
+design tier.
 
 ## Pages
 

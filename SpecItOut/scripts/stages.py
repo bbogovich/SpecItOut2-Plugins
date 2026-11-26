@@ -8,7 +8,7 @@
     sio items status [--work-item W]           per work item: pending, passed, failed; accepted or not
     sio items accept --work-item W             the PO's acceptance (human actor; every acceptance item passed)
     sio correct file BUG --layer specification|architecture|design|definition --title T --body B [--run R]
-                  file the correction in the layer at fault, link it, hold the bug at spec-gap
+                  file the correction in the layer at fault (design: the design tier's project), link it, hold the bug at spec-gap
     sio correct status [--release] [--run R]  bugs at spec-gap and their corrections; --release moves those
                   whose correction is approved or applied back to `diagnosed`
     sio release check [--since TAG] [--severity critical|high|medium|low]
@@ -248,7 +248,7 @@ def cmd_items(a) -> None:
 # ---------------------------------------------------------------------------
 
 LAYER = {"specification": ("specification", "correction"), "architecture": ("specification", "architecture"),
-         "design": ("definition", "correction"), "definition": ("definition", "correction")}
+         "design": ("design", "correction"), "definition": ("definition", "correction")}
 
 
 def cmd_correct(a) -> None:
@@ -259,7 +259,12 @@ def cmd_correct(a) -> None:
         if not (a.bug and a.layer and a.title and a.body):
             raise Refused("file needs BUG, --layer, --title and --body")
         kind, itype = LAYER[a.layer]
-        name, up = project_for(proj, kind)
+        try:
+            name, up = project_for(proj, kind)
+        except Refused:
+            if kind != "design":
+                raise
+            name, up = project_for(proj, "definition")   # a project without a design tier: design objects (UX-n) in the definition
         bug = sio_json("issues", "show", str(a.bug), "--project", str(proj))
         # The label first: the client refuses `spec-gap` without spec references and an analysis comment,
         # and nothing is filed upstream for a bug that is not diagnosed.

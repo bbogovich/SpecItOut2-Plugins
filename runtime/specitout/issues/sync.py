@@ -282,8 +282,8 @@ def gate(p, n: int, issue_type: str | None, before: dict, after: dict, changed: 
         elif lifecycle and lifecycle[0] != m.lifecycle_of(before.get("labels")):
             new, cur = lifecycle[0], m.lifecycle_of(before.get("labels"))
             try:
-                m.validate_lifecycle_for_kind(new, p.kind)
-                m.validate_lifecycle_for_type(new, t)
+                m.validate_lifecycle_for_kind(new, p.kinds)
+                m.validate_lifecycle_for_type(new, t, p.kind_for(t) == "implementation")
                 actor = "human:forge"
                 if new in m.HUMAN_ONLY or new in m.AFTER_APPROVED:
                     actor = keeper.actor_for(n, new) if keeper else None
@@ -292,7 +292,7 @@ def gate(p, n: int, issue_type: str | None, before: dict, after: dict, changed: 
                             f"Sync could not confirm which forge account applied {new!r}, and only a "
                             "person may set it. Set it with `sio issues label --set` as a human, or in "
                             "the app.")
-                m.check_lifecycle_transition(cur, new, actor, p.kind, after.get("links"))
+                m.check_lifecycle_transition(cur, new, actor, p.kind_for(t), after.get("links"))
                 if t == "bug" and new in m.BUG_POST_DIAGNOSIS:
                     if not after.get("spec-refs"):
                         raise m.IssueError(f"A bug cannot move to {new!r} without spec references "
@@ -314,7 +314,7 @@ def gate(p, n: int, issue_type: str | None, before: dict, after: dict, changed: 
                                  ".specitout/sdd.json (R-ISSUE-010).")
     if "spec-refs" in changed and not after.get("spec-refs"):
         lifecycle = m.lifecycle_of(after.get("labels"))
-        if m.requires_spec_refs_at_creation(t) or (t == "bug" and lifecycle in m.BUG_POST_DIAGNOSIS):
+        if m.requires_spec_refs_at_creation(t, p.kind_for(t) == "implementation") or (t == "bug" and lifecycle in m.BUG_POST_DIAGNOSIS):
             refuse("spec-refs", f"It removes every spec reference from {m._a(t or 'implementation')} issue, "
                                 "which must cite the spec pages it concerns (R-ISSUE-008).")
     checks = {"priority": lambda v: m.validate_priority(v),

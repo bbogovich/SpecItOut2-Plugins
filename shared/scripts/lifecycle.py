@@ -5,7 +5,7 @@ Skills and agents call these instead of spelling the steps out, so every caller 
 same thing the same way, and none of it costs context to describe.
 
     sio env                                         the project: kind, tiers, pins, upstream (JSON)
-    sio init --name X --layout L --dir D [--impl P] [--apply]
+    sio init --name X --layout federated|consolidated|standalone --dir D [--impl P] [--design auto|yes|no] [--apply]
              [--impl-kind app|library|cli|service|other --lang L --platform P,.. --framework F --targets T,..
               --deps a,b --template ID --bundle-prefix com.acme --no-scaffold]   the implementation tier (P75)
     sio templates list | show ID | match --kind K [--platform P,..] [--framework F] [--language L]
@@ -16,7 +16,8 @@ same thing the same way, and none of it costs context to describe.
     sio change validate                             check, open drafts, pending records, suspects
     sio change apply N --bump B --summary S [--no-git]
                                                        release an approved change set (P61 + P68)
-    sio handoff --to PATH [--from V]                push changed items downstream as intake issues (P60)
+    sio handoff --to PATH [--from V] [--tier T]     push changed items downstream as intake issues (P60); the
+                                                    definition into a design tier as `design` issues (P79)
     sio reconcile [--file]                          what moved upstream since this project's pin
     sio source add --title T (--text Q | --file F)  a verbatim source record SRC-n (P44, P65)
     sio source ingest --file F [--file F ...] [--title T] [--issue N]
@@ -97,11 +98,40 @@ def env(proj: Path) -> dict:
 # init (P66)
 # ---------------------------------------------------------------------------
 
+# P66 extended by P79: where each tier lives. `design` is dropped when the product has no UI.
 LAYOUTS = {
-    "federated":   {"definition": "{d}/{n}-Definition", "specification": "{d}/{n}-Specification", "implementation": "{d}/{n}"},
-    "consolidated":   {"definition": "{d}/{n}-Specification", "specification": "{d}/{n}-Specification", "implementation": "{d}/{n}"},
+    "federated":    {"definition": "{d}/{n}-Definition", "design": "{d}/{n}-Design",
+                     "specification": "{d}/{n}-Specification", "implementation": "{d}/{n}"},
+    "consolidated": {"definition": "{d}/{n}-Specification", "design": "{d}/{n}-Specification",
+                     "specification": "{d}/{n}-Specification", "implementation": "{d}/{n}"},
+    # a product too small for separate document repositories: every tier with the code, the standard process
+    "standalone":   {"definition": "{d}/{n}", "design": "{d}/{n}", "specification": "{d}/{n}", "implementation": "{d}/{n}"},
 }   # prototypes are VibeItOut's (`sio init --layout prototype` in that plugin, scripts/vibe.py)
-SRC_DIR = {"definition": "definition", "specification": "spec"}
+SRC_DIR = {"definition": "definition", "design": "design", "specification": "spec"}
+DOC_TIERS = ("definition", "design", "specification")
+TITLES = {"definition": "Definition", "design": "Design", "specification": "Specification"}
+DESIGN_PREFIXES = ["UC-", "FL-", "SCR-", "DLG-", "JR-", "APP-", "PAT-", "ST-", "UXR-", "TOK-", "CMP-", "LIB-", "UXD-", "UXQ-"]
+NO_UI_KINDS = ("library", "cli", "service")
+
+
+def wants_design(a) -> bool:
+    return a.design == "yes" or (a.design == "auto" and getattr(a, "impl_kind", None) not in NO_UI_KINDS)
+
+
+def tier_config(tier: str, name: str, prefix: str, where: dict, repo: Path) -> dict:
+    """One tier's docs.json entry, for a repository that holds it."""
+    cfg = json.loads((TEMPLATES / f"docs.{tier}.json").read_text())
+    cfg["docs_prefix"] = prefix
+    cfg["title"] = cfg["title"].replace("{{name}}", name)
+    design = "design" in where
+    if tier == "definition" and design:
+        cfg["collections"].pop("design", None)      # P79 D70: screens and flows are the design tier's
+    if tier == "design":
+        # the upstream definition is read in place when it shares the repository (P79 phase 2 pins the rest)
+        cfg["upstream"] = ["definition"] if where.get("definition") == repo else []
+    if tier == "specification" and design:
+        cfg["external_prefixes"] = sorted(set(cfg.get("external_prefixes") or []) | set(DESIGN_PREFIXES))
+    return cfg
 
 
 def tier_files(tier: str, name: str, shared: bool) -> dict[str, str]:
@@ -110,8 +140,9 @@ def tier_files(tier: str, name: str, shared: bool) -> dict[str, str]:
     prefix = f"{src}/" if shared else ""
     files = {}
     for p in sorted((TEMPLATES / tier).rglob("*")):
-        if p.is_file():
-            rel = p.relative_to(TEMPLATES / tier).as_posix()
+        rel = p.relative_to(TEMPLATES / tier).as_posix()
+        # the design's render templates stay in the plugin; design/templates/ holds only a project's overrides
+        if p.is_file() and p.name != ".DS_Store" and not (tier == "design" and rel.startswith("templates/")):
             files[f"{src}/{rel}"] = p.read_text().replace("{{name}}", name).replace("{{prefix}}", prefix)
     return files
 
@@ -179,16 +210,23 @@ def cmd_init(a) -> None:
     import templates as T
     base = Path(a.dir).expanduser().resolve()
     where = {t: Path(v.format(d=base, n=a.name)) for t, v in LAYOUTS[a.layout].items()}
+    if not wants_design(a):
+        where.pop("design")
     if a.impl:
         where["implementation"] = Path(a.impl).expanduser().resolve()
+        if a.layout == "standalone":
+            for t in DOC_TIERS:
+                if t in where:
+                    where[t] = where["implementation"]
+    docs_tiers = [t for t in DOC_TIERS if t in where]
     plan: dict[Path, dict[str, str]] = {}
-    for tier in ("definition", "specification"):
+    for tier in docs_tiers:
         repo = where[tier]
         shared = sum(1 for t in where if where[t] == repo) > 1
         plan.setdefault(repo, {}).update(tier_files(tier, a.name, shared))
     for repo in set(where.values()):
         tiers = {t: {"repository": os.path.relpath(where[t], repo)} for t in where}
-        for t in ("definition", "specification"):
+        for t in docs_tiers:
             if where[t] == repo:
                 tiers[t].update({"source": f"{SRC_DIR[t]}/", "version": f"{SRC_DIR[t]}/VERSION", "docs": "docs/",
                                  "docsPrefix": f"{t}/" if sum(1 for x in where if where[x] == repo) > 1 else ""})
@@ -204,26 +242,32 @@ def cmd_init(a) -> None:
                 raise SystemExit(f"{mpath} already declares {', '.join(clash)} — refusing (R-INIT-*); nothing written")
         plan.setdefault(repo, {})[".specitout/sdd.json"] = json.dumps(manifest, indent=2) + "\n"
         tt_tiers = {}
-        for t in ("definition", "specification"):
+        for t in docs_tiers:
             if where[t] == repo:
-                cfg = json.loads((TEMPLATES / f"docs.{t}.json").read_text())
-                cfg["docs_prefix"] = tiers[t]["docsPrefix"]
-                tt_tiers["spec" if t == "specification" else "definition"] = cfg
+                tt_tiers["spec" if t == "specification" else t] = tier_config(t, a.name, tiers[t]["docsPrefix"], where, repo)
         if tt_tiers:
             cfg = {"docs": "docs", "tiers": tt_tiers}
+            head = (TEMPLATES / "definition" / "site.yml").read_text().split("\nnav:")[0]
             if len(tt_tiers) > 1:
-                head = (TEMPLATES / "definition" / "site.yml").read_text().split("\nnav:")[0].replace("{{name}} Definition", "{{name}}")
-                nav = ["nav:"] + [f"  - {('Definition' if k == 'definition' else 'Specification')}:\n"
-                                  f"      - Home: {t['docs_prefix']}index.md\n      - Change history: {t['docs_prefix']}meta/change-history.md"
-                                  for k, t in tt_tiers.items()]
+                head = head.replace("{{name}} Definition", "{{name}}")
+                nav = ["nav:"]
+                for k, t in tt_tiers.items():
+                    title = TITLES["specification" if k == "spec" else k]
+                    if k == "design":           # the design tier's nav is its outline (P79 §11)
+                        nav.append(f"  - {title}:\n      # outline: design")
+                    else:
+                        nav.append(f"  - {title}:\n      - Home: {t['docs_prefix']}index.md\n"
+                                   f"      - Change history: {t['docs_prefix']}meta/change-history.md")
                 plan[repo]["site.yml"] = (head.rstrip() + "\n\n" + "\n".join(nav) + "\n").replace("{{name}}", a.name)
                 for t in tt_tiers.values():
                     plan[repo].pop(f"{t['source']}/site.yml", None)
                 cfg["site"] = "site.yml"
             else:
-                cfg["site"] = f"{next(iter(tt_tiers.values()))['source']}/site.yml"
-            for t in tt_tiers.values():
-                t["title"] = t["title"].replace("{{name}}", a.name)
+                only = next(iter(tt_tiers.values()))
+                cfg["site"] = f"{only['source']}/site.yml"
+                if "design" in tt_tiers:        # no nav: sio-docs build writes it from design/outline.md
+                    plan[repo]["design/site.yml"] = (head.replace("{{name}} Definition", "{{name}} Design")
+                                                     .rstrip() + "\n").replace("{{name}}", a.name)
             plan[repo][".specitout/docs.json"] = json.dumps(cfg, indent=2) + "\n"
     imp = None
     if a.impl_kind:
@@ -433,8 +477,8 @@ def cmd_change(a) -> None:
 # handoff (push, P60) and reconcile (pull, safety check)
 # ---------------------------------------------------------------------------
 
-def changed_items(upstream: Path, frm: str, to: str) -> list[tuple[str, str]]:
-    out = docs(upstream, "changes", frm, to)
+def changed_items(upstream: Path, frm: str, to: str, tier: str | None = None) -> list[tuple[str, str]]:
+    out = docs(upstream, "changes", frm, to, *(["--tier", tier] if tier else []))
     items, cur, buf = [], None, []
     for ln in out.splitlines():
         if ln.startswith("## "):
@@ -453,28 +497,73 @@ def downstream_type(down_env: dict) -> str:
     return "spec-sync" if "implementation" in kinds or "prototype" in kinds else "requirement"
 
 
-def file_intake(down: Path, upstream: Path, frm: str, to: str, apply: bool) -> None:
-    up_name = env(upstream)["project"]
-    dtype = downstream_type(env(down))
+def docs_tier_name(tier: str) -> str:
+    """The manifest's tier name as sio-docs names it in docs.json."""
+    return "spec" if tier == "specification" else tier
+
+
+def no_ui(upstream: Path, e: dict, iid: str) -> bool:
+    """A definition feature that says `design: none — <reason>` gets no design issue (P79 §16)."""
+    t = e["tiers"].get("definition") or {}
+    if not t.get("source"):
+        return False
+    base = iid.split(".")[0]
+    for f in (Path(t["repository"]) / t["source"]).glob(f"**/{base}/*.md"):
+        if ".draft" not in f.parts and re.search(r"^design:\s*none\b", f.read_text()[:2000], re.M):
+            return True
+    return False
+
+
+def file_intake(down: Path, upstream: Path, frm: str, to: str, apply: bool, tier: str | None = None) -> None:
+    """Changed items of `tier` (default: the project's) become intake issues downstream. Handing off the
+    definition to a project with a design tier files a `design` issue per item with a UI, and the
+    specification's requirement issue then depends on it (P79 D78)."""
+    ue, de = env(upstream), env(down)
+    up_name = ue["project"]
+    dk = de["kind"]
+    targets = []
+    if tier == "definition" and "design" in dk:
+        targets.append("design")
+    if tier in ("definition", "design") and "specification" in dk:
+        targets.append("specification")
+    if not targets:
+        targets = [downstream_type(de)]
     planned = []
-    for iid, ops in changed_items(upstream, frm, to):
+    for iid, ops in changed_items(upstream, frm, to, docs_tier_name(tier) if tier else None):
         body = f"Upstream. {up_name}@{to} · {iid} (since {frm})\n\n```\n{ops}\n```\n"
-        planned.append({"title": f"{iid}: upstream change in {up_name} {to}", "type": dtype, "spec-ref": iid, "body": body})
+        for target in targets:
+            if target == "design" and no_ui(upstream, ue, iid):
+                continue
+            itype = {"design": "design", "specification": "requirement"}.get(target, target)
+            planned.append({"title": f"{iid}: upstream change in {up_name} {to}" + (" (design)" if target == "design" else ""),
+                            "type": itype, "spec-ref": iid, "body": body, "after_design": target == "specification"})
     if not apply:
-        print(json.dumps({"dry_run": True, "to": str(down), "issues": planned}, indent=1))
+        print(json.dumps({"dry_run": True, "to": str(down), "tier": tier, "targets": targets,
+                          "issues": [{k: v for k, v in p.items() if k != "after_design"} for p in planned]}, indent=1))
         return
-    made = [sio("issues", "create", "--project", str(down), "--title", p["title"], "--type", p["type"],
-                "--spec-ref", p["spec-ref"], "--spec-version", to, "--body", p["body"]) for p in planned]
+    made, design_of = [], {}
+    for p in planned:
+        args = ["issues", "create", "--project", str(down), "--title", p["title"], "--type", p["type"],
+                "--spec-ref", p["spec-ref"], "--spec-version", to, "--body", p["body"]]
+        if p["after_design"] and p["spec-ref"] in design_of:
+            args += ["--depends-on", design_of[p["spec-ref"]]]
+        r = sio(*args)
+        made.append(r)
+        n = (r.get("created") or {}).get("id")
+        if p["type"] == "design" and n:
+            design_of[p["spec-ref"]] = str(n)          # both issues are in `down`
     print(json.dumps({"created": made}, indent=1))
 
 
 def cmd_handoff(a) -> None:
     up = find_project()
     e = env(up)
-    tier = next((t for t in e["tiers"].values() if Path(t["repository"]) == up and t.get("version")), None)
-    if not tier:
-        raise SystemExit("this project has no tier with a VERSION to hand off")
-    file_intake(Path(a.to).resolve(), up, a.frm or "0.0.0", tier["version"], a.file)
+    here = [n for n in DOC_TIERS if n in e["tiers"] and Path(e["tiers"][n]["repository"]) == up and e["tiers"][n].get("version")]
+    tier = a.tier or (here[0] if here else None)
+    if not tier or tier not in here:
+        raise SystemExit("this project has no tier with a VERSION to hand off" if not here else
+                         f"--tier {a.tier}: this project holds {', '.join(here)}")
+    file_intake(Path(a.to).resolve(), up, a.frm or "0.0.0", e["tiers"][tier]["version"], a.file, tier)
 
 
 def cmd_reconcile(a) -> None:
@@ -582,6 +671,8 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("env")
     s = sub.add_parser("init"); s.add_argument("--name", required=True); s.add_argument("--layout", choices=list(LAYOUTS), required=True)
+    s.add_argument("--design", choices=["auto", "yes", "no"], default="auto",
+                   help="a design tier (P79); auto: yes unless --impl-kind is library, cli or service")
     s.add_argument("--dir", required=True); s.add_argument("--impl"); s.add_argument("--forge", default="none"); s.add_argument("--apply", action="store_true")
     s.add_argument("--impl-kind", choices=["app", "library", "cli", "service", "other"]); s.add_argument("--lang"); s.add_argument("--platform")
     s.add_argument("--framework"); s.add_argument("--targets"); s.add_argument("--deps"); s.add_argument("--template")
@@ -592,6 +683,7 @@ def main() -> int:
     s.add_argument("--kind", default="revision"); s.add_argument("--summary"); s.add_argument("--bump", default="minor")
     s.add_argument("--no-git", action="store_true")
     s = sub.add_parser("handoff"); s.add_argument("--to", required=True); s.add_argument("--from", dest="frm"); s.add_argument("--file", action="store_true")
+    s.add_argument("--tier", choices=list(DOC_TIERS), help="the tier whose release is handed off (default: the first this repository holds)")
     s = sub.add_parser("reconcile"); s.add_argument("--file", action="store_true")
     s = sub.add_parser("source"); s.add_argument("op", choices=["add", "ingest"]); s.add_argument("--title")
     s.add_argument("--text"); s.add_argument("--file", action="append"); s.add_argument("--issue", type=int)

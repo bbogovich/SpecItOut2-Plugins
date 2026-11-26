@@ -10,9 +10,14 @@ from __future__ import annotations
 import re
 
 # `clarification` (1.4.0): the reporter asks what the spec means. Same lifecycle as `correction`.
-SPEC_TYPES = ("requirement", "revision", "correction", "clarification")
+SPEC_TYPES = ("requirement", "revision", "correction", "clarification", "architecture")
 IMPL_TYPES = ("spec-sync", "feature", "bug", "test")
-TYPES = SPEC_TYPES + IMPL_TYPES
+# The definition and design tiers (P66, P79) are document tiers like the specification: same lifecycle,
+# their own types. `feature` is both a definition type and an implementation type; in a repository that
+# holds the implementation too (the standalone layout) it is the implementation's.
+DEF_TYPES = ("feature", "change-request", "correction", "clarification", "spike")
+DESIGN_TYPES = ("design", "revision", "correction", "clarification")
+TYPES = tuple(dict.fromkeys(SPEC_TYPES + IMPL_TYPES + DEF_TYPES + DESIGN_TYPES))
 
 # `under-review` is shared since 1.9.0: an agent-filed issue starts there in either
 # repository — it is waiting on a person, and asking an agent to review what an agent
@@ -28,10 +33,37 @@ LIFECYCLE = SHARED_LIFECYCLE + SPEC_LIFECYCLE + IMPL_LIFECYCLE
 
 # A project declares its kind in .specitout/sdd.json; the kind decides which types and
 # lifecycle labels are valid there (R-ISSUE-009).
-KINDS = ("specification", "implementation")
-KIND_TYPES = {"specification": SPEC_TYPES, "implementation": IMPL_TYPES}
-KIND_LIFECYCLE = {"specification": SHARED_LIFECYCLE + SPEC_LIFECYCLE,
+# A repository may hold several tiers (`kind` is then a list): each issue takes the kind of its type.
+KINDS = ("definition", "design", "specification", "implementation")
+DOC_KINDS = ("specification", "design", "definition")     # one lifecycle; checked in this order
+KIND_TYPES = {"definition": DEF_TYPES, "design": DESIGN_TYPES, "specification": SPEC_TYPES,
+              "implementation": IMPL_TYPES}
+KIND_LIFECYCLE = {"definition": SHARED_LIFECYCLE + SPEC_LIFECYCLE, "design": SHARED_LIFECYCLE + SPEC_LIFECYCLE,
+                  "specification": SHARED_LIFECYCLE + SPEC_LIFECYCLE,
                   "implementation": SHARED_LIFECYCLE + IMPL_LIFECYCLE}
+
+
+def issue_kind(kinds, t: str) -> str:
+    """The tier an issue of type `t` belongs to in a repository holding `kinds`."""
+    kinds = (kinds,) if isinstance(kinds, str) else tuple(kinds)
+    if "implementation" in kinds and t in IMPL_TYPES:
+        return "implementation"
+    for k in DOC_KINDS:
+        if k in kinds and t in KIND_TYPES[k]:
+            return k
+    return "implementation" if "implementation" in kinds else kinds[0]
+
+
+def is_impl_issue(kinds, t: str) -> bool:
+    return issue_kind(kinds, t) == "implementation"
+
+
+def kinds_types(kinds) -> tuple:
+    return tuple(dict.fromkeys(t for k in kinds for t in KIND_TYPES[k]))
+
+
+def kinds_lifecycle(kinds) -> tuple:
+    return tuple(dict.fromkeys(lab for k in kinds for lab in KIND_LIFECYCLE[k]))
 
 # A human comment on an open specification issue sets `feedback-provided` (R-ISSUE-011) —
 # except over these, which record a human decision or a settled outcome.
@@ -114,8 +146,8 @@ BUG_POST_DIAGNOSIS = {"diagnosed", "spec-gap", "ready", "in-progress", "in-revie
                       "implemented", "approved", "verified", "spec-drift"}
 
 
-def requires_spec_refs_at_creation(t: str) -> bool:
-    return is_impl_type(t) and t != "bug"
+def requires_spec_refs_at_creation(t: str, impl: bool | None = None) -> bool:
+    return (is_impl_type(t) if impl is None else impl) and t != "bug"
 
 
 def is_impl_type(t: str) -> bool:
@@ -144,17 +176,24 @@ def _a(kind: str) -> str:
     return f"an {kind}" if kind[:1] in "aeiou" else f"a {kind}"
 
 
-def validate_type_for_kind(t: str, kind: str) -> None:
+def kinds_name(kinds) -> str:
+    kinds = (kinds,) if isinstance(kinds, str) else tuple(kinds)
+    return kinds[0] if len(kinds) == 1 else " + ".join(kinds)
+
+
+def validate_type_for_kind(t: str, kinds) -> None:
     validate_type(t)
-    if t not in KIND_TYPES[kind]:
-        raise IssueError(f"{t!r} is not an issue type of {_a(kind)} project; expected one of "
-                         f"{', '.join(KIND_TYPES[kind])} (R-ISSUE-009)")
+    kinds = (kinds,) if isinstance(kinds, str) else tuple(kinds)
+    if t not in kinds_types(kinds):
+        raise IssueError(f"{t!r} is not an issue type of {_a(kinds_name(kinds))} project; expected one of "
+                         f"{', '.join(kinds_types(kinds))} (R-ISSUE-009)")
 
 
-def validate_lifecycle_for_kind(label: str, kind: str) -> None:
-    if label in LIFECYCLE and label not in KIND_LIFECYCLE[kind]:
-        raise IssueError(f"{label!r} is not a lifecycle label of {_a(kind)} project; valid labels are "
-                         f"{', '.join(KIND_LIFECYCLE[kind])} (R-ISSUE-009)")
+def validate_lifecycle_for_kind(label: str, kinds) -> None:
+    kinds = (kinds,) if isinstance(kinds, str) else tuple(kinds)
+    if label in LIFECYCLE and label not in kinds_lifecycle(kinds):
+        raise IssueError(f"{label!r} is not a lifecycle label of {_a(kinds_name(kinds))} project; valid labels are "
+                         f"{', '.join(kinds_lifecycle(kinds))} (R-ISSUE-009)")
 
 
 def valid_page(page) -> str:
@@ -265,12 +304,13 @@ def topical(labels: list[str]) -> list[str]:
     return [label for label in labels or [] if label not in LIFECYCLE]
 
 
-def validate_lifecycle_for_type(label: str, issue_type: str) -> None:
+def validate_lifecycle_for_type(label: str, issue_type: str, impl: bool | None = None) -> None:
     if label not in LIFECYCLE:
         raise IssueError(f"{label!r} is not a lifecycle label; see process/issue-labels.md")
-    if label in SPEC_LIFECYCLE and is_impl_type(issue_type):
+    impl = is_impl_type(issue_type) if impl is None else impl
+    if label in SPEC_LIFECYCLE and impl:
         raise IssueError(f"{label!r} is a specification-repository label; this is a {issue_type} issue")
-    if label in IMPL_LIFECYCLE and not is_impl_type(issue_type):
+    if label in IMPL_LIFECYCLE and not impl:
         raise IssueError(f"{label!r} is an implementation-repository label; this is a {issue_type} issue")
 
 

@@ -30,14 +30,15 @@ S["specitout-setup"] = ("Use when installing, enabling, configuring or checking 
    show the dry run, then `--apply`. `sio-delegate list` confirms delegation.
 5. Run `check_setup.sh --repair` only when the developer asks.""")
 
-S["sdd-init"] = ("Use when starting a new product or bringing a repository under SpecItOut: places the definition, specification and implementation (federated or consolidated), interviews for the implementation, and creates them.",
+S["sdd-init"] = ("Use when starting a new product or bringing a repository under SpecItOut: places the definition, design, specification and implementation (federated, consolidated or standalone), interviews for the implementation, and creates them.",
 """1. `sio-policy need lifecycle docs-sites impl-common dependencies`. A prototype is VibeItOut's
    (`vibe-init`); a production project built from one starts with `vibe-graduate` there.
 2. Interview for what is missing (or delegate to `project-initializer`): name, parent directory,
-   layout, existing repositories, then the implementation questions `impl-common` lists.
+   layout (lifecycle policy), whether it has a UI (the design tier), existing repositories, then the
+   implementation questions `impl-common` lists.
 3. `sio templates match --kind K --platform P [--framework F] [--language L]`; `sio templates show <id>`.
 4. Dry run `sio init --name N --layout L --dir D --impl-kind K --lang L --platform P[,P] [--framework F]
-   --targets T[,T] [--deps a,b] [--template ID]`; show the plan; on confirmation, `--apply`.
+   --targets T[,T] [--deps a,b] [--template ID] [--design yes|no]`; show the plan; on confirmation, `--apply`.
 5. `sio-docs check` in each repository. File the first issues (`sdd-issue-create`); capture the layout (`vault-capture`).""")
 
 S["sdd-issue-create"] = ("Use when the developer wants to file an issue in a SpecItOut project of any kind. Asks for the type first, then title, description and what that type must cite; files it as the developer.",
@@ -69,10 +70,10 @@ f"""1. `sio-policy need definition change-control issues-client`.
 5. Set the issue `ready` and report; the PO approves.
 6. {COST}""")
 
-S["sdd-design"] = ("Use when a feature needs its screens, components, flows or tokens designed, a design object revised, or design drafts made in MockItOut adopted, in a definition project.",
-f"""1. `sio-policy need design-objects change-control issues-client`.
+S["sdd-design"] = ("Use when a feature needs its use cases, flows, screens or components designed, a design item revised, or design drafts made in MockItOut adopted, in the project holding the design tier.",
+f"""1. `sio-policy need design-format change-control issues-client`.
 2. Drafts made in MockItOut: `sio change drafts`, then `sio change start <issue> <IDs…>` adopts them
-   (kept as they are). Otherwise delegate `design-author` with the issue number.
+   (kept as they are). Otherwise delegate `ux-designer` with the issue number.
 3. Delegate `ux-reviewer` (one revision round on failure), then `verdict-drafter` for the feasibility
    verdict, including architectural impact (none · local · global).
 4. Set the issue `ready` and report; the Architect's verdict and the PO decide.
@@ -112,9 +113,11 @@ f"""1. `sio-policy need change-control versioning review-policy`.
 5. Then run `sdd-handoff`, then `sdd-capture`.
 6. {COST}""")
 
-S["sdd-handoff"] = ("Use after a definition or specification release, to push the changed items to the downstream project as stamped intake issues.",
-"""1. `sio-policy need versioning issues-client`.
-2. `sio handoff --to <downstream> --from <last handed-off version>` — review the dry run.
+S["sdd-handoff"] = ("Use after a definition, design or specification release, to push the changed items to the downstream project as stamped intake issues.",
+"""1. `sio-policy need versioning issues-client lifecycle`.
+2. `sio handoff --to <downstream> --from <last handed-off version> [--tier T]` — review the dry run. A
+   definition release goes to the project holding the design tier first (design issues, and requirement
+   issues depending on them when the specification is there too), then to a separate specification.
 3. `--file` to create the issues. Report the issue numbers.""")
 
 S["sdd-reconcile"] = ("Use in an implementation or specification project when its upstream has moved: an issue at spec-drift, a spec-sync, a pin to advance, a bug waiting on an upstream correction, or suspected divergence.",

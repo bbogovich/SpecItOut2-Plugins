@@ -9,13 +9,6 @@
         "\\bsio\\s+correct\\s+(file|status)\\b"
       ]
     },
-    "design-objects": {
-      "file": "design-objects.md",
-      "summary": "UX items: levels, element/state/interaction clauses, layouts",
-      "paths": [
-        "(^|/)design/UX-\\d+/"
-      ]
-    },
     "architecture": {
       "file": "architecture.md",
       "summary": "The Architect stage: A-/M-/ADR- items, impact, scope rules, promotion",

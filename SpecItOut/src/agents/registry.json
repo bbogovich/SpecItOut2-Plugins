@@ -116,8 +116,8 @@
    ]
   },
   {
-   "name": "design-author",
-   "description": "Drafts design objects (UX items: screens, components, flows, sequences, tokens) for one approved feature change. Give it the issue number.",
+   "name": "ux-designer",
+   "description": "Drafts one approved feature change's design in the design tier: use cases, flows, screens with mockups and callouts, UX requirements. Give it the design issue number.",
    "stage": "Design",
    "trigger": "definition approved",
    "input": "issue",
@@ -131,7 +131,7 @@
     "Write"
    ],
    "policies": [
-    "design-objects",
+    "design-format",
     "change-control",
     "conventions",
     "agent-contract"
@@ -147,7 +147,7 @@
   },
   {
    "name": "ux-reviewer",
-   "description": "Independent review of one design draft against the feature's criteria, use cases, shared components, tokens and accessibility. Give it the issue number.",
+   "description": "Independent review of one design draft in the design tier: criteria coverage, use cases, screens and states, callouts, accessibility and usability heuristics. Give it the issue number.",
    "stage": "Design",
    "trigger": "design draft ready",
    "input": "issue",
@@ -159,7 +159,7 @@
     "Grep"
    ],
    "policies": [
-    "design-objects",
+    "design-format",
     "conventions",
     "agent-contract"
    ],
@@ -272,6 +272,7 @@
    ],
    "policies": [
     "spec-format",
+    "design-format",
     "conventions",
     "test-first",
     "change-control",

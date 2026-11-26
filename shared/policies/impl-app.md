@@ -4,7 +4,7 @@
 the core; the core holds domain logic and talks to storage and network through interfaces it owns.
 State flows one way: intent → model → state → view. No domain logic in views.
 
-**Every screen** a design object (UX-n) describes exists with the elements its E clauses name, in the
+**Every screen** a design item (`SCR-`/`DLG-`, or an older `UX-n`) describes exists with the elements its E clauses name, in the
 states its S clauses name; tests cover the model's state for each S clause.
 
 **Accessibility** from the first screen: every control has an accessible label; keyboard navigation

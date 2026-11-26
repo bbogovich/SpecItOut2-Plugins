@@ -27,7 +27,7 @@ play, no commit, no edits. It stays runnable at its tag for side-by-side compari
 
 ## Initialize — `sio graduate --to`
 
-`sio graduate --to DIR --name N --layout federated|consolidated --apply` runs SpecItOut's init, enables
+`sio graduate --to DIR --name N --layout federated|consolidated|standalone --apply` runs SpecItOut's init, enables
 the `specitout` plugin in each new repository, records the prototype as reference `Proto` (repository,
 tags, versions) in each manifest, and writes SRC-1 to SRC-3 for its definition, specification and
 implementation, and SRC-4 for its design when it has one. Everything after this happens in the new

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.27 — 2026-11-26
+- `sio graduate --to` accepts `--layout standalone`, and gives the new project a design tier when the prototype had one.
+- Shared files updated: `sio init` design tier and standalone layout, handoff into the design tier, the issue client's tier kinds, the `design-format` policy (mockitdown rules, older UX-n objects), `spec-format`'s `design:` key.
+
 ## 0.1.0-proposal.26 — 2026-11-26
 - **The design step (P79 for prototypes).** A prototype with a UI keeps a design tier: `sio init --design auto|yes|no` (auto: yes unless the kind is library, cli or service) adds `design/` to the docs worktree, its section to the one site (nav from `design/outline.md`), and drops the definition's old `design` (UX-n) collection. The flow is prompt → define → design → specify → queue → build; `vibe-change` and `vibe-plan` design what a prompt changes; the implementer records built screens as built (a screenshot as `mockup.png`); the new `design-auditor` fills stubs from the built app and clears coverage gaps.
 - `sio graduate --check` adds design coverage; `--freeze` records the design version; `--to` writes SRC-4 for the design and `design_version` on the `Proto` reference. `sio run status`, `sio commit` and the session line report every tier's version. The worktree guard knows `design/`.

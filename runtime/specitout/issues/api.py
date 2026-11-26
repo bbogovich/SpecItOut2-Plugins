@@ -90,24 +90,25 @@ def _check_topical(p, labels) -> None:
 
 
 def _feedback_applies(kind: str, actor: str, values: dict) -> bool:
-    """R-ISSUE-011: a human comment on an open specification issue is feedback."""
+    """R-ISSUE-011: a human comment on an open document-tier issue (definition, design,
+    specification) is feedback."""
     current = m.lifecycle_of(values.get("labels") or [])
-    return (kind == "specification" and not m.is_agent(actor) and values.get("state") == "open"
+    return (kind in m.DOC_KINDS and not m.is_agent(actor) and values.get("state") == "open"
             and current not in m.FEEDBACK_PROTECTED and current != m.FEEDBACK_LABEL)
 
 
 def _check_anchor_site(p, anchor) -> None:
     """A `docs-commit` anchor comes from an implementation site, whose pages live on that
     project's `docs` branch; a specification project's site has spec versions (R-DOC-012)."""
-    if anchor and m.DOCS_COMMIT in anchor and p.kind != "implementation":
+    if anchor and m.DOCS_COMMIT in anchor and "implementation" not in p.kinds:
         raise m.IssueError(f"an anchor with {m.DOCS_COMMIT} is raised on an implementation site; "
                            f"{p.name} is {m._a(p.kind)} project, whose anchors record spec-version (R-DOC-012)")
 
 
-def _promote_types(kind: str) -> tuple[str, ...]:
+def _promote_types(kinds) -> tuple[str, ...]:
     """What a note may become: in a specification project a spec change, on an implementation
     site a `bug` — the only implementation type a reader can raise from a page (R-DOC-010)."""
-    return tuple(t for t in m.PROMOTE_TYPES if t in m.KIND_TYPES[kind])
+    return tuple(t for t in m.PROMOTE_TYPES if t in m.kinds_types(kinds))
 
 
 def _ensure_indexed(ctx: Context, project) -> None:
@@ -224,7 +225,7 @@ def list_issues(ctx: Context, *, project=None, workspace=None, state="open", lab
 def _forge_label_names(p) -> list[str]:
     """Every label the SDD lifecycle needs on a forge repository: the kind's lifecycle
     labels, plus the topical vocabulary declared in sdd.json."""
-    names = list(m.KIND_LIFECYCLE[p.kind])
+    names = list(m.kinds_lifecycle(p.kinds))
     for lab in p.declared_labels():
         name = lab.get("name") if isinstance(lab, dict) else lab
         if name and name not in names:
@@ -291,7 +292,7 @@ def labels(ctx: Context, *, project=None) -> dict:
         topical = [lab for lab in forgemod.client_for(p).list_labels() if lab["name"] not in m.LIFECYCLE]
         source = p.backend
     return {"project": p.name, "kind": kind, "source": source, "count": len(topical),
-            "labels": topical, "lifecycle": list(m.KIND_LIFECYCLE[kind])}
+            "labels": topical, "lifecycle": list(m.kinds_lifecycle(p.kinds))}
 
 
 def _workspace_keys(ctx: Context, workspace: str) -> list[str]:
@@ -333,7 +334,9 @@ def show(ctx: Context, *, project=None, n: int, full=False) -> dict:
     # Derived from the queue on every read, never stored on the issue (R-ISSUE-015):
     # null when the issue holds no active entry.
     out["queue"] = wq.issue_queue_state(_queue_entries(ctx, p), n)
-    if p.sdd.get("kind") == "implementation":
+    declared = p.sdd.get("kind")
+    if declared == "implementation" or (isinstance(declared, list) and "implementation" in declared
+                                        and p.kind_for(row["type"]) == "implementation"):
         # Derived from git on every read, never stored as a label (R-ISSUE-029).
         out["commit_indicator"] = commitsmod.History(p.root, p.name).indicator(n, out["links"])
     if full:
@@ -386,12 +389,15 @@ def create(ctx: Context, *, project=None, title: str, issue_type: str, body: str
     actor = m.require_actor(actor)
     title = _single_line(title)
     m.validate_type(issue_type)
+    p = ctx.project(project)
+    m.validate_type_for_kind(issue_type, p.kinds)
+    impl = p.kind_for(issue_type) == "implementation"
     if anchor is not None:
         anchor = m.validate_anchor(anchor)
         spec_version = spec_version or anchor.get("spec-version")   # none on an implementation site
     labels = list(labels or [])
     spec_refs = [s for s in (spec_refs or []) if s]
-    if m.requires_spec_refs_at_creation(issue_type) and not spec_refs:
+    if m.requires_spec_refs_at_creation(issue_type, impl) and not spec_refs:
         raise m.IssueError(f"a {issue_type} issue is an implementation issue and must cite the spec "
                            "pages it concerns: pass --spec-ref (R-ISSUE-008). Only a bug may be "
                            "filed without one; the reviewer adds it during diagnosis.")
@@ -403,10 +409,8 @@ def create(ctx: Context, *, project=None, title: str, issue_type: str, body: str
                            "('triage') and an issue filed with an implemented-by link "
                            "('implemented'). Change it afterwards with `sio issues label <id> --set`")
     links = m.validate_links(links)
-    p = ctx.project(project)
-    m.validate_type_for_kind(issue_type, p.kind)
     _check_anchor_site(p, anchor)
-    start = m.starting_label(actor, issue_type, p.kind, links)
+    start = m.starting_label(actor, issue_type, p.kind_for(issue_type), links)
     labels = [start] + [lab for lab in labels if lab != start]
     _check_topical(p, m.topical(labels))
     priority = m.validate_priority(priority)
@@ -463,11 +467,12 @@ def comment(ctx: Context, *, project=None, n: int, body: str, actor=None,
     if not (body or "").strip():
         raise m.IssueError("a comment body is required")
     p = ctx.project(project)
-    kind = p.kind   # decides R-ISSUE-011 below; checked before anything is written
+    p.kinds         # decides R-ISSUE-011 below; checked before anything is written
     store = ctx.store(p)
     feedback = None
     with store.locked():
         issue = store.read_issue(n)   # must exist
+        kind = p.kind_for(issue.values.get("type"))
         existing = store.comment_numbers(n)
         c = (existing[-1] + 1) if existing else 1
         ts = now()
@@ -610,14 +615,14 @@ def label(ctx: Context, *, project=None, n: int, set_label=None, add=None, remov
             raise m.IssueError(f"{lab!r} is a lifecycle label: use --set, which replaces the current one")
     p = ctx.project(project)
     _queue_guard(ctx, p, n, run, "relabelled")
-    kind = p.kind
     if set_label:
-        m.validate_lifecycle_for_kind(set_label, kind)
+        m.validate_lifecycle_for_kind(set_label, p.kinds)
     cur = _current(ctx, p, n)
+    kind = p.kind_for(cur["type"])
     labels = cur["labels"]
     _check_topical(p, [lab for lab in add if lab not in labels])
     if set_label:
-        m.validate_lifecycle_for_type(set_label, cur["type"] or "")
+        m.validate_lifecycle_for_type(set_label, cur["type"] or "", kind == "implementation")
         m.check_lifecycle_transition(m.lifecycle_of(labels), set_label, actor, kind, cur["links"])
         if cur["type"] == "bug" and set_label in m.BUG_POST_DIAGNOSIS:
             if not cur["spec-refs"]:
@@ -832,7 +837,7 @@ def notes_promote(ctx: Context, *, project=None, n: int, issue_type: str, title:
     actor = m.require_actor(actor)
     title = _single_line(title)
     p = ctx.project(project)
-    allowed = _promote_types(p.kind)
+    allowed = _promote_types(p.kinds)
     if issue_type not in allowed:
         raise m.IssueError(f"a note is promoted to one of {', '.join(allowed)} in {m._a(p.kind)} project, "
                            f"not {issue_type!r} (R-DOC-010)")
@@ -910,7 +915,7 @@ def queue_check(ctx: Context, *, project=None, indicator=None) -> dict:
         raise m.IssueError(f"unknown indicator filter {indicator!r}; expected one of "
                            f"{', '.join(commitsmod.FILTERS)}")
     p = ctx.project(project)
-    if p.kind != "implementation":
+    if "implementation" not in p.kinds:
         return {"project": p.name, "kind": p.kind, "checked": 0, "flagged": [], "issues": [],
                 "note": "a specification project has no implementation issues to check"}
     _ensure_indexed(ctx, p)
@@ -919,7 +924,7 @@ def queue_check(ctx: Context, *, project=None, indicator=None) -> dict:
                             (p.key,)).fetchall()
     issues, flagged, checked = [], [], 0
     for row in rows:
-        if not m.is_impl_type(row["type"] or ""):
+        if not m.is_impl_issue(p.kinds, row["type"] or ""):
             continue
         checked += 1
         ind = history.indicator(row["id"], json.loads(row["links"]))

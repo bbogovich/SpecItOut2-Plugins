@@ -19,7 +19,7 @@ scripted, so never do them by hand.
 whose item moved meanwhile is re-drafted on the new state, and goes back to review only if its own
 text changed.
 
-**Drafts from the design tools.** MockItOut (design objects) and ArchItOut (architecture) write
+**Drafts from the design tools.** MockItOut (design items) and ArchItOut (architecture) write
 `.draft/` folders, never released items. `sio change drafts` lists them with the files they change;
 `sio change start <issue> <IDs…>` adopts them under an issue (the drafts are kept), then review, record
 and approval run as for any draft.

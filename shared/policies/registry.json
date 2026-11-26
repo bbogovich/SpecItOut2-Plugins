@@ -28,7 +28,8 @@
       "summary": "Design tier (P79): use cases, flows, screens and the rest; clause letters, relations, mockups and callouts, page plans, checks",
       "paths": [
         "(^|/)design/(usecases|flows|screens|journeys|structure|requirements|system|decisions|questions|narrative|templates)/",
-        "(^|/)design/(outline|areas)\\.md$"
+        "(^|/)design/(outline|areas)\\.md$",
+        "(^|/)design/UX-\\d+/"
       ]
     },
     "change-control": {

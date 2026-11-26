@@ -99,7 +99,7 @@ f"""1. `sio-policy need graduation delegation`. {COST}
    `vibe-audit`) or accepts it as a known gap.
 4. `sio run stop`; `sio graduate --freeze`, then `--apply`.
 5. Ask for the directory, product name and layout; `sio graduate --to D --name N --layout
-   federated|consolidated`; on confirmation, `--apply`.
+   federated|consolidated|standalone` (standalone: a product small enough to keep every tier with the code); on confirmation, `--apply`.
 6. Report the repositories and the next step in the new SpecItOut project.""")
 
 

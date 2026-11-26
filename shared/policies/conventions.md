@@ -7,7 +7,8 @@ cited through the item.
 |---|---|---|
 | `F-n` | Feature | definition `features/` |
 | `PER-n` · `DEC-n` | Persona · definition decision | definition `personas/` · `decisions/` |
-| `UX-n` | Design object (level screen, component, flow, sequence, tokens) | definition `design/`, or scoped in a feature |
+| `UC-AREA-nn` · `FL-` · `SCR-` · `DLG-` · `UXR-` · `JR-PER` · `APP-n` … `UXQ-n` | Design items (policy design-format) | design `design/` |
+| `UX-n` | Older design object, in projects without a design tier | definition `design/`, or scoped in a feature |
 | `SRC-n` · `ING-n` | Source document · ingest batch (single files) | definition `sources/` |
 | `R-AREA-nnn` | Requirement (three-digit number) | specification `requirements/` |
 | `A-AREA-n` · `M-AREA-n` · `ADR-n` · `VW-n` | Element · entity · decision · view | specification, or scoped in a requirement |

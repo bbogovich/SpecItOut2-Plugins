@@ -16,7 +16,7 @@ health and graduation.
     sio health [--run-tests] [--mark-audit]
                       decay signals from git and files; status green|amber|red with advice
     sio graduate --check [--run-tests] | --freeze [--apply]
-               | --to DIR --name N --layout federated|consolidated [--impl-kind …] [--apply]
+               | --to DIR --name N --layout federated|consolidated|standalone [--impl-kind …] [--apply]
 
 Every command prints one JSON document. Errors print {"error": …} and exit 1 (a refusal or a failed
 step) or 2 (bad usage). Standard library only; git is required.
@@ -852,12 +852,12 @@ def cmd_graduate(a) -> dict:
         return {"frozen": True, **plan}
     # --to
     if not (a.to and a.name and a.layout):
-        raise Usage("--to needs --name and --layout federated|consolidated")
+        raise Usage("--to needs --name and --layout federated|consolidated|standalone")
     frozen = proto.run_state().get("frozen")
     if not frozen or not tag_exists(proto.main, frozen["tag"]):
         raise Refusal("freeze the prototype first: sio graduate --freeze --apply")
     life = [sys.executable, str(ROOT / "scripts" / "lifecycle.py"), "init", "--name", a.name, "--layout", a.layout,
-            "--dir", a.to]
+            "--dir", a.to, "--design", "yes" if frozen.get("design") else "no"]
     for flag in ("impl_kind", "lang", "platform", "framework", "targets", "deps", "template"):
         v = getattr(a, flag, None)
         if v:
@@ -865,7 +865,8 @@ def cmd_graduate(a) -> dict:
     sys.path.insert(0, str(ROOT / "scripts"))
     import lifecycle
     base = Path(a.to).expanduser().resolve()
-    where = {t: Path(v.format(d=base, n=a.name)) for t, v in lifecycle.LAYOUTS[a.layout].items()}
+    where = {t: Path(v.format(d=base, n=a.name)) for t, v in lifecycle.LAYOUTS[a.layout].items()
+             if t != "design" or frozen.get("design")}
     sources = {
         "SRC-1": (f"Prototype {proto.name}: definition at {frozen['docs_tag']}",
                   f"Repository: {proto.main}\nBranch: {proto.branch} · tag {frozen['docs_tag']} · path definition/ "
@@ -999,7 +1000,7 @@ def parser() -> Parser:
     s = sub.add_parser("graduate", help="readiness, freeze, SpecItOut repositories")
     g = s.add_mutually_exclusive_group(required=True)
     g.add_argument("--check", action="store_true"); g.add_argument("--freeze", action="store_true"); g.add_argument("--to")
-    s.add_argument("--name"); s.add_argument("--layout", choices=["federated", "consolidated"])
+    s.add_argument("--name"); s.add_argument("--layout", choices=["federated", "consolidated", "standalone"])
     s.add_argument("--run-tests", action="store_true"); s.add_argument("--apply", action="store_true")
     for f in ("--impl-kind", "--lang", "--platform", "--framework", "--targets", "--deps", "--template"):
         s.add_argument(f)

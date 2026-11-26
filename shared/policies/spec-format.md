@@ -9,7 +9,8 @@ cases, layouts, interfaces). `base.md` and `CR-n.md` are history, written only b
 
 **Front matter** is flat: `key: value` or `key: [a, b]`. Authored keys: `title`, `status`, `page`,
 `slot`, `order`, `source`, `requires`, `uses`, `constrained_by`, `realizes`, `constrains`, `scope`,
-`applies_to`, `decisions`, `reverse_engineered`. Tool keys, never written by hand: `version`, `rev`, `hash`, `refs`.
+`applies_to`, `decisions`, `design`, `reverse_engineered`. `design:` names the design items or clauses
+a requirement implements (`[DLG-DEF-02.E3, UXR-GEN-003]`); a requirement of UI behaviour has one. Tool keys, never written by hand: `version`, `rev`, `hash`, `refs`.
 
 **Prerequisites** (`requires: [ID, …]`, P72): the items that must exist and work before this one can be
 built or verified — features for a feature, requirements (or `A-`/`M-` items) for a requirement. Whole

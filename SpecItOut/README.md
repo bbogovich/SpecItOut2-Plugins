@@ -56,7 +56,7 @@ tests/            test_policy_guard.py (29 cases), test_stages.py (the stage com
 | Setup | `specitout-setup` | — | `check_setup.sh`, `sio config` | setup, delegation |
 | Initialize | `sdd-init` | project-initializer | `sio init`, `sio templates` | lifecycle, impl-common, docs-sites |
 | Define · ingest · spikes | `sdd-define`, `sdd-research` | definition-author/-reviewer, ingest-analyst, researcher | `sio source add · ingest`, `sio change` | definition, change-control |
-| Design (MockItOut drafts) | `sdd-design` | design-author, ux-reviewer, verdict-drafter | `sio change drafts · start · record` | design-objects, change-control |
+| Design (design tier, MockItOut drafts) | `sdd-design` | ux-designer, ux-reviewer, verdict-drafter | `sio change drafts · start · record`, `sio-docs coverage --tier design` | design-format, change-control |
 | Architect (ArchItOut drafts) | `sdd-architect` | architecture-author/-reviewer | `sio change …`, `sio-docs promote · suspects` | architecture |
 | Specify · release · hand-off | `sdd-specify`, `sdd-revise`, `sdd-apply`, `sdd-handoff`, `sdd-build` | spec-author/-reviewer/-reader | `sio change apply`, `sio handoff` | spec-format, versioning |
 | Implement · plan · review | `sdd-decompose`, `sdd-implement`, `sdd-verify`, `sdd-review`, `sdd-review-issues` | implementer, challenger, queue-analyst, review-packer, issue-reviewer | `sio plan`, `sio issues queue · enqueue`, `sio-docs ledger` | test-first, issues-client, conventions |

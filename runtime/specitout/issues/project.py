@@ -55,20 +55,42 @@ class Project:
         return self.name if self.backend == "none" else self.sdd.get("repo", "")
 
     @property
-    def kind(self) -> str:
-        """`specification` or `implementation` (R-ISSUE-009). Never guessed: a project that
-        does not declare it is misconfigured, and every operation that depends on it says so."""
+    def kinds(self) -> tuple:
+        """The tiers this repository holds: `kind` is one of definition, design, specification,
+        implementation, or a list of them (R-ISSUE-009). Never guessed."""
         kind = self.sdd.get("kind")
+        if isinstance(kind, list) and kind:
+            out = tuple({"spec": "specification"}.get(k, k) for k in kind)
+            bad = [k for k in out if k not in KINDS]
+            if not bad:
+                return out
+            kind = bad[0]
+        else:
+            kind = {"spec": "specification"}.get(kind, kind)
+        if kind in KINDS:
+            return (kind,)
+        self._refuse(kind)
+
+    def kind_for(self, issue_type: str | None) -> str:
+        """The tier an issue of this type belongs to here."""
+        from .model import issue_kind
+        return issue_kind(self.kinds, issue_type or "")
+
+    @property
+    def kind(self) -> str:
+        """The kind for messages: one tier's name, or `a + b` for a repository holding several."""
+        from .model import kinds_name
+        return kinds_name(self.kinds)
+
+    def _refuse(self, kind):
         if kind == "prototype":
             raise IssueError(f"project {self.name} is a VibeItOut prototype ({self.root}/.specitout/sdd.json has "
                              f"kind 'prototype'); this is SpecItOut's issue client — use VibeItOut's sio "
                              f"(VibeItOut/bin/sio, or rerun SpecItOut's scripts/check_setup.sh --repair so the "
                              f"~/.local/bin entries route by project kind) (R-ISSUE-009)")
-        if kind not in KINDS:
-            found = "has no 'kind'" if kind is None else f"has kind {kind!r}"
-            raise IssueError(f"project {self.name} is misconfigured: {self.root}/.specitout/sdd.json {found}; "
-                             f"it must declare \"kind\": \"specification\" or \"implementation\" (R-ISSUE-009)")
-        return kind
+        found = "has no 'kind'" if kind is None else f"has kind {kind!r}"
+        raise IssueError(f"project {self.name} is misconfigured: {self.root}/.specitout/sdd.json {found}; "
+                         f"it must declare \"kind\": one of {', '.join(KINDS)}, or a list of them (R-ISSUE-009)")
 
     def declared_labels(self) -> list[dict]:
         """The topical labels a local project declares: sdd.json `labels: [{name, description}]`
