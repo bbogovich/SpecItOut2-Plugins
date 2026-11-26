@@ -46,7 +46,7 @@ tests/            test_vibe.py (source only, run by ../build.py against the stag
 | `sio run play\|pause\|stop\|status\|next` | Run control in the untracked `.specitout/run.json`. `next` hands planned entries to the run and names the next issue whose dependencies are done. |
 | `sio commit ISSUE --summary S [--no-doc-change R] [--refactor]` | Commits the docs worktree first, then the code with `Issue:`, `Docs:` and `Spec-Ref:` trailers. Refuses a failing `sio-docs check` and code without documents. One lock covers both worktrees. |
 | `sio health [--run-tests] [--mark-audit]` | Language-neutral decay signals: churn, large files, duplicated blocks, TODOs, test ratio, suspects, unstable items. Returns green, amber or red, with advice. |
-| `sio graduate --check \| --freeze [--apply] \| --to D --name N --layout federated\|consolidated [--apply]` | `--check` reports readiness. `--freeze` tags `proto-v<def>` (main) and `proto-v<def>-docs` (docs). `--to` runs SpecItOut's init, records reference `Proto`, and writes SRC-1..3, plus SRC-4 for the design. |
+| `sio graduate --check \| --freeze [--known-gap T …] [--apply] \| --to D --name N --layout federated\|consolidated\|standalone [--apply]` | `--check` reports readiness. `--freeze` tags `proto-v<def>` (main), `proto-v<def>-docs` (docs) and `proto-v<def>-issues`, and records a health snapshot and the accepted known gaps. `--to` runs SpecItOut's init, records reference `Proto` and `graduated_from` (tags, health, known gaps), sets the `fast-track` preset, and writes SRC-1..3, plus SRC-4 for the design. |
 
 ## Install and enable
 
@@ -77,5 +77,5 @@ release. The build refuses to overwrite a released version with different conten
 - The ledger lives at `implementation/ledger/`, outside the built site, because `sio-docs check` requires
   every generated page to be in the navigation.
 - The frozen state is kept in the untracked `run.json`. A fresh clone sees only the tags.
-- The app (P71 section 14) and the SpecItOut-side `prototype-analyst` / `sdd-adopt-prototype` are not part
-  of this plugin.
+- The app (P71 section 14) is not part of this plugin. The analysis after graduation is SpecItOut's
+  (`sdd-adopt-prototype`, `prototype-analyst`, `sio proto`).

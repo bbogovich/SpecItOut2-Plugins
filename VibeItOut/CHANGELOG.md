@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.28 — 2026-11-26
+- `sio graduate --freeze` also tags the issues branch (`proto-v<def>-issues`), records a health snapshot, and takes `--known-gap "<point>"` (repeatable) for the readiness points the developer accepts. `--to` writes them into the new projects' `graduated_from` and sets the `fast-track` preset; its `next` names SpecItOut's `sdd-adopt-prototype`.
+- The graduation policy's analysis rules moved to SpecItOut's `adoption` policy, where the analysis happens.
+
 ## 0.1.0-proposal.27 — 2026-11-26
 - `sio graduate --to` accepts `--layout standalone`, and gives the new project a design tier when the prototype had one.
 - Shared files updated: `sio init` design tier and standalone layout, handoff into the design tier, the issue client's tier kinds, the `design-format` policy (mockitdown rules, older UX-n objects), `spec-format`'s `design:` key.

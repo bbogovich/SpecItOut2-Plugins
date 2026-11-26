@@ -47,6 +47,13 @@
       "bash": [
         "\\bsio\\s+config\\s+set\\b"
       ]
+    },
+    "adoption": {
+      "file": "adoption.md",
+      "summary": "Adopting a graduated VibeItOut prototype: evidence, order, Proto citations, characterization tests",
+      "bash": [
+        "\\bsio\\s+proto\\b"
+      ]
     }
   }
 }

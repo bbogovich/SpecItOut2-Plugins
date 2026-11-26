@@ -1,7 +1,7 @@
 # SpecItOut plugin
 
 The SpecItOut lifecycle as one self-contained plugin for Claude Code (with adapters for Qwen Code and
-OpenCode): six command-line clients, 29 skills, 25 agents, four hooks, 31 policy topics loaded on demand,
+OpenCode): six command-line clients, 30 skills, 26 agents, four hooks, 32 policy topics loaded on demand,
 and bootstrap templates for implementation projects. Full documentation: `../../Proposals/SpecItOut-Plugin.pdf`.
 Process: `../../Proposals/SpecItOut-Docs-Formats.pdf`, `../../Proposals/SpecItOut-End-to-End-Process.pdf`,
 `../../Proposals/SpecItOut-Implementation-Projects.pdf`; clients: `../../Proposals/SpecItOut-CLI-Clients.pdf`.
@@ -22,13 +22,13 @@ the build; everything else is this folder's own source.
 bin/              sio · sio-cost · sio-delegate · sio-opencode (own) · sio-docs · sio-policy · _py.sh (shared)
                   (on the PATH while enabled)
 lib/              sio_docs.py (shared); specitout/ (built: the vault and issue clients from ../runtime)
-skills/           26 skills (built from src/skills.py)
-agents/           22 agents (built from src/agents/)
+skills/           27 skills (built from src/skills.py)
+agents/           23 agents (built from src/agents/)
 hooks/            hooks.json (shared): SessionStart, PreToolUse, PostToolUse, Stop → scripts/policy.py
 policies/         own topics (lifecycle, release, review, setup, …) + the shared ones; registry.json
                   (built: own topics merged with ../shared/policies/registry.json)
 scripts/          lifecycle.py (sio init|change|handoff|reconcile|context|source|env), stages.py (sio items|correct|
-                  release|coverage|plan|config), templates.py (sio templates),
+                  release|coverage|plan|config), templates.py (sio templates), promote.py (sio proto),
                   policy.py (guard, hooks, sio-policy), delegate.py (sio-delegate), cost.py (sio-cost)
                   (those five shared), check_setup.sh, route.sh, publish_pages.sh; build_plugin.py (source only)
 templates/        (shared) Tier A skeletons; docs.*.json; the global context block; implementation/ (28 project templates, common/, docs-site/)
@@ -56,6 +56,7 @@ tests/            test_policy_guard.py (29 cases), test_stages.py (the stage com
 | Setup | `specitout-setup` | — | `check_setup.sh`, `sio config` | setup, delegation |
 | Initialize | `sdd-init` | project-initializer | `sio init`, `sio templates` | lifecycle, impl-common, docs-sites |
 | Define · ingest · spikes | `sdd-define`, `sdd-research` | definition-author/-reviewer, ingest-analyst, researcher | `sio source add · ingest`, `sio change` | definition, change-control |
+| Adopt a graduated prototype | `sdd-adopt-prototype` | prototype-analyst | `sio proto status · evidence · coverage` | adoption, review-policy |
 | Design (design tier, MockItOut drafts) | `sdd-design` | ux-designer, ux-reviewer, verdict-drafter | `sio change drafts · start · record`, `sio-docs coverage --tier design` | design-format, change-control |
 | Architect (ArchItOut drafts) | `sdd-architect` | architecture-author/-reviewer | `sio change …`, `sio-docs promote · suspects` | architecture |
 | Specify · release · hand-off | `sdd-specify`, `sdd-revise`, `sdd-apply`, `sdd-handoff`, `sdd-build` | spec-author/-reviewer/-reader | `sio change apply`, `sio handoff` | spec-format, versioning |
@@ -67,7 +68,7 @@ tests/            test_policy_guard.py (29 cases), test_stages.py (the stage com
 | Trace · coverage · cost | `sdd-trace` | spec-reader | `sio coverage`, `sio-cost report` | conventions, delegation |
 | Capture | `sdd-capture`, `vault-*` | vault-scribe/-librarian/-curator | `sio-vault` | vault-capture, vault-retrieval |
 
-Prototypes: the VibeItOut plugin. A graduated prototype becomes a SpecItOut project (`vibe-graduate`), rebuilt under the `fast-track` preset.
+Prototypes: the VibeItOut plugin. A graduated prototype becomes a SpecItOut project (`vibe-graduate`), rebuilt under the `fast-track` preset: `sdd-adopt-prototype` analyses the frozen prototype (`sio proto`) and every production item cites its origin as `Proto:ID@version`.
 
 ## Install and enable (Claude Code)
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-proposal.32 — 2026-11-26
+- **Adopting a graduated VibeItOut prototype.** New `sio proto` (scripts/promote.py) reads the frozen prototype at its tags, never its worktrees: `status` (the `Proto` reference, `graduated_from`, tags, versions, SRC-1..4, preset), `evidence` (every item with its change records, as-built corrections and reverse-engineering; unstable items; bugs per requirement; refactor commits; deferred issues; the health snapshot and known gaps recorded at freeze; test cases) and `coverage` (each prototype item against the `source: [Proto:ID@version]` citations of this repository's items: carried, not carried, unresolved, pinned to another version, marked new).
+- New skill `sdd-adopt-prototype` (status, an adoption spike and one clarification per known gap, `prototype-analyst`, the owner's sitting, architecture first, then features, design and requirements, coverage) and agent `prototype-analyst` (candidates per evidence class, each citing `Proto:ID@version`). New policy topic `adoption` (evidence classes, order, trace and characterization tests), guarded on `sio proto`.
+
 ## 2.0.0-proposal.31 — 2026-11-26
 - **The Design stage works in the design tier (P79).** `sio init --design auto|yes|no` places a design tier in every layout: its own `<name>-Design` repository (federated), beside the definition and specification (consolidated; the site's Design section comes from `design/outline.md`), or with the code. When there is one, the definition loses its old `design` (UX-n) collection and the specification may cite design IDs.
 - **The `standalone` layout is back**, for a product too small for separate document repositories: definition, design, specification and code in one repository, following the standard process (unlike a VibeItOut prototype, whose requirements come from its code). `sio graduate --to … --layout standalone` in VibeItOut uses it.

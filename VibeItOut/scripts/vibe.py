@@ -15,7 +15,7 @@ health and graduation.
                       the docs commit, then the code commit carrying Issue:, Docs: and Spec-Ref: trailers
     sio health [--run-tests] [--mark-audit]
                       decay signals from git and files; status green|amber|red with advice
-    sio graduate --check [--run-tests] | --freeze [--apply]
+    sio graduate --check [--run-tests] | --freeze [--known-gap T ...] [--apply]
                | --to DIR --name N --layout federated|consolidated|standalone [--impl-kind …] [--apply]
 
 Every command prints one JSON document. Errors print {"error": …} and exit 1 (a refusal or a failed
@@ -838,15 +838,28 @@ def cmd_graduate(a) -> dict:
         st = proto.run_state()
         if st.get("state") in ("playing", "pausing"):
             problems.append("the queue is running — `sio run stop` first")
-        plan = {"tags": {main_tag: "main", docs_tag: proto.branch}, **proto.versions()}
+        issues_tag = f"{main_tag}-issues"
+        has_issues = run(["git", "rev-parse", "--verify", "--quiet", "refs/heads/issues"], proto.main, check=False).returncode == 0
+        tags = {main_tag: "main", docs_tag: proto.branch, **({issues_tag: "issues"} if has_issues else {})}
+        if has_issues and tag_exists(proto.main, issues_tag):
+            problems.append(f"tag {issues_tag} exists")
+        plan = {"tags": tags, **proto.versions(), "known_gaps": a.known_gap or []}
         if problems:
             raise Refusal("cannot freeze: " + "; ".join(problems))
         if not a.apply:
             return {"dry_run": True, **plan, "next": "rerun with --apply"}
         git(proto.main, "tag", "-a", main_tag, "-m", f"{proto.name} prototype frozen (definition {plan['definition']})", "main")
         git(proto.main, "tag", "-a", docs_tag, "-m", f"{proto.name} prototype documents frozen", proto.branch)
+        if has_issues:
+            git(proto.main, "tag", "-a", issues_tag, "-m", f"{proto.name} prototype issues frozen", "issues")
+        # the evidence the production project's promotion analysis reads (SpecItOut `sio proto evidence`)
+        h = cmd_health(argparse.Namespace(run_tests=False, mark_audit=False))
+        health = {k: h.get(k) for k in ("status", "advice", "churn_hot", "large_files", "duplicate_blocks", "todo",
+                                        "unstable_items", "since_refactor", "uncited_files", "suspects")}
+        health["tests"] = {k: h["tests"].get(k) for k in ("files", "source_files", "ratio")}
         st["frozen"] = {"tag": main_tag, "docs_tag": docs_tag, "at": dt.datetime.now().isoformat(timespec="seconds"),
-                        **proto.versions()}
+                        **({"issues_tag": issues_tag} if has_issues else {}), **proto.versions(),
+                        "known_gaps": a.known_gap or [], "health": health}
         st["state"] = "stopped"
         proto.save_run(st)
         return {"frozen": True, **plan}
@@ -905,7 +918,10 @@ def cmd_graduate(a) -> dict:
         if mp.exists():
             m = json.loads(mp.read_text())
             m["references"] = [x for x in m.get("references") or [] if x.get("name") != "Proto"] + [refs(repo)]
-            m["graduated_from"] = {"prototype": proto.name, "tag": frozen["tag"]}
+            m["graduated_from"] = {"prototype": proto.name, "tag": frozen["tag"], "docs_tag": frozen["docs_tag"],
+                                   **({"issues_tag": frozen["issues_tag"]} if frozen.get("issues_tag") else {}),
+                                   "known_gaps": frozen.get("known_gaps") or [], "health": frozen.get("health")}
+            m.setdefault("review", {})["preset"] = "fast-track"      # review-policy: a production rebuild
             mp.write_text(json.dumps(m, indent=2) + "\n")
         sp = repo / ".claude" / "settings.json"
         s = json.loads(sp.read_text()) if sp.exists() else {}
@@ -923,7 +939,8 @@ def cmd_graduate(a) -> dict:
         p.write_text(source_record(n, title, text))
         written.append(str(p))
     return {"applied": True, **plan, "sources_written": written, "specitout_init": life_out,
-            "next": "open the new definition project with the specitout plugin; prototype-analyst reads the prototype in full"}
+            "next": "open the new definition project with the specitout plugin and run its sdd-adopt-prototype skill "
+                    "(sio proto status, then prototype-analyst)"}
 
 
 # ---------------------------------------------------------------------------
@@ -1002,6 +1019,7 @@ def parser() -> Parser:
     g.add_argument("--check", action="store_true"); g.add_argument("--freeze", action="store_true"); g.add_argument("--to")
     s.add_argument("--name"); s.add_argument("--layout", choices=["federated", "consolidated", "standalone"])
     s.add_argument("--run-tests", action="store_true"); s.add_argument("--apply", action="store_true")
+    s.add_argument("--known-gap", action="append", help="with --freeze: a readiness point the developer accepts (repeatable)")
     for f in ("--impl-kind", "--lang", "--platform", "--framework", "--targets", "--deps", "--template"):
         s.add_argument(f)
     s = sub.add_parser("hook"); s.add_argument("event", choices=["session-start", "pre-tool"])

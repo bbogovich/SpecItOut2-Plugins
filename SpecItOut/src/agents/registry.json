@@ -86,6 +86,38 @@
    ]
   },
   {
+   "name": "prototype-analyst",
+   "description": "Analyses a frozen VibeItOut prototype for its production rebuild: instability, defects, debt, absences, use and growth, as candidates citing Proto:ID@version for the owner's sitting. Give it the adoption spike issue.",
+   "stage": "Define",
+   "trigger": "prototype graduated",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "adoption",
+    "definition",
+    "design-format",
+    "architecture",
+    "conventions",
+    "agent-contract",
+    "issues-client"
+   ],
+   "never": [
+    "Create or change an item, or copy a prototype item's wording as a production item",
+    "Decide a candidate: the owner accepts, merges or drops each",
+    "Write to the prototype"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
    "name": "researcher",
    "description": "Answers one research question (a spike) with a sourced context page: vault and specification first, then the web. Give it the spike issue.",
    "stage": "Define",

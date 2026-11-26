@@ -79,6 +79,20 @@ f"""1. `sio-policy need design-format change-control issues-client`.
 4. Set the issue `ready` and report; the Architect's verdict and the PO decide.
 5. {COST}""")
 
+S["sdd-adopt-prototype"] = ("Use in a project graduated from a VibeItOut prototype (`graduated_from` in its manifest) to analyse the frozen prototype and plan the production rebuild: evidence, candidates, architecture first, then features, design and requirements citing `Proto:ID@version`.",
+f"""1. `sio-policy need adoption review-policy definition issues-client`.
+2. `sio proto status`; fix what it reports missing. File one `spike` issue, "Adopt prototype <name>", and
+   one `clarification` issue per known gap it lists.
+3. Delegate `prototype-analyst` with the spike: it reads `sio proto evidence` and the prototype at its tags,
+   and comments the candidates (architecture decisions, features, design, requirements, drops).
+4. The owner's sitting: accept, merge or drop each candidate; each drop or merge, with its reason, is a
+   comment on the spike.
+5. Architecture first (`sdd-architect`), then features (`sdd-define`), design (`sdd-design`) and requirements
+   (`sdd-specify`), each citing `source: [Proto:ID@version]` or `[new]`; kept prototype test cases become
+   characterization tests (`sdd-test-plan`).
+6. `sio proto coverage` in each repository after each sitting; close the spike when nothing is left to adopt.
+7. {COST}""")
+
 S["sdd-architect"] = ("Use when a feature change has local or global architectural impact, an `architecture` issue exists, elements, entities, decisions or views change, or drafts made in ArchItOut must be adopted.",
 f"""1. `sio-policy need architecture change-control issues-client`.
 2. Drafts made in ArchItOut: `sio change drafts`, then `sio change start <issue> <IDs…>` adopts them.
