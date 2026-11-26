@@ -1,0 +1,311 @@
+{
+  "title": "{{name}} Design",
+  "source": "design",
+  "docs_prefix": "",
+  "pages": "plans",
+  "page_version_key": "design_version",
+  "upstream": [
+    "definition"
+  ],
+  "id_pattern": "^(UC|FL|SCR|DLG|UXR)-[A-Z0-9]+-\\d+[a-z]?$|^JR-[A-Z0-9]+$|^(APP|PAT|ST|TOK|CMP|LIB|UXD|UXQ)-\\d+$",
+  "tracked": [
+    ".md",
+    ".html",
+    ".mmd",
+    ".mockitdown",
+    ".css",
+    ".svg"
+  ],
+  "tracked_binary": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp"
+  ],
+  "external_prefixes": [
+    "F-",
+    "PER-",
+    "SRC-"
+  ],
+  "labels": {
+    "all": "All personas"
+  },
+  "collections": {
+    "usecases": {
+      "dir": "usecases",
+      "file": "usecase.md",
+      "prefix": [
+        "UC"
+      ],
+      "letters": "GPTSXOKW",
+      "view": "usecase",
+      "template": {
+        "clauses": [
+          [
+            "G1",
+            "TODO — the goal, one sentence"
+          ],
+          [
+            "P1",
+            "TODO — a precondition"
+          ],
+          [
+            "T1",
+            "TODO — the trigger"
+          ],
+          [
+            "S1",
+            "TODO — step 1, naming the screen it uses"
+          ],
+          [
+            "O1",
+            "TODO — the outcome and what is recorded"
+          ]
+        ],
+        "prose": "TODO — what explains this use case (not obligations: those are clauses).\n"
+      }
+    },
+    "flows": {
+      "dir": "flows",
+      "file": "flow.md",
+      "prefix": [
+        "FL"
+      ],
+      "letters": "N",
+      "view": "flow",
+      "template": {
+        "clauses": [
+          [
+            "N1",
+            "start \"TODO\" → N2"
+          ],
+          [
+            "N2",
+            "end \"TODO\""
+          ]
+        ],
+        "prose": ""
+      }
+    },
+    "screens": {
+      "dir": "screens",
+      "file": "screen.md",
+      "prefix": [
+        "SCR",
+        "DLG"
+      ],
+      "letters": "ESIA",
+      "view": "screen",
+      "template": {
+        "clauses": [
+          [
+            "E1",
+            "TODO element | content source | behaviour"
+          ],
+          [
+            "S1",
+            "state TODO: condition → what is shown"
+          ],
+          [
+            "I1",
+            "entry: TODO"
+          ]
+        ],
+        "prose": "TODO — what this screen is for.\n"
+      }
+    },
+    "journeys": {
+      "dir": "journeys",
+      "file": "journey.md",
+      "prefix": [
+        "JR"
+      ],
+      "letters": "JHB",
+      "view": "journey",
+      "template": {
+        "clauses": [
+          [
+            "J1",
+            "sitting 1 · UC-… · TODO min"
+          ]
+        ],
+        "prose": ""
+      }
+    },
+    "app": {
+      "dir": "structure",
+      "file": "app.md",
+      "prefix": [
+        "APP"
+      ],
+      "letters": "VNWR",
+      "view": "item",
+      "template": {
+        "clauses": [
+          [
+            "V1",
+            "TODO — a view"
+          ]
+        ],
+        "prose": ""
+      }
+    },
+    "patterns": {
+      "dir": "structure",
+      "file": "pattern.md",
+      "prefix": [
+        "PAT"
+      ],
+      "letters": "RX",
+      "view": "item",
+      "template": {
+        "clauses": [
+          [
+            "R1",
+            "TODO — a rule"
+          ]
+        ],
+        "prose": ""
+      }
+    },
+    "states": {
+      "dir": "structure",
+      "file": "states.md",
+      "prefix": [
+        "ST"
+      ],
+      "letters": "STV",
+      "view": "item",
+      "template": {
+        "clauses": [
+          [
+            "S1",
+            "state TODO"
+          ],
+          [
+            "T1",
+            "S1 → S1 — TODO when"
+          ]
+        ],
+        "prose": ""
+      }
+    },
+    "requirements": {
+      "dir": "requirements",
+      "file": "requirement.md",
+      "prefix": [
+        "UXR"
+      ],
+      "letters": "CV",
+      "view": "item",
+      "template": {
+        "clauses": [
+          [
+            "C1",
+            "TODO — the requirement, MUST or SHOULD"
+          ],
+          [
+            "V1",
+            "TODO — how it is verified"
+          ]
+        ],
+        "prose": ""
+      }
+    },
+    "tokens": {
+      "dir": "system",
+      "file": "token.md",
+      "prefix": [
+        "TOK"
+      ],
+      "letters": "KESU",
+      "view": "item",
+      "template": {
+        "clauses": [
+          [
+            "K1",
+            "TODO — value (light) · value (dark)"
+          ]
+        ],
+        "prose": ""
+      }
+    },
+    "components": {
+      "dir": "system",
+      "file": "component.md",
+      "prefix": [
+        "CMP"
+      ],
+      "letters": "KESU",
+      "view": "item",
+      "template": {
+        "clauses": [
+          [
+            "E1",
+            "TODO — element"
+          ]
+        ],
+        "prose": ""
+      }
+    },
+    "libraries": {
+      "dir": "system",
+      "file": "library.md",
+      "prefix": [
+        "LIB"
+      ],
+      "letters": "KESU",
+      "view": "item",
+      "template": {
+        "clauses": [
+          [
+            "U1",
+            "TODO — usage rule"
+          ]
+        ],
+        "prose": ""
+      }
+    },
+    "decisions": {
+      "dir": "decisions",
+      "file": "decision.md",
+      "prefix": [
+        "UXD"
+      ],
+      "letters": "DYA",
+      "view": "item",
+      "template": {
+        "clauses": [
+          [
+            "D1",
+            "TODO — the decision"
+          ],
+          [
+            "Y1",
+            "TODO — why"
+          ]
+        ],
+        "prose": ""
+      }
+    },
+    "questions": {
+      "dir": "questions",
+      "file": "question.md",
+      "prefix": [
+        "UXQ"
+      ],
+      "letters": "QOR",
+      "view": "item",
+      "template": {
+        "clauses": [
+          [
+            "Q1",
+            "TODO — the question"
+          ]
+        ],
+        "prose": ""
+      }
+    }
+  }
+}

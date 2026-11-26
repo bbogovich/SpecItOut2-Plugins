@@ -34,6 +34,10 @@ The tool is deterministic and standard-library only. Commands:
     sio-docs ledger diff ID                   the clause changes since the version the ledger records
     sio-docs ledger page                      regenerate the site's requirements-status page from the ledger
     sio-docs promote ID --summary S [--issue I]   move a scoped item to its global folder, recorded
+    sio-docs coverage [--tier T]               coverage warnings of a tier built from page plans (P79 §16)
+
+A tier whose docs.json entry says `"pages": "plans"` (the design tier, P79) is assembled from an outline and page
+plans by sio_pages.py instead of slots; see that module.
 
 Configuration is `.specitout/docs.json` at the project root; see the project README.
 """
@@ -162,7 +166,7 @@ def next_label(prefix: str, used: set[str]) -> str:
 # ---------------------------------------------------------------------------
 
 DERIVED = {"id", "version", "rev", "hash", "date", "refs"}   # never diffed; written by the tool
-REF = re.compile(r"\b(?:R|F|A|M|UC|UX|ADR)-(?:[A-Z]+-)?\d+\b")
+REF = re.compile(r"\b(?:R|F|A|M|UC|UX|ADR|FL|SCR|DLG|UXR|UXD|UXQ)-(?:[A-Z]+-)?\d+\b")
 
 
 def derive_refs(st: State) -> list[str]:
@@ -211,29 +215,52 @@ class Item:
         return self.state.meta
 
 
-def tracked_files(folder: Path, primary: str, item_dirs: set[Path]) -> dict[str, str]:
+BINARY_MARK = "\0binary sha256:"   # a tracked binary file (an image mockup) is versioned by its hash (P79, D44)
+
+
+def tracking(cfg: dict) -> tuple[tuple, tuple]:
+    """The tier's tracked file suffixes: text (diffed in change records) and binary (recorded by hash)."""
+    return tuple(cfg.get("tracked", [".md"])), tuple(cfg.get("tracked_binary", []))
+
+
+def tracked_files(folder: Path, primary: str, item_dirs: set[Path], suffixes: tuple = (".md",),
+                  binary: tuple = ()) -> dict[str, str]:
     files = {}
     for p in sorted(folder.rglob("*")):
-        if not p.is_file() or p.suffix != ".md":
+        if not p.is_file() or p.name == ".DS_Store" or p.suffix.lower() not in suffixes + binary:
             continue
         rel = p.relative_to(folder).as_posix()
         if rel == primary or rel in RESERVED or CR_FILE.match(rel) or rel.startswith(".draft/"):
             continue
         if any(d != folder and folder in d.parents and d in p.parents for d in item_dirs):
             continue   # belongs to an item nested below this one (a scoped item)
-        files[rel] = p.read_text()
+        if p.suffix.lower() in binary:
+            files[rel] = BINARY_MARK + hashlib.sha256(p.read_bytes()).hexdigest()[:16] + "\n"
+        else:
+            files[rel] = p.read_text()
     return files
 
 
-def read_state(folder: Path, primary: str, item_dirs: set[Path]) -> State:
+def read_state(folder: Path, primary: str, item_dirs: set[Path], suffixes: tuple = (".md",),
+               binary: tuple = ()) -> State:
     meta, body = parse_fm((folder / primary).read_text())
-    return State(meta, parse_clauses(body), tracked_files(folder, primary, item_dirs))
+    return State(meta, parse_clauses(body), tracked_files(folder, primary, item_dirs, suffixes, binary))
+
+
+def copy_binaries(st: State, src: Path, dst: Path) -> None:
+    """Binary tracked files are not written from a state (it holds only their hash): copy them."""
+    for rel, v in st.files.items():
+        if v.startswith(BINARY_MARK) and (src / rel).exists():
+            (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src / rel, dst / rel)
 
 
 def write_state(folder: Path, primary: str, st: State) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / primary).write_text(dump_fm(st.meta) + "\n" + dump_clauses(st.clauses))
     for rel, text in st.files.items():
+        if text.startswith(BINARY_MARK):
+            continue
         p = folder / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text)
@@ -588,7 +615,7 @@ def load_items(t: Tier) -> None:
     dirs = {d for d, _ in found}
     for folder, kind in found:
         prim = t.collections[kind]["file"]
-        st = read_state(folder, prim, dirs)
+        st = read_state(folder, prim, dirs, *tracking(t.cfg))
         it = Item(folder.name, kind, folder, prim, st)
         for p in folder.iterdir():
             m = CR_FILE.match(p.name)
@@ -847,6 +874,10 @@ def build_tier(t: Tier, out_docs: Path | None = None, at: str | None = None) -> 
                     st.meta[k] = it.meta[k]
             it.state = st
             it.crs = [c for c in it.crs if vkey(c[1].get("version") or "pending") <= vkey(at)]
+    if plans_mode(t):
+        result = site_of(t).build()
+        write_docs(out_docs, result)
+        return result
     placed = page_items(t)
     narrative = t.src / t.cfg.get("narrative", "narrative")
     result: dict[str, str] = {}
@@ -888,6 +919,32 @@ def build_tier(t: Tier, out_docs: Path | None = None, at: str | None = None) -> 
                 fm_text = re.sub(r"^updated: .*$", f"updated: {date}", fm_text, count=1, flags=re.M)
             text = fm_text + body
         result[rel] = text
+    write_docs(out_docs, result)
+    return result
+
+
+def plans_mode(t: Tier) -> bool:
+    return t.cfg.get("pages") == "plans"
+
+
+def pages_module():
+    """sio_pages, beside this file (imported on demand: only page-plan tiers need it)."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import sio_pages
+    return sio_pages
+
+
+def site_of(t: Tier):
+    """The page-plan site of a tier (sio_pages.Site), with the upstream tiers of the same project it cites."""
+    sio_pages = pages_module()
+    tiers = load_project(t.root)["tiers"]
+    ups = [load_tier(t.root, u) for u in t.cfg.get("upstream", []) if isinstance(u, str) and u in tiers and u != t.name]
+    return sio_pages.Site(t, ups)
+
+
+def write_docs(out_docs: Path | None, result: dict) -> None:
     if out_docs is not None:
         if out_docs.exists():
             for p in out_docs.rglob("*"):
@@ -900,17 +957,25 @@ def build_tier(t: Tier, out_docs: Path | None = None, at: str | None = None) -> 
                 dst.write_bytes(content)
             else:
                 dst.write_text(content)
-    return result
 
 
 def build_site_config(root: Path) -> None:
+    """mkdocs.yml from site.yml; a tier built from page plans contributes the nav, generated from its outline."""
     proj = load_project(root)
     site = root / proj.get("site", "site.yml")
+    out = root / proj.get("mkdocs", "mkdocs.yml")
     if site.exists():
-        (root / "mkdocs.yml").write_text(
-            "# GENERATED by tools/sio_docs.py build from " + site.relative_to(root).as_posix()
-            + " — edit that file, not this one.\n" + site.read_text())
-    write_site_requirements(root, (root / "mkdocs.yml").read_text() if (root / "mkdocs.yml").exists() else "")
+        text = site.read_text()
+        if not re.search(r"^nav:", text, re.M):
+            for name in proj["tiers"]:
+                t = load_tier(root, name)
+                if plans_mode(t):
+                    text = text.rstrip("\n") + "\n\n" + pages_module().outline_to_nav(t.src / "outline.md")
+                    break
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("# GENERATED by sio-docs build from " + site.relative_to(root).as_posix()
+                       + " — edit that file, not this one.\n" + text)
+    write_site_requirements(out.parent, out.read_text() if out.exists() else "")
 
 
 def write_site_requirements(root: Path, cfg: str) -> Path | None:
@@ -1033,12 +1098,14 @@ def check_tier(t: Tier) -> list[str]:
             lastv = it.crs[-1][1].get("version")
             if lastv != m.get("version"):
                 errs.append(f"{it.id}: version {m.get('version')} != newest change record {lastv}")
-        page = resolve_page(t, m.get("page"))
+        page = resolve_page(t, m.get("page")) if not plans_mode(t) else None
         if page and page not in pages:
             errs.append(f"{it.id}: page {page} has no narrative page")
         elif page and f"<!-- slot: {m.get('slot') or 'main'} -->" not in pages[page]:
             errs.append(f"{it.id}: slot {m.get('slot') or 'main'} not found on {page}")
         for k in ("source", "uses", "realizes", "requires", "serves", "constrains", "constrained_by", "scope"):
+            if plans_mode(t):
+                break                    # sio_pages checks a design tier's relations (they may cite upstream tiers)
             for ref in m.get(k) or []:
                 if ref and ref.split(".")[0] in ids or ":" in str(ref) or not idref.fullmatch(str(ref).split(".")[0]):
                     continue
@@ -1076,6 +1143,9 @@ def check_tier(t: Tier) -> list[str]:
             errs.append(f"docs/{t.docs_prefix}{rel}: missing — run sio-docs build")
         elif (p.read_bytes() if isinstance(content, bytes) else p.read_text()) != content:
             errs.append(f"docs/{t.docs_prefix}{rel}: differs from the source — hand-edited, or run sio-docs build")
+    if plans_mode(t):
+        errs += site_of(t).check()[0]      # outline, page plans, relations, clauses, mockups, flows (P79 §16)
+        return errs
     # Navigation: every nav target exists, every page is in the nav.
     proj = load_project(t.root)
     site = t.root / proj.get("site", "site.yml")
@@ -1099,14 +1169,21 @@ def cmd_new(root: Path, a) -> None:
     proj = load_project(root)
     tname = a.tier or next(iter(proj["tiers"]))
     t = load_tier(root, tname)
-    coll = a.collection or next(iter(t.collections))
+    coll = a.collection or (collection_for(t, a.id) if plans_mode(t) else None) or next(iter(t.collections))
     c = t.collections[coll]
     folder = (t.src / c["dir"] / a.id) if not a.within else (t.items[a.within].folder / coll / a.id)
     if folder.exists():
         raise SystemExit(f"{a.id} exists")
     folder.mkdir(parents=True)
-    meta = {"id": a.id, "title": a.title, "status": "draft", "version": "pending", "rev": 0,
-            "page": a.page, "slot": a.slot or "main", "order": a.order or 999}
+    if plans_mode(t):        # placed by page plans, not by page/slot (P79 §11)
+        meta = {"id": a.id, "title": a.title, "status": "draft", "version": "pending", "rev": 0, "maturity": "stub"}
+        if len(a.id.split("-")) == 3:
+            meta["area"] = a.id.split("-")[1]
+        if a.order:
+            meta["order"] = a.order
+    else:
+        meta = {"id": a.id, "title": a.title, "status": "draft", "version": "pending", "rev": 0,
+                "page": a.page, "slot": a.slot or "main", "order": a.order or 999}
     if a.within:
         meta["scope"] = a.within
     tpl = c.get("template", {"clauses": [["C1", "TODO — one obligation per clause, RFC 2119 keyword."], ["V1", "TODO — what fails if C1 is violated."]],
@@ -1117,12 +1194,19 @@ def cmd_new(root: Path, a) -> None:
     print(folder)
 
 
+def collection_for(t: Tier, item_id: str) -> str | None:
+    """The collection whose `prefix` list names the ID's prefix (UC-DEF-05 → usecases)."""
+    pre = item_id.split("-")[0]
+    return next((k for k, c in t.collections.items() if pre in c.get("prefix", [])), None)
+
+
 def cmd_draft(root: Path, a) -> None:
     t, it = find_item(root, a.id)
     d = it.folder / ".draft"
     if d.exists():
         raise SystemExit(f"{a.id} already has a draft in {d}")
     write_state(d, it.primary, it.state)
+    copy_binaries(it.state, it.folder, d)
     print(d)
 
 
@@ -1157,12 +1241,13 @@ def cmd_record(root: Path, a) -> None:
     d = it.folder / ".draft"
     if not d.exists():
         raise SystemExit(f"{a.id}: no draft — run sio-docs draft {a.id} and edit {d}")
-    new = read_state(d, it.primary, set())
+    new = read_state(d, it.primary, set(), *tracking(t.cfg))
     for k in ("id",):
         new.meta[k] = it.meta[k]
     head = {"kind": a.kind, "version": "pending", "date": a.date or _dt.date.today().isoformat(),
             "issue": a.issue, "summary": a.summary}
     cr = record_change(it, new, {k: v for k, v in head.items() if v is not None})
+    copy_binaries(new, d, it.folder)
     shutil.rmtree(d)
     print(cr)
 
@@ -1276,7 +1361,8 @@ def cmd_changes(root: Path, a) -> None:
         print()
     print(f"# {n} item(s) changed in ({a.frm}, {a.to}]")
 
-CITES = ("requires", "constrained_by", "source", "uses", "serves", "realizes", "constrains")
+CITES = ("requires", "constrained_by", "source", "uses", "serves", "realizes", "constrains",
+         "screens", "persona", "flow", "uxr", "satisfies", "over", "applies_to", "affects", "design")
 
 
 def cmd_lens(root: Path, a) -> None:
@@ -1511,7 +1597,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="sio-docs", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default=".")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("build", "check", "map"):
+    for c in ("build", "check", "map", "coverage"):
         s = sub.add_parser(c)
         s.add_argument("--tier")
         if c == "build":
@@ -1551,6 +1637,15 @@ def main(argv=None) -> int:
             bad += len(errs)
             print(f"{n}: {'OK' if not errs else f'{len(errs)} problem(s)'}")
         return 1 if bad else 0
+    elif a.cmd == "coverage":
+        names = [a.tier] if a.tier else list(load_project(root)["tiers"])
+        for n in names:
+            t = load_tier(root, n)
+            if plans_mode(t):
+                errs, warns = site_of(t).check()
+                for w in warns:
+                    print(f"  warn [{n}] {w}")
+                print(f"{n}: {len(warns) - 1} coverage warning(s), {len(errs)} error(s) (sio-docs check)")
     elif a.cmd == "map":
         print(write_map(load_tier(root, a.tier)))
     else:

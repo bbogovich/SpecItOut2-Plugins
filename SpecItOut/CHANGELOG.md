@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-proposal.28 — 2026-11-25
+- **The design tier's format and tooling (P79 phase 0).** `sio-docs` builds a tier whose `docs.json` entry says `"pages": "plans"` from an outline and page plans (new `lib/sio_pages.py`): `outline.md` generates the nav; page plans place items with `each`, `list`, `include` and `diagram` directives and `{{area …}}`/`{{count …}}` placeholders; per-kind render templates (`templates/design/templates/`, overridable in the tier) render clause groups, links, reverse relations (`^screens`) and stub text. `templates/docs.design.json` declares the eleven design kinds (use cases, flows, screens and dialogs, journeys, app structure, patterns, state models, UX requirements, tokens, components, libraries, decisions, questions) with their clause letters and ID prefixes; `templates/design/` is the tier skeleton.
+- Mockups: `mockup.html`, a `*.mockitdown` file (emitted as a `mockitdown` fence for the site's extension) or an image with marker positions in `callouts.md`; callouts render as the callout list. Flows render their `N` clauses as a flowchart, or a hand-drawn `chart.mmd` that the check holds to the clauses.
+- `sio-docs check` on such a tier adds P79 §16's errors: unresolved and downstream references, clause letters a kind does not allow, alternatives citing missing steps, markers without callouts and the reverse, callouts and flow nodes citing missing clauses, items rendered in full twice or never, outline and page plans out of step. `sio-docs coverage` prints the warnings (unreached screens, incomplete use cases, maturity counts).
+- Tracked files are configurable per tier (`tracked`, `tracked_binary`); a binary (an image mockup) is versioned by its hash and copied through drafts and records. Existing tiers keep tracking `.md` only, so their hashes are unchanged.
+- `tests/test_design_tier.py`.
+
 ## 2.0.0-proposal.27 — 2026-11-25
 - **SpecItOut's legacy prototype mode is removed; VibeItOut is the prototyping workflow.** Gone: the `sdd-prototype` skill, the `prototype` policy topic, the `prototype` review preset, and the `standalone` and `prototype` init layouts (`sio init` makes `federated` or `consolidated`). A prototype starts with VibeItOut's `vibe-init`; a production project built from one comes from `vibe-graduate` and is rebuilt under `fast-track`.
 - Shared `lifecycle.py` keeps the `prototype` kind and preset handling that VibeItOut's own manifests use.

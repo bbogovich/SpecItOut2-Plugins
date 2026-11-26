@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-proposal.24 — 2026-11-25
+- Shared files updated: `sio-docs` supports the design tier (P79 phase 0: page plans, per-kind templates, mockups, flows, checks); `templates/docs.design.json` and the `templates/design/` skeleton. VibeItOut does not create a design tier yet (step 2).
+
 ## 0.1.0-proposal.23 — 2026-11-25
 - Shared files updated: `lifecycle.py` no longer offers SpecItOut's old `standalone`/`prototype` layouts (VibeItOut's own `init --layout prototype` is unchanged); `issues-client` and `docs-sites` policies describe VibeItOut prototypes instead of the old preset and standalone layout.
 
