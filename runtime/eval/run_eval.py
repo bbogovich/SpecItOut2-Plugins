@@ -55,11 +55,11 @@ out = []
 for c in cases:
     t0 = time.perf_counter()
     if hasattr(Q, "_hybrid_seeds"):
-        seeds, info = Q._hybrid_seeds(db, c["query"], opts, 10)
+        seeds, info = Q._hybrid_seeds(db, c["query"], {**opts, **({"also": c["alts"]} if c.get("alts") else {})}, 10)
     else:
         seeds, info = Q.search(db, c["query"], {**opts, "limit": 10}), None
     t1 = time.perf_counter()
-    ctx = Q.context(db, c["query"], dict(opts))
+    ctx = Q.context(db, c["query"], {**opts, **({"also": c["alts"]} if c.get("alts") else {})})
     t2 = time.perf_counter()
     paths = [r["path"] for r in seeds.get("results", [])]
     answer = [m["path"] for m in ctx.get("matches", [])] + [n["path"] for n in (ctx.get("graph") or {}).get("nodes") or []]

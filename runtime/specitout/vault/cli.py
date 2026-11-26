@@ -153,6 +153,8 @@ RETRIEVAL SIGNALS AND SWITCHES
 COMMON FLAGS
   --limit N --depth N --rel <rel|group,...> --type T --tag T
   --keyword K[,K]           Narrow the search scope; repeatable, ANDed
+  --also "A | B"            context: up to three alternative phrasings of the question, fused with it
+                            by reciprocal rank (different vocabulary: synonyms, symptom vs cause)
   --project P[,P]           search/context: keep notes in any of these projects (ids from
                             `vg projects`); seeds only, expansion still reaches general notes
   --typed-only --include-stale --pretty --vault PATH --db PATH
