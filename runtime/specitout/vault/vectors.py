@@ -49,43 +49,150 @@ DUPLICATE_AT = 0.97
 LINK_OR_SUPERSEDE_AT = 0.90   # below the refusal: named as "link or supersede" rather than merely similar
 SIMILAR_PAIRS = (0.90, 0.97)  # R-VAULT-047
 RRF_K = 60                   # R-VAULT-045
-WEAK_MATCH = 0.70            # below this best-chunk similarity a match is reported as weak (calibrated in eval)
-VECTOR_FLOOR = 0.60          # vector hits below this never seed (calibrated in eval)
+WEAK_MATCH = float(os.environ.get("VG_WEAK_AT") or 0.70)       # below this best-chunk similarity a match is reported as weak (calibrated in eval)
+VECTOR_FLOOR = float(os.environ.get("VG_VECTOR_FLOOR") or 0.60)  # vector hits below this never seed (calibrated in eval)
 
 
 # ── chunking ──────────────────────────────────────────────────────────────────
 
-def chunk_note(title: str, keywords: list, body: str) -> list[dict]:
+# Retrieval experiments (branch vault-retrieval-experiments): chunk prefix and enrichment keys.
+#   prefix "title"   — title + keywords (the 0.12 behaviour, default)
+#   prefix "lead"    — + the note's opening sentence and the parent-heading path (no LLM)
+#   prefix "summary" — + the one-sentence summary from the enrichment file (LLM, proposal 1)
+#   keys             — enrichment file (questions.jsonl): each question, and the queries + aliases, become
+#                      extra chunks (heading "", so a hit reads the note from the top) — doc2query/multivector
+_CHUNK: dict = {"prefix": "title", "keys": None, "keys_path": None}
+
+
+def configure_chunking(cfg: dict | None) -> dict:
+    """Chunk options from `chunking` in the configuration, or VG_CHUNK_PREFIX / VG_ENRICH."""
+    c = dict((cfg or {}).get("chunking") or {})
+    prefix = os.environ.get("VG_CHUNK_PREFIX") or c.get("prefix") or "title"
+    keys_path = os.environ.get("VG_ENRICH") or c.get("enrichment") or None
+    _CHUNK["prefix"] = prefix
+    if keys_path != _CHUNK["keys_path"]:
+        _CHUNK["keys_path"] = keys_path
+        _CHUNK["keys"] = load_keys(keys_path) if keys_path else None
+    return _CHUNK
+
+
+def load_keys(path: str) -> dict:
+    keys: dict = {}
+    p = os.path.expanduser(path)
+    if not os.path.isfile(p):
+        return keys
+    with open(p, encoding="utf-8") as fh:
+        for line in fh:
+            try:
+                r = json.loads(line)
+                keys[r["path"]] = r            # the last record for a path wins (reruns append)
+            except (ValueError, KeyError):
+                pass
+    return keys
+
+
+def note_keys(path: str | None) -> dict | None:
+    k = _CHUNK.get("keys")
+    return k.get(path) if (k and path) else None
+
+
+_MD = re.compile(r"[*_`>#\[\]]+")
+_LABEL = re.compile(r"\A(?:\*\*)?(?:symptom|decision|definition|task|root cause|summary|context|why|fix)(?::\*\*|\*\*:|:)\s*", re.I)
+
+
+def lead_sentence(title: str, body: str, limit: int = 240) -> str:
+    """The note's opening sentence (first prose line, markdown stripped), unless it only restates the title."""
+    in_fence = False
+    for line in body.splitlines():
+        if FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        t = line.strip()
+        if in_fence or not t or HEADING.match(t) or t.startswith(("|", "- [", "![", "---", "←", "[[")) \
+                or re.fullmatch(r"(#[\w/-]+\s*)+", t):
+            continue
+        t = _MD.sub("", _LABEL.sub("", t)).strip()
+        if len(t) < 25:
+            continue
+        m = re.match(r"(.{25,}?[.!?])(\s|$)", t)
+        t = (m.group(1) if m else t)[:limit]
+        tl, ti = t.lower().rstrip(". "), title.strip().lower().rstrip(". ")
+        if tl == ti or ti.startswith(tl) or (tl.startswith(ti) and len(tl) - len(ti) < 15):
+            continue
+        return t
+    return ""
+
+
+def chunk_note(title: str, keywords: list, body: str, path: str | None = None) -> list[dict]:
     """Heading-level chunks, each prefixed with the note's title and keywords (R-VAULT-043).
     Fenced code is kept with its section; a note always yields at least one chunk."""
+    mode = _CHUNK.get("prefix") or "title"
+    keys = note_keys(path)
     prefix = title.strip()
     if keywords:
         prefix += "\n" + ", ".join(keywords)
-    sections: list[tuple[str, list[str]]] = [("", [])]
+    if mode == "lead":
+        lead = lead_sentence(title, body)
+        if lead:
+            prefix += "\n" + lead
+    elif mode == "summary" and keys and keys.get("summary"):
+        prefix += "\n" + keys["summary"]
+    sections: list[tuple[str, list[str], str]] = [("", [], "")]
     in_fence = False
+    stack: list[tuple[int, str]] = []
     for line in body.splitlines():
         if FENCE.match(line):
             in_fence = not in_fence
         m = None if in_fence else HEADING.match(line)
         if m:
-            sections.append((m.group(2).strip(), []))
+            level, name = len(m.group(1)), m.group(2).strip()
+            stack = [(l, n) for l, n in stack if l < level]
+            trail = " > ".join(n for _, n in stack if n.lower() != title.strip().lower())
+            stack.append((level, name))
+            sections.append((name, [], trail))
         else:
             sections[-1][1].append(line)
     out = []
-    for heading, lines in sections:
+    for heading, lines, trail in sections:
         text = "\n".join(lines).strip()
         if not text and heading.lower() in ("", title.strip().lower()):
             continue
         if heading.lower() == "related" and all(l.strip().startswith(("-", "*")) or not l.strip() for l in lines):
             continue   # the generated link list is graph data, not content
-        parts = [prefix] + ([heading] if heading and heading.lower() != title.strip().lower() else []) + ([text] if text else [])
+        head = heading if heading and heading.lower() != title.strip().lower() else ""
+        if head and trail and mode in ("lead", "summary"):
+            head = trail + " > " + head
+        parts = [prefix] + ([head] if head else []) + ([text] if text else [])
         out.append({"heading": heading, "text": "\n".join(parts)})
     if not out:
         out.append({"heading": "", "text": prefix})
+    if keys:
+        base = title.strip()
+        for q in keys.get("questions") or []:
+            out.append({"heading": "", "text": base + "\n" + q, "key": True})
+        extra = list(keys.get("queries") or []) + list(keys.get("aliases") or [])
+        if extra:
+            out.append({"heading": "", "text": base + "\n" + "; ".join(extra), "key": True})
     for i, c in enumerate(out):
         c["idx"] = i
         c["hash"] = hashlib.sha1(c["text"].encode("utf-8", errors="surrogatepass")).hexdigest()[:16]
     return out
+
+
+def keys_fts_text(path: str | None) -> str:
+    """Enrichment keys as full-text terms, appended to the note's body column."""
+    k = note_keys(path)
+    if not k:
+        return ""
+    return "\n".join([*(k.get("questions") or []), *(k.get("queries") or []), *(k.get("aliases") or [])])
+
+
+def query_prefix(cfg: dict | None) -> str:
+    """Instruction prefixed to the query before embedding (asymmetric models such as arctic-embed)."""
+    v = os.environ.get("VG_QUERY_PREFIX")
+    if v is None:
+        v = ((cfg or {}).get("embedder") or {}).get("queryPrefix") or ""
+    return v
 
 
 # ── vector maths (small, pure Python: means and one-off comparisons only) ────
@@ -144,6 +251,8 @@ def embedder_config(cfg: dict) -> dict:
     home = os.path.expanduser("~/.specitout")
     e.setdefault("command", os.path.join(home, "bin", "vg-embed"))
     e.setdefault("model", os.path.join(home, "models", DEFAULT_MODEL))
+    if os.environ.get("VG_EMBED_MODEL"):          # retrieval experiments: another model directory
+        e["model"] = os.path.expanduser(os.environ["VG_EMBED_MODEL"])
     if os.environ.get("VG_EMBEDDER", "").lower() in ("off", "0", "false", "no"):
         e["enabled"] = False
     e.setdefault("enabled", True)
@@ -413,7 +522,7 @@ def _rechunk(db, path: str) -> list[dict]:
     except OSError:
         return []
     kws = json.loads(row["keywords"] or "[]")
-    return chunk_note(row["title"], kws, parse_note(raw)["body"])
+    return chunk_note(row["title"], kws, parse_note(raw)["body"], path)
 
 
 def _pending(db) -> int:

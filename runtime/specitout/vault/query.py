@@ -932,10 +932,12 @@ def _vector_list(db, term, opts):
         if getattr(db, "kind", "sqlite") == "postgres":
             from .pgstore import vector_hits
             exact = (cfg.get("store") or {}).get("vectorIndex") == "exact"
-            resp = {"hits": vector_hits(db, emb.embed([term])[0], k=300, paths=_eligible_paths(db, opts),
+            from .vectors import query_prefix
+            resp = {"hits": vector_hits(db, emb.embed([query_prefix(cfg) + term])[0], k=300, paths=_eligible_paths(db, opts),
                                         exact=exact)}
         else:
-            resp = emb.search(_db_file(db), query=term, k=300, paths=_eligible_paths(db, opts))
+            from .vectors import query_prefix
+            resp = emb.search(_db_file(db), query=query_prefix(cfg) + term, k=300, paths=_eligible_paths(db, opts))
     except EmbedderUnavailable as err:
         return None, f"full-text only: {err}"
     best: dict = {}
@@ -1002,6 +1004,47 @@ def _rows_by_path(db, paths):
 
 
 def _hybrid_seeds(db, term, opts, n_seeds):
+    """Seeds for one query, or — with `also` (retrieval proposal 4) — for the query and up to three
+    alternative phrasings written by the caller, fused by reciprocal rank. The answer is weak only when
+    every phrasing is weak."""
+    also = _opt(opts, "also")
+    if isinstance(also, str):
+        also = [a.strip() for a in also.split("|")]
+    terms = [term] + [a for a in (also if isinstance(also, list) else []) if a and a.strip() and a.strip() != term][:3]
+    if len(terms) == 1:
+        return _hybrid_seeds_one(db, term, opts, n_seeds)
+    from .vectors import RRF_K
+    inner = {**opts, "also": None}
+    runs = [_hybrid_seeds_one(db, t, inner, max(n_seeds, 10)) for t in terms]
+    primary, pinfo = runs[0]
+    if "error" in primary:
+        return runs[0]
+    score: dict = {}
+    first: dict = {}
+    infos = []
+    for res, info in runs:
+        if "error" in res:
+            continue
+        infos.append(info or {})
+        for rank, r in enumerate(res.get("results") or []):
+            score[r["path"]] = score.get(r["path"], 0.0) + 1.0 / (RRF_K + rank + 1)
+            first.setdefault(r["path"], r)
+    ranked = sorted(score, key=lambda p: -score[p])[:n_seeds]
+    out = dict(primary)
+    out["results"] = [first[p] for p in ranked]
+    out["count"] = len(out["results"])
+    out[LOG_ONLY] = {**primary.get(LOG_ONLY, {}), "matchesReturned": out["count"], "phrasings": terms}
+    info = dict(pinfo or {})
+    sims = [i.get("best_similarity") for i in infos if isinstance(i.get("best_similarity"), (int, float))]
+    if sims:
+        info["best_similarity"] = max(sims)
+    if info.get("weak_match") and not all(i.get("weak_match") for i in infos):
+        info.pop("weak_match", None)
+    info["note"] = (info.get("note") or "") + f"; {len(terms)} phrasings fused by reciprocal rank"
+    return out, info
+
+
+def _hybrid_seeds_one(db, term, opts, n_seeds):
     from .vectors import RRF_K, VECTOR_FLOOR, WEAK_MATCH
     fts = search(db, term, {**opts, "limit": max(FUSE_DEPTH, n_seeds)})
     if "error" in fts:

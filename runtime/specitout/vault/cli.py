@@ -562,6 +562,7 @@ def main(argv=None) -> int:
             "direction": _flag(flags, "direction"),
             "minRelevance": _num_flag(flags, "min-relevance"),
             "seeds": _num_flag(flags, "seeds"),
+            "also": _flag(flags, "also"),
             "section": _flag(flags, "section"),
             "raw": truthy(flags.get("raw")),
         }
