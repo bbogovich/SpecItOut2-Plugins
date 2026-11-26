@@ -1,6 +1,6 @@
 ### {{id}} {{title}} { #{{anchor}} }
 
-**Kind:** {{kind|—}} · **Use cases:** {{links ^screens|—}} · **Status:** {{maturity_note|=maturity}}
+**Kind:** {{kind|—}} · **Use cases:** {{#used_by}}{{used_by}}, {{/used_by}}{{links ^screens|—}} · **Status:** {{maturity_note|=maturity}}
 
 **Purpose.** {{prose|_To write._}}
 

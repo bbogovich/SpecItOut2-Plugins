@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.0-proposal.29 — 2026-11-26
+- Design tier screens take an optional `used_by` field, a scope no use case list can carry ("every gate"); the screen template prints it before the use cases that cite the screen.
+
 ## 2.0.0-proposal.28 — 2026-11-25
 - **The design tier's format and tooling (P79 phase 0).** `sio-docs` builds a tier whose `docs.json` entry says `"pages": "plans"` from an outline and page plans (new `lib/sio_pages.py`): `outline.md` generates the nav; page plans place items with `each`, `list`, `include` and `diagram` directives and `{{area …}}`/`{{count …}}` placeholders; per-kind render templates (`templates/design/templates/`, overridable in the tier) render clause groups, links, reverse relations (`^screens`) and stub text. `templates/docs.design.json` declares the eleven design kinds (use cases, flows, screens and dialogs, journeys, app structure, patterns, state models, UX requirements, tokens, components, libraries, decisions, questions) with their clause letters and ID prefixes; `templates/design/` is the tier skeleton.
 - Mockups: `mockup.html`, a `*.mockitdown` file (emitted as a `mockitdown` fence for the site's extension) or an image with marker positions in `callouts.md`; callouts render as the callout list. Flows render their `N` clauses as a flowchart, or a hand-drawn `chart.mmd` that the check holds to the clauses.

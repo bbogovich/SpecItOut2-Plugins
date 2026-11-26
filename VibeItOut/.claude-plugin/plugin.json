@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "vibeitout",
-  "version": "0.1.0-proposal.24",
+  "version": "0.1.0-proposal.25",
   "description": "VibeItOut: the prototype phase of AI-driven development. The developer prompts; agents define, specify, queue and build, and write the definition, specification and implementation site as built, on a docs worktree beside the code. Run control (play, pause, stop), linked docs and code commits, auditors and health, and graduation into SpecItOut repositories. Self-contained: bundles the sio clients, the policy guard and the vault client. Enable it per project.",
   "author": {
     "name": "DevTooling"

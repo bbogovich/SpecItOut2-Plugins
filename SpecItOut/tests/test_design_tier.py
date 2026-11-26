@@ -95,7 +95,7 @@ item("design/screens/SCR-DEF-01/screen.md",
       "kind": "view", "maturity": "stub", "order": 1}, [])
 item("design/screens/DLG-DEF-02/screen.md",
      {"id": "DLG-DEF-02", "title": "New change request", "status": "draft", "version": "pending", "rev": 0, "area": "DEF",
-      "kind": "sheet", "maturity": "draft", "maturity_note": "mockup drawn", "order": 2},
+      "kind": "sheet", "maturity": "draft", "maturity_note": "mockup drawn", "order": 2, "used_by": "every gate"},
      [("E1", "kind | issue labels | segmented control"), ("S1", "revision-empty: File disabled")],
      {"mockup.html": '<div class="sio-mock" markdown="0"><span class="mk" style="left:1px">1</span><span class="mk">2</span></div>\n',
       "callouts.md": "1 → E1: **Kind** is required.\n2 → S1: Filing creates `F-12.CR-2`.\n", "prose.md": "File a change request.\n"})
@@ -123,7 +123,7 @@ expect("flow: generated chart", "flowchart TD" in uc and 'N1(["PO on feature det
        and 'N3["Agent drafts"]:::agent' in uc, uc)
 expect("flow: sequence fenced, notes as a block", "**Sequence.**\n\n```mermaid\nsequenceDiagram" in uc and "**Notes.**\n\n- Runs without the PO." in uc, uc)
 expect("stub flow", "**Flow chart.** _To draw._" in uc, uc)
-expect("screen: reverse use cases in area order", "**Use cases:** [UC-DEF-01](../use-cases/define.md#uc-def-01), "
+expect("screen: reverse use cases in area order, after a free-text scope", "**Use cases:** every gate, [UC-DEF-01](../use-cases/define.md#uc-def-01), "
        "[UC-DEF-05](../use-cases/define.md#uc-def-05), [UC-ARC-05](../use-cases/architect.md#uc-arc-05)" in sc, sc)
 expect("screen: status falls back to maturity", "**Kind:** view · **Use cases:** [UC-DEF-01](../use-cases/define.md#uc-def-01) · **Status:** stub" in sc, sc)
 expect("screen: mockup and callouts", '<div class="calloutlist">\n<div><span class="num">1</span><strong>Kind</strong> is required.</div>' in sc

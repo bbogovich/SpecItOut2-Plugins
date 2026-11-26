@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-proposal.25 — 2026-11-26
+- Shared files updated: the design tier's screen template prints an optional `used_by` scope.
+
 ## 0.1.0-proposal.24 — 2026-11-25
 - Shared files updated: `sio-docs` supports the design tier (P79 phase 0: page plans, per-kind templates, mockups, flows, checks); `templates/docs.design.json` and the `templates/design/` skeleton. VibeItOut does not create a design tier yet (step 2).
 
