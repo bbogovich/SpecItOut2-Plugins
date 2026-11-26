@@ -685,10 +685,15 @@ class _Blank(dict):
         return ""
 
 
+def item_heading(t: Tier, it: Item) -> str:
+    fields = _Blank({k: v for k, v in it.meta.items() if isinstance(v, str)}, id=it.id, title=it.meta.get("title", ""))
+    return re.sub(r"( · )+(?= — )| · $", "", t.collections[it.kind].get("heading", "### {id} — {title}").format_map(fields))
+
+
 def render_item(t: Tier, it: Item) -> str:
     c = t.collections[it.kind]
     fields = _Blank({k: v for k, v in it.meta.items() if isinstance(v, str)}, id=it.id, title=it.meta.get("title", ""))
-    head = re.sub(r"( · )+(?= — )| · $", "", c.get("heading", "### {id} — {title}").format_map(fields))
+    head = item_heading(t, it)
     prose = it.state.files.get("prose.md", "").rstrip("\n")
     req = it.meta.get("requires") or []
     if req:
@@ -941,7 +946,25 @@ def site_of(t: Tier):
     sio_pages = pages_module()
     tiers = load_project(t.root)["tiers"]
     ups = [load_tier(t.root, u) for u in t.cfg.get("upstream", []) if isinstance(u, str) and u in tiers and u != t.name]
-    return sio_pages.Site(t, ups)
+    site = sio_pages.Site(t, ups)
+    proj_docs = (t.root / load_project(t.root).get("docs", "docs")).resolve()
+    for u in ups:                      # an upstream tier in the same site: its items link to their pages there
+        if not u.docs.resolve().is_relative_to(proj_docs) or not t.docs.resolve().is_relative_to(proj_docs):
+            continue
+        ids = page_ids(u)
+        for it in u.items.values():
+            page = resolve_page(u, it.meta.get("page"), ids)
+            if page and it.id not in site.home:
+                site.home[it.id] = (os.path.relpath(u.docs / page, t.docs), slugify(item_heading(u, it).lstrip("# ")))
+    return site
+
+
+def slugify(text: str) -> str:
+    """Python-Markdown's default toc slug: the anchor MkDocs gives a heading."""
+    import unicodedata
+    v = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    v = re.sub(r"[^\w\s-]", "", v).strip().lower()
+    return re.sub(r"[-\s]+", "-", v)
 
 
 def write_docs(out_docs: Path | None, result: dict) -> None:
@@ -966,6 +989,12 @@ def build_site_config(root: Path) -> None:
     out = root / proj.get("mkdocs", "mkdocs.yml")
     if site.exists():
         text = site.read_text()
+
+        def outline(m: re.Match) -> str:     # `# outline: <tier>` in a nav: that tier's outline, under its prefix
+            t = load_tier(root, m.group(2))
+            nav = pages_module().outline_to_nav(t.src / "outline.md", t.docs_prefix).split("\n")[1:]
+            return "\n".join(m.group(1) + ln[2:] for ln in nav if ln.strip())
+        text = re.sub(r"^([ \t]*)# outline: (\S+)[ \t]*$", outline, text, flags=re.M)
         if not re.search(r"^nav:", text, re.M):
             for name in proj["tiers"]:
                 t = load_tier(root, name)

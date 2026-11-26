@@ -16,7 +16,7 @@
   "topics": {
     "vibe-flow": {
       "file": "vibe-flow.md",
-      "summary": "Prototype work: prompt \u2192 define \u2192 specify \u2192 queue \u2192 build \u2192 documents as built; floors; sio commit",
+      "summary": "Prototype work: prompt \u2192 define \u2192 design \u2192 specify \u2192 queue \u2192 build \u2192 documents as built; floors; sio commit",
       "bash": [
         "\\bsio\\s+commit\\b"
       ]

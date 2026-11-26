@@ -17,7 +17,8 @@
    "policies": [
     "vibe-flow",
     "vibe-queue",
-    "definition"
+    "definition",
+    "design-format"
    ],
    "never": [
     "Create, edit, label or enqueue issues: the plan is applied by vibe-plan after the developer confirms it",
@@ -48,6 +49,7 @@
     "agent-contract",
     "issues-client",
     "spec-format",
+    "design-format",
     "change-control",
     "docs-sites"
    ],
@@ -84,6 +86,34 @@
    "never": [
     "Add or remove a capability: that is the developer's prompt",
     "Edit code"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "design-auditor",
+   "description": "Audits a VibeItOut prototype's design tier against the definition and the built app: fills stubs as built, adds missing use cases, flows and screens, repairs callouts and coverage gaps. Delegated by vibe-audit.",
+   "role": "auditor",
+   "input": "health JSON",
+   "model": "sonnet",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep",
+    "Edit",
+    "Write"
+   ],
+   "policies": [
+    "vibe-audit",
+    "design-format",
+    "change-control"
+   ],
+   "never": [
+    "Add or remove what a person can do: that is the developer's prompt",
+    "Edit code, the definition or the specification"
    ],
    "shared": [
     "untrusted",

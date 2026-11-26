@@ -612,6 +612,12 @@ class Site:
                        if not ok]
             if missing:
                 out.append(f"{u.id}: no {' or '.join(missing)}")
+        served = {str(f).split(".")[0] for i in self.t.items.values() for f in as_list(i.meta.get("serves"))}
+        for f in sorted((u for u in self.upstream.values() if re.fullmatch(r"F-\d+", u.id)), key=lambda i: natural(i.id)):
+            if f.meta.get("status") in ("retired", "removed") or str(f.meta.get("design", "")).startswith("none"):
+                continue
+            if f.id not in served:
+                out.append(f"{f.id}: no design item serves this feature (or `design: none` on the feature)")
         counts: dict[str, int] = {}
         for i in self.t.items.values():
             counts[str(i.meta.get("maturity") or "stub")] = counts.get(str(i.meta.get("maturity") or "stub"), 0) + 1
@@ -749,8 +755,8 @@ def outline_pages(path: Path) -> list[str] | None:
            [m.group(1) for m in re.finditer(r"^\s*- (\S+\.md)\s*$", path.read_text(), re.M)]
 
 
-def outline_to_nav(path: Path) -> str:
-    """outline.md (a nested Markdown list) as an MkDocs `nav:` block."""
+def outline_to_nav(path: Path, prefix: str = "") -> str:
+    """outline.md (a nested Markdown list) as an MkDocs `nav:` block; `prefix` is the tier's path in docs/."""
     if not path.exists():
         return ""
     out = ["nav:"]
@@ -759,5 +765,10 @@ def outline_to_nav(path: Path) -> str:
         if not m:
             continue
         depth = len(m.group(1).replace("\t", "    ")) // 4
-        out.append("  " + "    " * depth + "- " + m.group(2))
+        entry = m.group(2)
+        if prefix:
+            entry = re.sub(r"^([^:]+: )(?!https?://)(\S+\.md)$", lambda x: x.group(1) + prefix + x.group(2), entry)
+            if entry.endswith(".md") and ":" not in entry:
+                entry = prefix + entry
+        out.append("  " + "    " * depth + "- " + entry)
     return "\n".join(out) + "\n"

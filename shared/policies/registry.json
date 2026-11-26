@@ -23,6 +23,14 @@
         "\\bsio\\s+source\\s+ingest\\b"
       ]
     },
+    "design-format": {
+      "file": "design-format.md",
+      "summary": "Design tier (P79): use cases, flows, screens and the rest; clause letters, relations, mockups and callouts, page plans, checks",
+      "paths": [
+        "(^|/)design/(usecases|flows|screens|journeys|structure|requirements|system|decisions|questions|narrative|templates)/",
+        "(^|/)design/(outline|areas)\\.md$"
+      ]
+    },
     "change-control": {
       "file": "change-control.md",
       "summary": "Drafts, change records, kinds, change sets, approval, corrections",

@@ -4,9 +4,10 @@ health and graduation.
 
     sio init --name N --layout prototype --dir D [--impl-kind K --lang L --platform P,.. --framework F
              --targets T,.. --deps a,b --template ID --bundle-prefix P --no-scaffold] [--forge F]
-             [--description TEXT | --description-file F] [--apply]
-                      one repository: code on `main`, the three documentation tiers on an orphan `docs`
-                      branch checked out at ../N.docs, an orphan `issues` branch (dry run unless --apply)
+             [--description TEXT | --description-file F] [--design auto|yes|no] [--apply]
+                      one repository: code on `main`, the documentation tiers (definition, design when the
+                      product has a UI, specification, implementation) on an orphan `docs` branch checked
+                      out at ../N.docs, an orphan `issues` branch (dry run unless --apply)
     sio run play|pause|stop|status|next
                       run control in the untracked .specitout/run.json; status adds the queue's counts;
                       next: the issue the runner takes next (planned entries are dispatched to the run)
@@ -39,6 +40,9 @@ ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "templates"
 SIO_DOCS = [sys.executable, str(ROOT / "lib" / "sio_docs.py")]
 TIERS = ("definition", "specification", "implementation")
+ITEM_TIERS = ("definition", "design", "specification")     # tiers of items and change records; design is optional
+DESIGN_PREFIXES = ["UC-", "FL-", "SCR-", "DLG-", "JR-", "APP-", "PAT-", "ST-", "UXR-", "TOK-", "CMP-", "LIB-", "UXD-", "UXQ-"]
+NO_UI_KINDS = ("library", "cli", "service")
 HEALTH_DEFAULTS = {
     "audit_every": 10, "churn_window": 40, "churn_hot_share": 0.25, "churn_hot_min": 5,
     "large_file_lines": 800, "large_red": 3, "dup_window": 6, "dup_amber": 5, "dup_red": 20,
@@ -50,7 +54,7 @@ CODE_EXT = {".py", ".swift", ".js", ".mjs", ".ts", ".tsx", ".jsx", ".c", ".h", "
             ".svelte", ".css", ".scss", ".html", ".sql", ".ex", ".exs", ".fs", ".zig", ".xaml", ".qml", ".r", ".jl"}
 TEST_RE = re.compile(r"(^|/)(tests?|Tests|__tests__|spec|specs|androidTest|testing)/|(^|/)test_[^/]+$|"
                      r"_test\.\w+$|\.test\.\w+$|\.spec\.\w+$|Tests?\.\w+$")
-DOC_PATH = re.compile(r"^(definition|specification|implementation)/")
+DOC_PATH = re.compile(r"^(definition|design|specification|implementation)/")
 
 
 class Refusal(Exception):
@@ -134,6 +138,15 @@ class Proto:
         tmp.write_text(json.dumps(st, indent=1) + "\n")
         tmp.replace(self.run_file)
 
+    @property
+    def item_tiers(self) -> list[str]:
+        """The item tiers this prototype has, in order (design only when it was made with one)."""
+        have = (self.manifest.get("docs") or {}).get("tiers") or list(TIERS)
+        return [t for t in ITEM_TIERS if t in have]
+
+    def versions(self) -> dict:
+        return {t: self.version(t) for t in self.item_tiers}
+
     def version(self, tier: str) -> str | None:
         p = self.docs / tier / "VERSION"
         return p.read_text().strip() if p.exists() else None
@@ -202,10 +215,10 @@ def commit_lock(proto: Proto, wait: float = 30.0):
 
 CLAUDE_MD = """# {name} — a VibeItOut prototype
 
-Code is on this branch (`main`). The definition, the specification and the implementation site are on
-`docs`, checked out at `../{name}.docs`. Never edit them here, and never put code there.
+Code is on this branch (`main`). The documents ({tiers}) are on `docs`, checked out at
+`../{name}.docs`. Never edit them here, and never put code there.
 
-- A request to build or change something: the `vibe-change` skill. It defines, specifies and queues;
+- A request to build or change something: the `vibe-change` skill. It defines, designs, specifies and queues;
   the queue builds (`vibe-run`), one issue per clean session.
 - A question the documents and the vault cannot answer: comment it on the issue, label it
   `needs-clarification`, move on. Answers: `vibe-answer`.
@@ -245,32 +258,44 @@ def tier_template(tier: str, name: str) -> dict[str, str]:
     base = TEMPLATES / tier
     for p in sorted(base.rglob("*")):
         rel = p.relative_to(base).as_posix()
-        if p.is_file() and p.name != ".DS_Store" and rel != "site.yml":
+        # the design's render templates stay in the plugin; design/templates/ holds only a project's overrides
+        if p.is_file() and p.name != ".DS_Store" and rel != "site.yml" and not (tier == "design" and rel.startswith("templates/")):
             out[f"{tier}/{rel}"] = p.read_text().replace("{{name}}", name).replace("{{prefix}}", "")
     return out
 
 
-def docs_config(name: str) -> dict:
+def docs_config(name: str, design: bool = False) -> dict:
     d = json.loads((TEMPLATES / "docs.definition.json").read_text())
     s = json.loads((TEMPLATES / "docs.specification.json").read_text())
     d.update(title=f"{name} Definition", source="definition", docs_prefix="definition/")
     d["external_prefixes"] = sorted(set(d.get("external_prefixes") or []) | {"R-", "A-", "M-", "ADR-", "TC-"})
     s.update(title=f"{name} Specification", source="specification", docs_prefix="specification/")
-    s["external_prefixes"] = sorted(set(s.get("external_prefixes") or []) | {"F-", "SRC-", "UC-", "UX-"})
+    s["external_prefixes"] = sorted(set(s.get("external_prefixes") or []) | {"F-", "SRC-", "UC-", "UX-"}
+                                    | (set(DESIGN_PREFIXES) if design else set()))
     impl = {"title": f"{name} Implementation", "source": "implementation", "docs_prefix": "implementation/",
             "page_version_key": "impl_version", "collections": {}}
-    return {"docs": "docs", "site": "site.yml", "tiers": {"definition": d, "specification": s, "implementation": impl},
+    tiers = {"definition": d}
+    if design:                         # P79: screens, flows and use cases live in the design tier, not the definition
+        d["collections"].pop("design", None)
+        g = json.loads((TEMPLATES / "docs.design.json").read_text())
+        g.update(title=f"{name} Design", source="design", docs_prefix="design/", upstream=["definition"])
+        tiers["design"] = g
+    tiers.update(specification=s, implementation=impl)
+    return {"docs": "docs", "site": "site.yml", "tiers": tiers,
             "ledger": {"dir": "implementation/ledger", "spec": ".", "spec_tier": "specification",
                        "collections": ["requirements"], "site": "implementation/narrative",
                        "costs": "implementation/costs/costs.jsonl"}}
 
 
-def site_yml(name: str) -> str:
+def site_yml(name: str, design: bool = False) -> str:
     head = (TEMPLATES / "definition" / "site.yml").read_text().split("\nnav:")[0]
     head = head.replace("{{name}} Definition", name).replace("{{name}}", name)
-    nav = ["nav:"]
-    for tier, title in (("definition", "Definition"), ("specification", "Specification")):
-        nav += [f"  - {title}:", f"      - Home: {tier}/index.md", f"      - Change history: {tier}/meta/change-history.md"]
+    nav = ["nav:", "  - Definition:", "      - Home: definition/index.md",
+           "      - Change history: definition/meta/change-history.md"]
+    if design:                         # the design tier's outline (design/outline.md) is its nav
+        nav += ["  - Design:", "      # outline: design"]
+    nav += ["  - Specification:", "      - Home: specification/index.md",
+            "      - Change history: specification/meta/change-history.md"]
     nav += ["  - Implementation:", "      - Home: implementation/index.md",
             "      - Architecture: implementation/architecture/index.md"]
     return head.rstrip() + "\n\n" + "\n".join(nav) + "\n"
@@ -301,12 +326,16 @@ def cmd_init(a) -> dict:
     block["site"] = {"branch": "docs", "worktree": f"../{a.name}.docs"}
     build, test = block.get("build") or "—", block.get("test") or "—"
     rel_docs = f"../{a.name}.docs"
+    design = a.design == "yes" or (a.design == "auto" and a.impl_kind not in NO_UI_KINDS)
+    tiers = ["definition"] + (["design"] if design else []) + ["specification", "implementation"]
     manifest = {
         "project": a.name, "kind": "prototype", "forge": a.forge,
-        "docs": {"branch": "docs", "worktree": rel_docs, "tiers": list(TIERS)},
+        "docs": {"branch": "docs", "worktree": rel_docs, "tiers": tiers},
         "tiers": {
             "definition": {"repository": rel_docs, "source": "definition/", "version": "definition/VERSION",
                            "docs": "docs/", "docsPrefix": "definition/"},
+            **({"design": {"repository": rel_docs, "source": "design/", "version": "design/VERSION",
+                           "docs": "docs/", "docsPrefix": "design/"}} if design else {}),
             "specification": {"repository": rel_docs, "source": "specification/", "version": "specification/VERSION",
                               "docs": "docs/", "docsPrefix": "specification/"},
             "implementation": {"repository": "."}},
@@ -317,7 +346,8 @@ def cmd_init(a) -> dict:
         "implementation": block,
     }
     main_files = dict(imp["files"])
-    main_files["CLAUDE.md"] = CLAUDE_MD.format(name=a.name, build=build, test=test)
+    main_files["CLAUDE.md"] = CLAUDE_MD.format(name=a.name, build=build, test=test, tiers=", ".join(
+        t if t != "implementation" else "the implementation site" for t in tiers))
     main_files[".specitout/sdd.json"] = json.dumps(manifest, indent=2) + "\n"
     allow = ["Bash(sio:*)", "Bash(sio-docs:*)", "Bash(sio-policy:*)", "Bash(sio-vault:*)", "Bash(sio-cost:*)",
              "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)"]
@@ -329,16 +359,18 @@ def cmd_init(a) -> dict:
     gi = main_files.get(".gitignore", "")
     if ".specitout/run.json" not in gi.splitlines():
         main_files[".gitignore"] = gi.rstrip("\n") + "\n.specitout/run.json\n"
-    docs_files = {**tier_template("definition", a.name), **tier_template("specification", a.name)}
+    docs_files = {**tier_template("definition", a.name), **(tier_template("design", a.name) if design else {}),
+                  **tier_template("specification", a.name)}
     docs_files["implementation/narrative/index.md"] = IMPL_INDEX.format(name=a.name, build=build, test=test)
     docs_files["implementation/narrative/architecture/index.md"] = IMPL_ARCH
-    docs_files["site.yml"] = site_yml(a.name)
-    docs_files[".specitout/docs.json"] = json.dumps(docs_config(a.name), indent=2) + "\n"
+    docs_files["site.yml"] = site_yml(a.name, design)
+    docs_files[".specitout/docs.json"] = json.dumps(docs_config(a.name, design), indent=2) + "\n"
     docs_files[".gitignore"] = "site/\n.tt-check/\n.DS_Store\n"
     desc = Path(a.description_file).read_text() if a.description_file else a.description
     if desc:
         docs_files["definition/sources/SRC-1.md"] = source_record(1, f"{a.name}: the developer's description", desc)
     plan = {"repository": str(repo), "docs_worktree": str(docs), "branches": ["main", "docs (orphan)", "issues (orphan)"],
+            "tiers": tiers, "design": "yes" if design else f"no ({'--design no' if a.design == 'no' else f'a {a.impl_kind} has no UI'}; --design yes to add it)",
             "template": imp["template"], "profiles": block["profiles"], "scaffold": imp["scaffold"],
             "main": sorted(main_files), "docs": sorted(docs_files)}
     if not a.apply:
@@ -370,7 +402,7 @@ def cmd_init(a) -> dict:
     if b.returncode:
         raise Refusal(f"sio-docs build failed in {docs}: {(b.stderr or b.stdout).strip()[-400:]}")
     git(docs, "add", "-A")
-    git(docs, "commit", "-q", "-m", f"Documentation tiers for {a.name}: definition, specification, implementation")
+    git(docs, "commit", "-q", "-m", f"Documentation tiers for {a.name}: {', '.join(tiers)}")
     if not run(["git", "rev-parse", "--verify", "--quiet", "refs/heads/issues"], repo, check=False).stdout.strip():
         tree = subprocess.run(["git", "mktree"], cwd=repo, input="", capture_output=True, text=True).stdout.strip()
         c = git(repo, "commit-tree", tree, "-m", "Create orphan issues branch (SpecItOut issue history)")
@@ -472,8 +504,7 @@ def cmd_run(a) -> dict:
     before = st.get("state", "stopped")
     if a.op == "status":
         return {"project": proto.name, **{k: v for k, v in st.items() if k != "history"},
-                "definition": proto.version("definition"), "specification": proto.version("specification"),
-                "completed_since_audit": since_audit(proto), **queue_summary(proto)}
+                **proto.versions(), "completed_since_audit": since_audit(proto), **queue_summary(proto)}
     if st.get("frozen") and a.op == "play":
         raise Refusal(f"the prototype is frozen at {st['frozen'].get('tag')}; nothing more runs here")
     if a.op == "next":
@@ -564,7 +595,7 @@ def cmd_commit(a) -> dict:
             git(proto.main, "add", "-A")
             git(proto.main, "commit", "-q", "-m", f"{subject}\n\n" + "\n".join(trailers))
             out["code_commit"] = git(proto.main, "rev-parse", "HEAD")
-        out["versions"] = {"definition": proto.version("definition"), "specification": proto.version("specification")}
+        out["versions"] = proto.versions()
         return out
 
 
@@ -667,7 +698,7 @@ def cmd_health(a) -> dict:
         m = re.search(r"#\s*(\d+) suspect", r.stdout)
         suspects = int(m.group(1)) if m else None
         counts: dict[str, int] = {}
-        for tier in ("definition", "specification"):
+        for tier in proto.item_tiers:
             for p in (proto.docs / tier).rglob("CR-*.md"):
                 if ".draft" not in p.parts:
                     counts[p.parent.name] = counts.get(p.parent.name, 0) + 1
@@ -744,12 +775,12 @@ def readiness(proto: Proto, run_tests: bool) -> list[dict]:
         "commit or discard first (sio commit)")
     add("docs worktree clean", not dirty(proto.docs), "commit with sio commit")
     chk = docs_tool(proto.docs, "check")
-    add("sio-docs check (all three tiers, requires acyclic)", chk.returncode == 0,
+    add("sio-docs check (every tier, requires acyclic)", chk.returncode == 0,
         "; ".join(ln.strip() for ln in chk.stdout.splitlines() if "FAIL" in ln)[:600])
     sus = docs_tool(proto.docs, "suspects")
     m = re.search(r"#\s*(\d+) suspect", sus.stdout)
     add("no suspect citations", bool(m) and m.group(1) == "0", sus.stdout.strip().splitlines()[-1] if sus.stdout.strip() else "")
-    drafts = sorted(p.parent.name for t in ("definition", "specification") for p in (proto.docs / t).rglob(".draft"))
+    drafts = sorted(p.parent.name for t in proto.item_tiers for p in (proto.docs / t).rglob(".draft"))
     add("no open drafts", not drafts, ", ".join(drafts))
     feats = [p.parent for p in (proto.docs / "definition").rglob("requirement.md") if ".draft" not in p.parts]
     no_ac = sorted(f.name for f in feats if not re.search(r"^AC\d+:", f.joinpath("requirement.md").read_text(), re.M))
@@ -759,6 +790,12 @@ def readiness(proto: Proto, run_tests: bool) -> list[dict]:
         if (proto.docs / "specification" / "requirements").exists() else []
     no_tc = sorted(r.name for r in reqs if not list(r.glob("TC-*.md")))
     add("every requirement has a test case", not no_tc and bool(reqs), ", ".join(no_tc) or ("" if reqs else "no requirements"))
+    if "design" in proto.item_tiers:
+        cov = docs_tool(proto.docs, "coverage", "--tier", "design")
+        warns = [ln.strip() for ln in cov.stdout.splitlines()
+                 if ln.strip() and not ln.lstrip().startswith(("maturity:", "#")) and "coverage warning" not in ln and ln.strip() != "design:"]
+        add("design coverage (features served, screens reached, use cases complete)", cov.returncode == 0 and not warns,
+            "; ".join(warns[:8]) or (cov.stderr.strip()[-200:] if cov.returncode else ""))
     pages = [p for p in (proto.docs / "implementation" / "narrative").rglob("*.md")]
     add("implementation site has module pages", len(pages) > 2, f"{len(pages)} page(s)")
     led = docs_tool(proto.docs, "ledger", "status", "--pending")
@@ -801,8 +838,7 @@ def cmd_graduate(a) -> dict:
         st = proto.run_state()
         if st.get("state") in ("playing", "pausing"):
             problems.append("the queue is running — `sio run stop` first")
-        plan = {"tags": {main_tag: "main", docs_tag: proto.branch}, "definition": proto.version("definition"),
-                "specification": proto.version("specification")}
+        plan = {"tags": {main_tag: "main", docs_tag: proto.branch}, **proto.versions()}
         if problems:
             raise Refusal("cannot freeze: " + "; ".join(problems))
         if not a.apply:
@@ -810,7 +846,7 @@ def cmd_graduate(a) -> dict:
         git(proto.main, "tag", "-a", main_tag, "-m", f"{proto.name} prototype frozen (definition {plan['definition']})", "main")
         git(proto.main, "tag", "-a", docs_tag, "-m", f"{proto.name} prototype documents frozen", proto.branch)
         st["frozen"] = {"tag": main_tag, "docs_tag": docs_tag, "at": dt.datetime.now().isoformat(timespec="seconds"),
-                        "definition": plan["definition"], "specification": plan["specification"]}
+                        **proto.versions()}
         st["state"] = "stopped"
         proto.save_run(st)
         return {"frozen": True, **plan}
@@ -841,10 +877,16 @@ def cmd_graduate(a) -> dict:
                   f"Repository: {proto.main}\nCode: main · tag {frozen['tag']}\nSite: {proto.branch} · tag "
                   f"{frozen['docs_tag']} · path implementation/\nThe prototype's tests are an oracle for kept behaviour."),
     }
+    if frozen.get("design"):
+        sources["SRC-4"] = (f"Prototype {proto.name}: design at {frozen['docs_tag']}",
+                            f"Repository: {proto.main}\nBranch: {proto.branch} · tag {frozen['docs_tag']} · path design/ "
+                            f"(design {frozen['design']})\nCited as Proto:UC-…@{frozen['design']}, Proto:SCR-…@{frozen['design']}. "
+                            "Use cases, flows and screens as the prototype was used; evidence, not a design to copy.")
     refs = lambda repo: {"name": "Proto", "repository": os.path.relpath(proto.main, repo), "tag": frozen["tag"],
                          "docs": os.path.relpath(proto.docs, repo), "docs_tag": frozen["docs_tag"],
                          "spec": os.path.relpath(proto.docs / "docs" / "specification", repo),
-                         "version": frozen.get("specification"), "definition_version": frozen.get("definition")}
+                         "version": frozen.get("specification"), "definition_version": frozen.get("definition"),
+                         **({"design_version": frozen["design"]} if frozen.get("design") else {})}
     plan = {"layout": a.layout, "repositories": {t: str(p) for t, p in where.items()},
             "reference": refs(where["implementation"]), "sources": {k: v[0] for k, v in sources.items()},
             "plugin": "specitout@specitout-plugins enabled in each new repository"}
@@ -901,7 +943,7 @@ def hook(event: str) -> None:
             st = proto.run_state()
             line = (f"VibeItOut prototype {proto.name}: run {st.get('state', 'stopped')}"
                     + (f" (frozen {st['frozen']['tag']})" if st.get("frozen") else "")
-                    + f", definition {proto.version('definition')}, specification {proto.version('specification')}, "
+                    + "".join(f", {t} {v}" for t, v in proto.versions().items()) + ", "
                     f"docs worktree {proto.docs}. Prompts go through vibe-change; `sio run status` for the queue.")
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": line}}))
         elif event == "pre-tool":
@@ -918,7 +960,7 @@ def hook(event: str) -> None:
                           f"{proto.docs / path.relative_to(proto.main)}")
             elif proto.docs in path.parents:
                 rel = path.relative_to(proto.docs).as_posix()
-                if not re.match(r"^(definition|specification|implementation)/|^site\.yml$|^\.specitout/|^\.gitignore$", rel):
+                if not re.match(r"^(definition|design|specification|implementation)/|^site\.yml$|^\.specitout/|^\.gitignore$", rel):
                     reason = (f"{rel} is not documentation; source code lives on main at {proto.main / rel}")
             if reason:
                 print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
@@ -944,6 +986,8 @@ def parser() -> Parser:
     s.add_argument("--platform"); s.add_argument("--framework"); s.add_argument("--targets"); s.add_argument("--deps")
     s.add_argument("--template"); s.add_argument("--bundle-prefix"); s.add_argument("--no-scaffold", action="store_true")
     s.add_argument("--description"); s.add_argument("--description-file"); s.add_argument("--apply", action="store_true")
+    s.add_argument("--design", choices=["auto", "yes", "no"], default="auto",
+                   help="a design tier (P79); auto: yes unless --impl-kind is library, cli or service")
     s = sub.add_parser("run", help="run control: play, pause, stop, status")
     s.add_argument("op", choices=["play", "pause", "stop", "status", "next"])
     s = sub.add_parser("commit", help="the docs commit, then the linked code commit")

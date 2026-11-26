@@ -3,8 +3,9 @@
 ## Cadence
 
 An audit is due every `health.audit_every` completed issues (default 10), whenever `sio health` turns
-amber or red, before graduation, and on request. `vibe-audit` runs the four auditors as parallel
-subagents; each commits its own fixes with `sio commit`. Afterwards, `sio health --mark-audit`.
+amber or red, before graduation, and on request. `vibe-audit` runs the auditors as parallel
+subagents (`design-auditor` only when the prototype has a design tier); each commits its own fixes with
+`sio commit`. Afterwards, `sio health --mark-audit`.
 
 ## sio health
 
@@ -20,12 +21,20 @@ an object overriding keys such as `large_file_lines`, `dup_amber`, `todo_amber`,
 | Agent | Fixes directly | Files |
 |---|---|---|
 | definition-auditor | duplicates merged, vague criteria sharpened, missing `requires`, wording | questions for the developer |
+| design-auditor | stubs filled from the built app, missing screens and flows, callouts, coverage gaps, relations | questions for the developer |
 | specification-auditor | clause precision, prose against clauses, missing test cases, cycles, A-/M- gaps | spec-sync issues where code and specification disagree |
 | code-auditor | nothing | refactor issues |
 | site-auditor | stale or missing module pages, broken citations, the build-and-run page | — |
 
 Auditors correct documents with `editorial` or `clarification` records (`correction` when the meaning
 was wrong). They never change what the product does: that takes a prompt.
+
+## The completeness test (design)
+
+For each feature with a UI, a use case that serves it; for each use case, a persona, a flow and its
+screens; for each screen the app shows, a screen item with elements, states and a mockup; for each
+screen, a use case that reaches it; error states and empty states designed. Each gap becomes an item or a
+recorded gap. `sio-docs coverage --tier design` lists what a tool can see.
 
 ## The completeness test (specification)
 

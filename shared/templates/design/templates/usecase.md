@@ -7,7 +7,9 @@
 |---|---|---|---|---|
 | {{link persona as=title|—}} | {{actors|—}} | {{release|—}} | {{links screens|—}} | {{link ^realizes|—}} |
 
-**Goal.** {{G|_To write._}}
+{{#serves}}**Serves.** {{links serves}}{{#satisfies}} · **Satisfies.** {{satisfies}}{{/satisfies}}
+
+{{/serves}}**Goal.** {{G|_To write._}}
 
 **Preconditions.** {{list P|_To write._}}
 

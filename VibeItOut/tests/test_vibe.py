@@ -73,6 +73,8 @@ class VibeFlow(unittest.TestCase):
         self.assertIn(".specitout/sdd.json", d["main"])
         self.assertIn(".specitout/docs.json", d["docs"])
         self.assertIn("definition/sources/SRC-1.md", d["docs"])
+        self.assertEqual(d["tiers"], ["definition", "specification", "implementation"])   # a cli has no UI
+        self.assertFalse(any(f.startswith("design/") for f in d["docs"]))
         self.assertFalse(self.repo.exists())
 
     def test_02_init_apply(self):
@@ -230,7 +232,8 @@ class VibeFlow(unittest.TestCase):
     def test_11_graduate_check(self):
         _, d = self.sio("graduate", "--check")
         names = {c["name"]: c["ok"] for c in d["checks"]}
-        self.assertTrue(names["sio-docs check (all three tiers, requires acyclic)"])
+        self.assertTrue(names["sio-docs check (every tier, requires acyclic)"])
+        self.assertNotIn("design coverage (features served, screens reached, use cases complete)", names)   # a cli: no design tier
         self.assertTrue(names["main worktree clean"])
         self.assertFalse(names["every requirement has a test case"])   # nothing specified yet
         self.assertFalse(d["ready"])
@@ -274,6 +277,127 @@ class VibeFlow(unittest.TestCase):
         self.assertIn("error", d)
         rc, d = self.sio("health", cwd=self.tmp, ok=False)
         self.assertEqual(rc, 1)
+
+
+def write(p: Path, text: str) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+
+
+@unittest.skipUnless(have_git(), "git is required")
+class DesignTier(unittest.TestCase):
+    """A prototype with a UI keeps the P79 design tier between the definition and the specification."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="vibeitout-design-")).resolve()
+        (cls.tmp / "home").mkdir()
+        cls.env = {**os.environ, "HOME": str(cls.tmp / "home"), "SPECITOUT_ACTOR": "agent:test", "GIT_CONFIG_NOSYSTEM": "1"}
+        cls.env.pop("SPECITOUT_RUN", None)
+        cls.repo, cls.docs = cls.tmp / "ui", cls.tmp / "ui.docs"
+
+    @classmethod
+    def tearDownClass(cls):
+        if not os.environ.get("VIBE_KEEP"):
+            shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    sio = VibeFlow.sio
+    git = VibeFlow.git
+
+    def docs_tool(self, *args, ok=True) -> subprocess.CompletedProcess:
+        r = subprocess.run([SIO_DOCS, "--root", str(self.docs), *args], env=self.env, capture_output=True, text=True)
+        if ok:
+            self.assertEqual(r.returncode, 0, f"sio-docs {' '.join(args)}: {r.stdout[-800:]} {r.stderr[-800:]}")
+        return r
+
+    def test_01_init_with_design(self):
+        _, d = self.sio("init", "--name", "ui", "--layout", "prototype", "--dir", str(self.tmp), "--impl-kind", "cli",
+                        "--lang", "python", "--design", "yes", "--description", "A to-do app.", "--apply", cwd=self.tmp)
+        self.assertEqual(d["docs_check"], "OK")
+        self.assertEqual(d["tiers"], ["definition", "design", "specification", "implementation"])
+        m = json.loads((self.repo / ".specitout" / "sdd.json").read_text())
+        self.assertEqual(m["docs"]["tiers"], ["definition", "design", "specification", "implementation"])
+        self.assertEqual(m["tiers"]["design"]["source"], "design/")
+        dj = json.loads((self.docs / ".specitout" / "docs.json").read_text())
+        self.assertEqual(list(dj["tiers"]), ["definition", "design", "specification", "implementation"])
+        self.assertEqual(dj["tiers"]["design"]["upstream"], ["definition"])
+        self.assertNotIn("design", dj["tiers"]["definition"]["collections"], "screens live in the design tier")
+        self.assertIn("SCR-", dj["tiers"]["specification"]["external_prefixes"])
+        self.assertTrue((self.docs / "design" / "outline.md").exists())
+        self.assertFalse((self.docs / "design" / "templates").exists(), "render templates stay in the plugin")
+        mk = (self.docs / "mkdocs.yml").read_text()
+        self.assertIn("  - Design:\n      - Overview: design/index.md\n  - Specification:", mk)
+        self.assertIn("design", (self.repo / "CLAUDE.md").read_text())
+
+    def test_02_design_items_link_to_the_definition(self):
+        write(self.docs / "definition" / "narrative" / "features.md", "---\ntitle: Features\n---\n\n# Features\n\n<!-- slot: main -->\n")
+        site = self.docs / "site.yml"
+        site.write_text(site.read_text().replace("      - Home: definition/index.md\n",
+                                                 "      - Home: definition/index.md\n      - Features: definition/features.md\n"))
+        self.docs_tool("new", "F-1", "--page", "features.md", "--title", "Add a task")
+        g = self.docs / "design"
+        write(g / "areas.md", "# Areas\n\n| Code | Slug | Title | Stage | Personas |\n|---|---|---|---|---|\n| GEN | general | General | | |\n")
+        write(g / "outline.md", "# Site outline\n\n- Overview: index.md\n- Use cases: use-cases.md\n- Flows: flows.md\n- Screens: screens.md\n")
+        write(g / "narrative" / "use-cases.md", "# Use cases\n\n<!-- each: usecases -->\n")
+        write(g / "narrative" / "flows.md", "# Flows\n\n<!-- each: flows -->\n")
+        write(g / "narrative" / "screens.md", "# Screens\n\n<!-- each: screens -->\n")
+        write(g / "usecases" / "UC-GEN-01" / "usecase.md",
+              "---\nid: UC-GEN-01\ntitle: Add a task\nstatus: draft\nversion: pending\nrev: 0\narea: GEN\nmaturity: draft\n"
+              "persona: all\nrelease: MVP\nserves: [F-1]\nscreens: [SCR-GEN-01]\n---\nG1: Add a task to the list.\n"
+              "S1: The user types the task in SCR-GEN-01 and presses Return.\n")
+        write(g / "flows" / "FL-GEN-01" / "flow.md",
+              "---\nid: FL-GEN-01\ntitle: Add a task\nstatus: draft\nversion: pending\nrev: 0\narea: GEN\nmaturity: draft\n"
+              "realizes: [UC-GEN-01]\n---\nN1: start \"List\" [SCR-GEN-01] → N2\nN2: end \"Task added\"\n")
+        write(g / "screens" / "SCR-GEN-01" / "screen.md",
+              "---\nid: SCR-GEN-01\ntitle: Task list\nstatus: draft\nversion: pending\nrev: 0\narea: GEN\nmaturity: draft\n"
+              "kind: window\n---\nE1: new task | text field | Return adds it\n")
+        self.docs_tool("build")
+        self.docs_tool("check")
+        uc = (self.docs / "docs" / "design" / "use-cases.md").read_text()
+        self.assertIn("**Serves.** [F-1](../definition/features.md#f-1-add-a-task)", uc)
+        self.assertIn("[SCR-GEN-01](screens.md#scr-gen-01)", uc)
+        sc = (self.docs / "docs" / "design" / "screens.md").read_text()
+        self.assertIn("**Use cases:** [UC-GEN-01](use-cases.md#uc-gen-01)", sc)
+        mk = (self.docs / "mkdocs.yml").read_text()
+        self.assertIn("      - Screens: design/screens.md", mk)
+        cov = self.docs_tool("coverage", "--tier", "design").stdout
+        self.assertNotIn("F-1:", cov)
+        self.assertNotIn("SCR-GEN-01:", cov)
+
+    def test_03_hook_guards_design(self):
+        def deny(path: Path) -> bool:
+            ev = {"cwd": str(self.repo), "tool_name": "Write", "tool_input": {"file_path": str(path)}}
+            r = subprocess.run([sys.executable, str(ROOT / "scripts" / "vibe.py"), "hook", "pre-tool"], input=json.dumps(ev),
+                               env=self.env, capture_output=True, text=True)
+            return "deny" in r.stdout
+        self.assertTrue(deny(self.repo / "design" / "usecases" / "UC-GEN-02" / "usecase.md"))
+        self.assertFalse(deny(self.docs / "design" / "usecases" / "UC-GEN-02" / "usecase.md"))
+        self.assertTrue(deny(self.docs / "src" / "app.py"))
+
+    def test_04_commit_readiness_and_coverage(self):
+        _, d = self.sio("commit", "1", "--summary", "define and design: add a task", "--no-doc-change", "documents only")
+        self.assertIn("docs_commit", d)
+        self.assertIn("design", d["versions"])
+        # a feature no design item serves is a coverage gap at graduation
+        self.docs_tool("new", "F-2", "--page", "features.md", "--title", "Delete a task")
+        self.docs_tool("build")
+        self.sio("commit", "1", "--summary", "define: delete a task")
+        _, d = self.sio("graduate", "--check")
+        cov = next(c for c in d["checks"] if c["name"].startswith("design coverage"))
+        self.assertFalse(cov["ok"])
+        self.assertIn("F-2: no design item serves this feature", cov["detail"])
+
+    def test_05_graduation_carries_the_design(self):
+        _, d = self.sio("graduate", "--freeze", "--apply")
+        self.assertIn("design", d)
+        prod = self.tmp / "prod"
+        self.sio("graduate", "--to", str(prod), "--name", "Todo", "--layout", "consolidated", "--apply")
+        srcs = sorted(p.name for p in prod.rglob("definition/sources/SRC-*.md"))
+        self.assertEqual(srcs, ["SRC-1.md", "SRC-2.md", "SRC-3.md", "SRC-4.md"])
+        src4 = next(prod.rglob("definition/sources/SRC-4.md")).read_text()
+        self.assertIn("path design/", src4)
+        m = json.loads(next(p for p in prod.rglob(".specitout/sdd.json")).read_text())
+        self.assertIn("design_version", next(r for r in m["references"] if r["name"] == "Proto"))
 
 
 if __name__ == "__main__":

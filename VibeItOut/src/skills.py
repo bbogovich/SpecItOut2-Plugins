@@ -18,27 +18,30 @@ COST = "`sio-cost mark <task> --issue <n>` first; `sio-cost record --issue <n>` 
 
 S = {}
 
-S["vibe-init"] = ("Use to start a new prototype with VibeItOut: one repository with code on main, the definition, specification and implementation site on a docs worktree, and an issues branch.",
+S["vibe-init"] = ("Use to start a new prototype with VibeItOut: one repository with code on main, the definition, design (with a UI), specification and implementation site on a docs worktree, and an issues branch.",
 """1. `sio-policy need impl-common dependencies`.
 2. Ask only for what is missing: name, parent directory, kind (app, library, cli, service, other),
    language and platform, and a paragraph describing the product. Say that the paragraph is stored
    verbatim in the repository (SRC-1).
 3. With a kind: `sio templates match --kind K [--platform P] [--language L]`.
 4. Dry run: `sio init --name N --layout prototype --dir D [--impl-kind K --lang L --platform P
-   --template ID] --description "<paragraph>"`. Show the plan; on confirmation, rerun with `--apply`.
+   --template ID] --description "<paragraph>"`. Show the plan, including whether it has a design tier:
+   yes unless the kind is library, cli or service; `--design yes|no` when the developer says otherwise
+   (a CLI with a full-screen interface, an app driven only by another program). On confirmation, rerun
+   with `--apply`.
 5. Report the repository, the docs worktree and the template, then pass the paragraph to `vibe-change`
    as the first prompt, from inside the new repository.""")
 
-S["vibe-change"] = ("Use for every request to build, change, fix or refactor something in a VibeItOut prototype: defines, specifies and queues it as issues for the queue to build. Never writes code.",
-f"""1. `sio-policy need vibe-flow definition spec-format change-control conventions delegation`. {COST}
-2. Classify the prompt as vibe-flow says. Answer a question in conversation; ask now if the intent is
-   ambiguous.
-3. In the docs worktree: define (features, acceptance criteria, `requires`), then specify (requirements,
-   A-/M- items, test cases), as drafts and records; `sio-docs release --bump minor` per tier changed.
+S["vibe-change"] = ("Use for every request to build, change, fix or refactor something in a VibeItOut prototype: defines, designs, specifies and queues it as issues for the queue to build. Never writes code.",
+f"""1. `sio-policy need vibe-flow definition spec-format change-control conventions delegation`, and
+   `design-format` when the docs worktree has `design/`. {COST}
+2. Classify the prompt as vibe-flow says; answer a question in conversation; ask now if ambiguous.
+3. In the docs worktree, as drafts and records: define, design (with `design/`), then specify, as
+   vibe-flow says; `sio-docs release --bump minor` per tier changed.
 4. Queue: `sio-docs order <R-IDs>`, then one issue per buildable step in that order:
    `sio issues create --type feature|bug --title … --body "<the prompt, verbatim> …" --spec-ref … --depends-on …`,
    `sio issues label <id> --set ready`, and `sio issues enqueue <ids…> --action implement --plan`.
-5. `sio commit <first issue> --summary "define and specify: …"` (documents only).
+5. `sio commit <first issue> --summary "define, design and specify: …"` (documents only).
 6. Report the items, versions and issues, and `sio run status`.""")
 
 S["vibe-plan"] = ("Use to turn existing documents (proposals, specs, PDFs, notes, a codebase to port) into a staged implementation plan for a VibeItOut prototype, forming a new issue queue or amending the current one.",
@@ -46,7 +49,7 @@ f"""1. `sio-policy need vibe-flow vibe-queue definition spec-format change-contr
 2. `sio source ingest --file F [--file F …] --title T` → `ING-n`.
 3. Delegate `prototype-planner` with `ING-n`; it writes `definition/sources/ING-n.plan.md` (stages, issue
    drafts, amendments, reuse, questions). Ask its questions; revise until the developer confirms.
-4. Per stage, in order: define and specify its features as `vibe-change` step 3 does; then
+4. Per stage, in order: define, design and specify its features as `vibe-change` step 3 does; then
    `sio issues create … --spec-ref … --depends-on … --milestone "S<k>: <name>" --priority …` and
    `sio issues label <id> --set ready`. Amend open issues with `sio issues edit` plus a reason comment; never rewrite
    a body or close one.
@@ -73,11 +76,11 @@ S["vibe-answer"] = ("Use when a VibeItOut prototype has questions waiting (issue
 4. When the answer changes what a feature or requirement says, run `vibe-change` with it instead.
 5. Report what was re-queued and what still waits.""")
 
-S["vibe-audit"] = ("Use when a VibeItOut prototype's audit is due, its health is amber or red, before graduation, or on request: runs the four auditors and queues refactors.",
+S["vibe-audit"] = ("Use when a VibeItOut prototype's audit is due, its health is amber or red, before graduation, or on request: runs the auditors and queues refactors.",
 f"""1. `sio-policy need vibe-audit delegation`. {COST}
 2. `sio health`; keep its JSON for the auditors.
-3. Delegate in parallel, each with the health JSON: `definition-auditor`, `specification-auditor`,
-   `code-auditor`, `site-auditor`. Each commits its own fixes with `sio commit` and files issues.
+3. Delegate in parallel, each with the health JSON: `definition-auditor`, `design-auditor` (only when
+   the docs worktree has `design/`), `specification-auditor`, `code-auditor`, `site-auditor`. Each commits its own fixes with `sio commit` and files issues.
 4. `sio health --mark-audit`.
 5. Report per auditor: fixed, queued (refactor and spec-sync issues), questions for the developer.""")
 
@@ -85,7 +88,8 @@ S["vibe-status"] = ("Use when the developer asks how a VibeItOut prototype stand
 """1. `sio run status` — run state, queue counts, questions, versions, issues since the last audit.
 2. `sio health` — status and advice.
 3. Since the developer last looked (the versions they name, or the last `sio run status` they saw):
-   `sio-docs changes <from> <to> --tier definition` and `--tier specification` in the docs worktree.
+   `sio-docs changes <from> <to> --tier definition`, `--tier design` (when there is one) and
+   `--tier specification` in the docs worktree.
 4. Report in five lines or fewer: state, queue, questions waiting, health, what changed.""")
 
 S["vibe-graduate"] = ("Use when the developer decides a VibeItOut prototype is ready to become a product: checks readiness, freezes it and initializes the SpecItOut repositories for the rebuild.",

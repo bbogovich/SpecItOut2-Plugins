@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0-proposal.30 — 2026-11-26
+- Shared files updated for VibeItOut's design step: the `design-format` policy topic (the design tier's kinds, clause letters, relations, mockups and callouts, page plans and checks; guarded on `design/` item and plan paths). SpecItOut's own `design-objects` topic is unchanged until its design stage (P79 phase 2).
+- `sio-docs`: a design tier that shares a site with its upstream definition links `serves`, `persona` and other definition IDs to their pages; `# outline: <tier>` in a `site.yml` nav places that tier's outline there, under its docs prefix; `sio-docs coverage` warns about features no design item serves (P79 §16; a feature with no UI says `design: none — <reason>`).
+- The use case template prints **Serves** (and **Satisfies**) when the use case has them.
+
 ## 2.0.0-proposal.29 — 2026-11-26
 - Design tier screens take an optional `used_by` field, a scope no use case list can carry ("every gate"); the screen template prints it before the use cases that cite the screen.
 

@@ -1,9 +1,9 @@
 # VibeItOut plugin
 
 The prototype phase of AI-driven development as a Claude Code plugin (proposal P71,
-`../Proposals/SpecItOut-VibeItOut.pdf`). The developer prompts. Agents define, specify and queue the work,
-then build it one issue at a time. The definition, the specification and the implementation site are
-written **as the code is**, on a `docs` worktree beside the project. When the prototype has shown what the
+`../Proposals/SpecItOut-VibeItOut.pdf`). The developer prompts. Agents define, design, specify and queue
+the work, then build it one issue at a time. The definition, the design (P79, when the product has a UI),
+the specification and the implementation site are written **as the code is**, on a `docs` worktree beside the project. When the prototype has shown what the
 product is, **graduation** creates SpecItOut repositories for a production rebuild.
 
 VibeItOut is separate from the SpecItOut plugin and installs without it. A prototype project enables
@@ -12,7 +12,7 @@ VibeItOut is separate from the SpecItOut plugin and installs without it. A proto
 ## What it costs a session
 
 Measured live with Claude Code `/context` (model haiku, the plugin enabled through `--plugin-dir`):
-skill descriptions **~610 tokens** (9 skills) and agent descriptions **~594 tokens** (7 agents), so about
+skill descriptions **~610 tokens** (9 skills) and agent descriptions **~594 tokens** (7 agents; measured before `design-auditor` was added), so about
 **1.2k** in all. A prototype project adds two SessionStart lines. Policy text loads only when a step needs it.
 
 ## Layout
@@ -42,11 +42,11 @@ tests/            test_vibe.py (source only, run by ../build.py against the stag
 
 | Command | What it does |
 |---|---|
-| `sio init --name N --layout prototype --dir D [--impl-kind …] [--description …] [--apply]` | Creates one repository: code on `main` (implementation template), an orphan `docs` branch at `../N.docs` with `definition/`, `specification/`, `implementation/` and one `site.yml`, and an orphan `issues` branch. Also writes `sdd.json` (`kind: prototype`), `CLAUDE.md` and `.claude/settings.json`. Dry run unless `--apply`. |
+| `sio init --name N --layout prototype --dir D [--impl-kind …] [--description …] [--apply]` | Creates one repository: code on `main` (implementation template), an orphan `docs` branch at `../N.docs` with `definition/`, `design/` (unless `--design no`, or a library, cli or service kind), `specification/`, `implementation/` and one `site.yml`, and an orphan `issues` branch. Also writes `sdd.json` (`kind: prototype`), `CLAUDE.md` and `.claude/settings.json`. Dry run unless `--apply`. |
 | `sio run play\|pause\|stop\|status\|next` | Run control in the untracked `.specitout/run.json`. `next` hands planned entries to the run and names the next issue whose dependencies are done. |
 | `sio commit ISSUE --summary S [--no-doc-change R] [--refactor]` | Commits the docs worktree first, then the code with `Issue:`, `Docs:` and `Spec-Ref:` trailers. Refuses a failing `sio-docs check` and code without documents. One lock covers both worktrees. |
 | `sio health [--run-tests] [--mark-audit]` | Language-neutral decay signals: churn, large files, duplicated blocks, TODOs, test ratio, suspects, unstable items. Returns green, amber or red, with advice. |
-| `sio graduate --check \| --freeze [--apply] \| --to D --name N --layout federated\|consolidated [--apply]` | `--check` reports readiness. `--freeze` tags `proto-v<def>` (main) and `proto-v<def>-docs` (docs). `--to` runs SpecItOut's init, records reference `Proto`, and writes SRC-1..3. |
+| `sio graduate --check \| --freeze [--apply] \| --to D --name N --layout federated\|consolidated [--apply]` | `--check` reports readiness. `--freeze` tags `proto-v<def>` (main) and `proto-v<def>-docs` (docs). `--to` runs SpecItOut's init, records reference `Proto`, and writes SRC-1..3, plus SRC-4 for the design. |
 
 ## Install and enable
 
