@@ -19,26 +19,27 @@ COST = "`vio-cost mark <task> --issue <n>` first; `vio-cost record --issue <n>` 
 S = {}
 
 S["vibe-init"] = ("Use to start a new prototype with VibeItOut: one repository with code on main, the definition, design (with a UI), specification and implementation site on a docs worktree, and an issues branch.",
-"""1. `vio-policy need impl-common dependencies`.
+"""1. `vio-policy need impl-common dependencies issues-client`.
 2. Ask only for what is missing: name, parent directory, kind (app, library, cli, service, other),
-   language and platform, and a paragraph describing the product. Say that the paragraph is stored
-   verbatim in the repository (SRC-1).
+   language and platform, and a paragraph describing the product (stored verbatim as SRC-1; say so).
 3. With a kind: `vio templates match --kind K [--platform P] [--language L]`.
 4. Dry run: `vio init --name N --layout prototype --dir D [--impl-kind K --lang L --platform P
-   --template ID] --description "<paragraph>"`. Show the plan, including whether it has a design tier:
-   yes unless the kind is library, cli or service; `--design yes|no` when the developer says otherwise
-   (a CLI with a full-screen interface, an app driven only by another program). On confirmation, rerun
-   with `--apply`.
-5. Report the repository, the docs worktree and the template, then pass the paragraph to `vibe-change`
-   as the first prompt, from inside the new repository.""")
+   --template ID] --description "<paragraph>"`. Show the plan. It has a design tier unless the kind
+   is library, cli or service; `--design yes|no` if the developer says otherwise. On confirmation, `--apply`.
+5. `vio issues forge` in the new repository. `can_create` (no remote; gh or gt signed in): ask which
+   forge, owner, name and visibility, then `vio issues forge --create …`, or `--decline`. `undecided`:
+   ask, migrate or `--decline` (issues-client).
+6. Report the repository, docs worktree and template; pass the paragraph to `vibe-change` as the first
+   prompt, from inside the new repository.""")
 
 S["vibe-change"] = ("Use for every request to build, change, fix or refactor something in a VibeItOut prototype: defines, designs, specifies and queues it as issues for the queue to build. Never writes code.",
-f"""1. `vio-policy need vibe-flow definition spec-format change-control conventions delegation`, and
+f"""1. `vio-policy need vibe-flow definition spec-format change-control conventions delegation issues-client`, and
    `design-format` when the docs worktree has `design/`. {COST}
 2. Classify the prompt as vibe-flow says; answer a question in conversation; ask now if ambiguous.
 3. In the docs worktree, as drafts and records: define, design (with `design/`), then specify, as
    vibe-flow says; `vio-docs release --bump minor` per tier changed.
-4. Queue: `vio-docs order <R-IDs>`, then one issue per buildable step in that order:
+4. Queue: `vio-docs order <R-IDs>`, then one issue per buildable step in that order (if create refuses with
+   `forge_undecided`, ask the developer as the issues-client policy says):
    `vio issues create --type feature|bug --title … --body "<the prompt, verbatim> …" --spec-ref … --depends-on …`,
    `vio issues label <id> --set ready`, and `vio issues enqueue <ids…> --action implement --plan`.
 5. `vio commit <first issue> --summary "define, design and specify: …"` (documents only).

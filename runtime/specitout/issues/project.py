@@ -153,6 +153,60 @@ def memberships(key: str, workspaces: list[dict]) -> list[dict]:
     return out
 
 
+# ── the forge a repository's remote points at ──────────────────────────────
+# `forge` in sdd.json is the project's choice of issue backend. A repository whose origin is on
+# GitHub or a known Gitea host, but whose sdd.json never chose (no `forge`, or `none` with no
+# `forgeChoice`), has an undecided forge: the client says so rather than pick one, and the
+# skills ask the developer (migrate onto it, or decline and stay local).
+FORGE_CHOICES = ("declined",)          # sdd.json `forgeChoice`: "none" was chosen, ask no more
+_REMOTE = re.compile(r"^(?:(?P<scheme>[a-z+]+)://)?(?:[^@/]+@)?(?P<host>[^:/]+)(?::(?P<port>\d+))?[:/]"
+                     r"(?P<owner>[^/]+)/(?P<repo>[^/]+?)(?:\.git)?/?$")
+
+
+def gitea_hosts(cfg: dict) -> dict:
+    """host → apiBase, from `forges.gitea` in the global config: a list of hosts, or of
+    {"host": "gitea.lan", "apiBase": "http://gitea.lan:3000/api/v1"}."""
+    out = {}
+    for h in ((cfg.get("forges") or {}).get("gitea") or []):
+        if isinstance(h, str):
+            out[h.lower()] = None
+        elif isinstance(h, dict) and h.get("host"):
+            out[str(h["host"]).lower()] = h.get("apiBase")
+    return out
+
+
+def parse_remote(url: str, cfg: dict) -> dict | None:
+    """The forge a remote URL names: {backend, owner, repo, host[, apiBase]}, or None."""
+    m = _REMOTE.match((url or "").strip())
+    if not m:
+        return None
+    host = m.group("host").lower()
+    owner, repo = m.group("owner"), m.group("repo")
+    if host in ("github.com", "www.github.com"):
+        return {"backend": "github", "owner": owner, "repo": repo, "host": "github.com", "remote": url}
+    gitea = gitea_hosts(cfg)
+    if host in gitea:
+        scheme = "https" if m.group("scheme") in (None, "ssh", "git+ssh") else m.group("scheme")
+        base = gitea[host] or f"{scheme}://{host}/api/v1"
+        return {"backend": "gitea", "owner": owner, "repo": repo, "host": host, "apiBase": base, "remote": url}
+    return None
+
+
+def detect_forge(root: Path, cfg: dict) -> dict | None:
+    """The forge remote.origin.url points at (read from .git/config through git), or None."""
+    url = gitops.git(root, "config", "--get", "remote.origin.url", check=False)
+    return parse_remote(url, cfg) if url else None
+
+
+def forge_decision(root: Path, sdd: dict, cfg: dict) -> dict:
+    """{chosen, forge, detected}: whether the project's backend was chosen, and what the remote
+    points at. Chosen means a forge is set, or `forgeChoice` records that none was chosen."""
+    forge = sdd.get("forge") or "none"
+    chosen = forge != "none" or sdd.get("forgeChoice") in FORGE_CHOICES
+    return {"forge": forge, "chosen": chosen, "choice": sdd.get("forgeChoice"),
+            "detected": detect_forge(root, cfg)}
+
+
 def resolve(path: str | Path | None, cfg: dict, workspaces_path: Path | None = None) -> Project:
     start = Path(path or os.getcwd())
     if not start.exists():
@@ -175,7 +229,15 @@ def resolve(path: str | Path | None, cfg: dict, workspaces_path: Path | None = N
     if backend not in BACKENDS:
         raise IssueError(f"{sdd_file}: unknown forge {backend!r}; expected one of {', '.join(BACKENDS)}")
     if backend != "none" and not (sdd.get("owner") and sdd.get("repo")):
-        raise IssueError(f"{sdd_file}: forge {backend!r} requires 'owner' and 'repo'")
+        # A forge named without its repository: take owner and repo (and a Gitea apiBase) from
+        # the origin remote when it points at that forge; never a different forge.
+        det = detect_forge(root, cfg)
+        if not det or det["backend"] != backend:
+            raise IssueError(f"{sdd_file}: forge {backend!r} requires 'owner' and 'repo' (the origin remote "
+                             "does not name a repository on that forge)")
+        sdd = {**sdd, "owner": sdd.get("owner") or det["owner"], "repo": sdd.get("repo") or det["repo"]}
+        if backend == "gitea" and not (sdd.get("gitea") or {}).get("apiBase"):
+            sdd["gitea"] = {**(sdd.get("gitea") or {}), "apiBase": det["apiBase"]}
     key = normalise(root)
     name = sdd.get("project") or root.name
     ws = load_workspaces(workspaces_path or WORKSPACES_PATH)

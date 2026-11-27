@@ -19,6 +19,7 @@ from pathlib import Path
 from . import commits as commitsmod
 from . import forge as forgemod
 from . import index as idx
+from . import migrate as migratemod
 from . import model as m
 from . import project as projmod
 from . import sync as syncmod
@@ -261,7 +262,10 @@ def provision_labels(ctx: Context, *, project=None, dry_run: bool = False) -> di
     if p.backend == "none":
         raise m.IssueError(f"{p.name} has no forge: labels come from .specitout/sdd.json "
                            "and need no provisioning")
-    client = forgemod.client_for(p)
+    return _provision(p, forgemod.client_for(p), dry_run)
+
+
+def _provision(p, client, dry_run: bool) -> dict:
     existing = {lab["name"] for lab in client.list_labels()}
     wanted = _forge_label_names(p)
     created, skipped = [], []
@@ -391,6 +395,7 @@ def create(ctx: Context, *, project=None, title: str, issue_type: str, body: str
     m.validate_type(issue_type)
     p = ctx.project(project)
     m.validate_type_for_kind(issue_type, p.kinds)
+    migratemod.require_decided(ctx, p)        # a remote on a forge nobody chose: ask first, never switch
     impl = p.kind_for(issue_type) == "implementation"
     if anchor is not None:
         anchor = m.validate_anchor(anchor)
@@ -1336,7 +1341,13 @@ def sync(ctx: Context, *, project=None, workspace=None, reindex_only=False, pull
         store = ctx.store(p)
         if p.backend == "none" or reindex_only:
             count = idx.reindex_project(ctx.conn, p, store)
-            results.append({"project": p.name, "backend": p.backend, "issues": count})
+            row = {"project": p.name, "backend": p.backend, "issues": count}
+            det = migratemod.undecided(ctx, p)
+            if det:      # reported, never acted on: the developer chooses (migrate, or forge --decline)
+                row.update(forge_undecided=True, detected=det,
+                           next=f"ask the developer: `sio issues migrate --to {det['backend']} --apply` "
+                                "or `sio issues forge --decline`")
+            results.append(row)
             continue
         try:
             results.append(_sync_forge_project(ctx, p, store, pull_only))

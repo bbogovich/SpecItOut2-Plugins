@@ -31,7 +31,7 @@ S["specitout-setup"] = ("Use when installing, enabling, configuring or checking 
 5. Run `check_setup.sh --repair` only when the developer asks.""")
 
 S["sdd-init"] = ("Use when starting a new product or bringing a repository under SpecItOut: places the definition, design, specification and implementation (federated, consolidated or standalone), interviews for the implementation, and creates them.",
-"""1. `sio-policy need lifecycle docs-sites impl-common dependencies`. A prototype is VibeItOut's
+"""1. `sio-policy need lifecycle docs-sites impl-common dependencies issues-client`. A prototype is VibeItOut's
    (`vibe-init`); a production project built from one starts with `vibe-graduate` there.
 2. Ask for a brief first (a description or design brief: what, for whom, its main flows). Interview for
    what is missing (or delegate to `project-initializer`): name, parent directory, layout (lifecycle
@@ -41,11 +41,15 @@ S["sdd-init"] = ("Use when starting a new product or bringing a repository under
 4. Dry run `sio init --name N --layout L --dir D --impl-kind K --lang L --platform P[,P] [--framework F]
    --targets T[,T] [--deps a,b] [--template ID] [--design yes|no] [--brief F]`; show the plan; on
    confirmation, `--apply`.
-5. `sio-docs check` in each repository. A brief: `sdd-ingest` on the batch init made. Capture the layout (`vault-capture`).""")
+5. `sio-docs check` in each repository. A brief: `sdd-ingest` on the batch init made.
+6. In each repository: `sio issues forge`. `can_create` (no remote; gh or gt signed in): ask which forge,
+   owner, name and visibility, then `sio issues forge --create …`, or `--decline`. `undecided`: ask,
+   `sio issues migrate --apply` or `--decline` (issues-client policy). Capture the layout (`vault-capture`).""")
 
 S["sdd-issue-create"] = ("Use when the developer wants to file an issue in a SpecItOut project of any kind. Asks for the type first, then title, description and what that type must cite; files it as the developer.",
 """1. `sio-policy need issues-client lifecycle`.
-2. `sio env` for the project's kinds; offer only the issue types valid there (lifecycle policy).
+2. `sio env` for the project's kinds; offer only the issue types valid there (lifecycle policy). If
+   create refuses with `forge_undecided`, ask the developer as the issues-client policy says, then retry.
 3. Ask for type, title, description, and its citations (`--spec-ref` in the citation grammar).
 4. `sio issues create --project <p> --actor human:<alias> --type … --title … --body … [--spec-ref …]`.
 5. Report the new issue's number and label. Filing only: never draft wording.""")

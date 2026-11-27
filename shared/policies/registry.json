@@ -58,9 +58,9 @@
     },
     "issues-client": {
       "file": "issues-client.md",
-      "summary": "sio: actors, lifecycle labels, the queue and run ownership, comments",
+      "summary": "sio: actors, lifecycle labels, the queue and run ownership, comments, choosing and migrating to a forge",
       "bash": [
-        "\\bsio\\s+issues\\s+(create|comment|label|edit|close|reopen|enqueue|start|finish|cancel|dispatch)\\b"
+        "\\bsio\\s+issues\\s+(create|comment|label|edit|close|reopen|enqueue|start|finish|cancel|dispatch|migrate)\\b"
       ]
     },
     "docs-sites": {

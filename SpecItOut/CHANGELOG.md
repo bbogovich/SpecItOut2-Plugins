@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.0-proposal.36 — 2026-11-27
+- **Choosing the forge, and migrating onto it.** The issue client reads `remote.origin.url` through git. When a local project (`forge: none`, no `forgeChoice`) has an origin on github.com or on a Gitea host listed in `forges.gitea` of `~/.claude/specitout.json`, the forge is *undecided*. `sio issues create` refuses with `forge_undecided` and names the choice; sync reports it. Nothing switches silently. A forge named without `owner`/`repo` takes them from the remote.
+  - `sio issues forge [--decline]` shows the choice and the detected forge. `--decline` records `forgeChoice: declined`, so nobody is asked again.
+  - `sio issues migrate [--to github|gitea] [--owner --repo --api-base] [--apply]` provisions the labels, then creates every local issue (closed ones too) in id order with the same number and body block as `create`. It records the forge baseline on each issue file and only then names the forge in sdd.json; a sync pushes metadata comments, states and comments. It refuses a repository whose numbers are already used (issues or pull requests) or local ids with gaps, and resumes its own interrupted run. On GitHub it waits 1 s between creations.
+  - **A new repository on a forge.** With no origin remote, `sio issues forge` lists `can_create`: the accounts `gh` (GitHub) and `gt` (Gitea) are signed in to. `sio issues forge --create github|gitea [--owner O] [--name N] [--public] [--host URL]` creates the repository with that CLI (private by default, named after the folder), adds it as origin, pushes the current branch, and names the forge in sdd.json through `migrate`.
+  - The init skills ask, after init, which forge (if any) holds a new project's repository, or whether to use the detected one; the issues-client policy has a "Choosing the forge" section, and `issues migrate` is guarded by it.
+
 ## 2.0.0-proposal.35 — 2026-11-27
 - VibeItOut's commands are now `vio`, `vio-docs`, … (VibeItOut 0.1.0-proposal.32). `scripts/route.sh` sends `sio`, `sio-docs`, … in a prototype project to VibeItOut's `vio`, `vio-docs`, …; the issue client's refusal of a prototype names `vio`; the adoption policy and `sio proto` name `vio graduate --to`.
 - `build.py` gives each plugin's copy of `shared/` its own command names (`sio` for SpecItOut, unchanged).

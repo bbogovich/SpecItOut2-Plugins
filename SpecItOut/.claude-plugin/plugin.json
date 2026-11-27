@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "specitout",
-  "version": "2.0.0-proposal.35",
+  "version": "2.0.0-proposal.36",
   "description": "SpecItOut: the spec-driven lifecycle (Initialize, Define, Design, Architect, Specify, Implement, Test, Correct, Deliver, and the prototype workflow) on the two-tier definition and specification format. Self-contained: bundles the lifecycle and issue client (sio), the vault client (sio-vault), the format tool (sio-docs) and the policy tool (sio-policy); policies load on demand through the policy guard. Enable it per project (enabledPlugins in the project's .claude/settings.json).",
   "author": { "name": "DevTooling" },
   "license": "MIT",

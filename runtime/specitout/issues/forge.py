@@ -240,6 +240,13 @@ class GitHub(ForgeClient):
                 return out
             page += 1
 
+    def numbers_taken(self):
+        """Every number the repository has used, issues and pull requests alike (they share one
+        sequence): [{number, title, pull_request}], in number order."""
+        items = self._paged(self.repo_path("/issues"), {"state": "all"})
+        return sorted(({"number": int(i["number"]), "title": i.get("title") or "",
+                        "pull_request": bool(i.get("pull_request"))} for i in items), key=lambda x: x["number"])
+
     def list_issues(self):
         items = self._paged(self.repo_path("/issues"), {"state": "all"})
         # GitHub's issues endpoint also returns pull requests; they are not issues here.
@@ -290,6 +297,11 @@ class Gitea(ForgeClient):
             if len(data) < 50:
                 return out
             page += 1
+
+    def numbers_taken(self):
+        items = self._paged(self.repo_path("/issues"), {"state": "all"})       # no type: both kinds
+        return sorted(({"number": int(i["number"]), "title": i.get("title") or "",
+                        "pull_request": bool(i.get("pull_request"))} for i in items), key=lambda x: x["number"])
 
     def list_issues(self):
         items = self._paged(self.repo_path("/issues"), {"state": "all", "type": "issues"})

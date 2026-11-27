@@ -212,6 +212,28 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--run", help="cancel every active entry of this run instead")
     sp.add_argument("--reason", help="added to the comment left on each affected issue")
 
+    sp = isub.add_parser("forge", help="the project's forge choice and what the origin remote points at")
+    common(sp, write=True)
+    sp.add_argument("--decline", action="store_true",
+                    help="keep issues local and record that choice (forgeChoice: declined in sdd.json)")
+    sp.add_argument("--create", choices=["github", "gitea"],
+                    help="with no origin remote: create the repository with gh or gt, push, and use it")
+    sp.add_argument("--owner", help="with --create: the account or organization (default: the signed-in user)")
+    sp.add_argument("--name", help="with --create: the repository name (default: the folder name)")
+    vis = sp.add_mutually_exclusive_group()
+    vis.add_argument("--private", dest="private", action="store_true", default=True)
+    vis.add_argument("--public", dest="private", action="store_false")
+    sp.add_argument("--host", help="with --create: the forge instance, when the CLI is signed in to several")
+    sp.add_argument("--description")
+    sp.add_argument("--api-base", help=argparse.SUPPRESS)
+    sp = isub.add_parser("migrate", help="move a local issue store onto a forge with the same numbers, "
+                                         "then name the forge in sdd.json (dry run without --apply)")
+    common(sp, write=True)
+    sp.add_argument("--to", choices=["github", "gitea"], help="default: the forge the origin remote is on")
+    sp.add_argument("--owner"); sp.add_argument("--repo")
+    sp.add_argument("--api-base", help="Gitea's API base, e.g. http://gitea.lan:3000/api/v1")
+    sp.add_argument("--apply", action="store_true", help="create the issues on the forge")
+
     sp = isub.add_parser("resume", help="report the first unfinished entry, in order")
     common(sp)
 
@@ -363,6 +385,17 @@ def run(argv: list[str]) -> tuple[int, dict]:
             return 0, api.show(ctx, project=pr, n=args.id, full=args.full)
         if c == "comments":
             return 0, api.comments(ctx, project=pr, n=args.id)
+        if c == "forge":
+            from .issues import migrate as mig
+            if args.create:
+                return 0, mig.create_repo(ctx, project=pr, backend=args.create, owner=args.owner, name=args.name,
+                                          private=args.private, host=args.host, description=args.description,
+                                          api_base=args.api_base, actor=args.actor)
+            return 0, mig.forge_status(ctx, project=pr, decline=args.decline)
+        if c == "migrate":
+            from .issues import migrate as mig
+            return 0, mig.migrate(ctx, project=pr, to=args.to, owner=args.owner, repo=args.repo,
+                                  api_base=args.api_base, apply=args.apply, actor=args.actor)
         if c == "create":
             return 0, api.create(ctx, project=pr, title=args.title, issue_type=args.issue_type,
                                  body=_body(args.body, args.body_file) or "", labels=args.label,
