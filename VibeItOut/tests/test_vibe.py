@@ -370,6 +370,23 @@ class DesignTier(unittest.TestCase):
         self.assertNotIn("F-1:", cov)
         self.assertNotIn("SCR-GEN-01:", cov)
 
+    def test_02b_status_page_has_no_links_into_the_unpublished_ledger(self):
+        # the ledger lives at implementation/ledger/, outside the built site: the status page must not link there
+        write(self.docs / "specification" / "narrative" / "reqs.md", "---\ntitle: Requirements\n---\n\n# Requirements\n\n<!-- slot: main -->\n")
+        site = self.docs / "site.yml"
+        site.write_text(site.read_text().replace("      - Home: specification/index.md\n",
+                                                 "      - Home: specification/index.md\n      - Requirements: specification/reqs.md\n"))
+        self.docs_tool("new", "R-GEN-001", "--tier", "specification", "--page", "reqs.md", "--title", "Add a task")
+        self.docs_tool("release", "--bump", "minor", "--summary", "first requirement", "--tier", "specification")
+        self.docs_tool("ledger", "record", "R-GEN-001", "--status", "implemented", "--summary", "built", "--issue", "1")
+        self.assertTrue((self.docs / "implementation" / "ledger" / "R-GEN-001.md").exists())
+        self.docs_tool("ledger", "page")
+        page = (self.docs / "implementation" / "narrative" / "requirements-status.md").read_text()
+        self.assertIn("| R-GEN-001 | Add a task |", page)
+        self.assertNotIn("](../ledger/", page)
+        (self.docs / "implementation" / "narrative" / "requirements-status.md").unlink()   # not in this site's nav
+        self.docs_tool("build")
+
     def test_03_hook_guards_design(self):
         def deny(path: Path) -> bool:
             ev = {"cwd": str(self.repo), "tool_name": "Write", "tool_input": {"file_path": str(path)}}

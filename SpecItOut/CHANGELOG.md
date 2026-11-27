@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.0-proposal.33 — 2026-11-26
+- `sio-docs ledger page` links a requirement to its ledger page only when the ledger is inside the site; a ledger kept outside it (VibeItOut's `implementation/ledger/`) is never built, so the status page lists plain IDs instead of links that are broken on the published site.
+
 ## 2.0.0-proposal.32 — 2026-11-26
 - **Adopting a graduated VibeItOut prototype.** New `sio proto` (scripts/promote.py) reads the frozen prototype at its tags, never its worktrees: `status` (the `Proto` reference, `graduated_from`, tags, versions, SRC-1..4, preset), `evidence` (every item with its change records, as-built corrections and reverse-engineering; unstable items; bugs per requirement; refactor commits; deferred issues; the health snapshot and known gaps recorded at freeze; test cases) and `coverage` (each prototype item against the `source: [Proto:ID@version]` citations of this repository's items: carried, not carried, unresolved, pinned to another version, marked new).
 - New skill `sdd-adopt-prototype` (status, an adoption spike and one clarification per known gap, `prototype-analyst`, the owner's sitting, architecture first, then features, design and requirements, coverage) and agent `prototype-analyst` (candidates per evidence class, each citing `Proto:ID@version`). New policy topic `adoption` (evidence classes, order, trace and characterization tests), guarded on `sio proto`.

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-proposal.29 — 2026-11-26
+- `sio-docs ledger page` links a requirement to its ledger page only when the ledger is inside the site; a ledger kept outside it (VibeItOut's `implementation/ledger/`) is never built, so the status page lists plain IDs instead of links that are broken on the published site.
+
 ## 0.1.0-proposal.28 — 2026-11-26
 - `sio graduate --freeze` also tags the issues branch (`proto-v<def>-issues`), records a health snapshot, and takes `--known-gap "<point>"` (repeatable) for the readiness points the developer accepts. `--to` writes them into the new projects' `graduated_from` and sets the `fast-track` preset; its `next` names SpecItOut's `sdd-adopt-prototype`.
 - The graduation policy's analysis rules moved to SpecItOut's `adoption` policy, where the analysis happens.
