@@ -21,9 +21,14 @@ and sitting), accept (Test).
 
 **Layouts** (`sio init --layout`, P66/P79): `federated` — a repository per tier; `consolidated` — the
 definition, design and specification together, the code apart (the default for one product);
-`standalone` — every tier with the code, for a product too small for separate document repositories. All
-three follow this process; a VibeItOut prototype is the one that derives requirements from its code. A
-product without a UI has no design tier (`--design no`).
+`standalone` — every tier with the code, for a product too small for separate document repositories;
+`custom` — one `--group` per repository (`--group definition,design --group specification,implementation`).
+`--design-repo <path>` joins an existing design repository several products share (the media production
+suite): the new definition becomes one of its upstreams and the design cites its features qualified
+(`Calendar:F-3`). All follow this process; a VibeItOut prototype is the one that derives requirements from
+its code. A product without a UI has no design tier (`--design no`). A new product starts from a brief:
+`sio init … --brief <file>` ingests it into the new definition, and `sdd-ingest` turns it into the first
+features, personas, use cases and design items.
 
 **Entering Design.** Applying a definition change set is followed by `sio handoff --tier definition` into
 the project holding the design tier: one `design` issue per changed item with a UI (a feature with no UI
@@ -52,7 +57,9 @@ and reaches `ready` through `diagnosed`, or waits at `spec-gap` while a layer ab
 corrected.
 
 **Issue types.** Definition: feature, change-request, correction, clarification, spike. Design: design,
-revision, correction, clarification. Specification: requirement, revision, correction, clarification,
+design-request (a design change no feature drives: usability feedback, a design-system rule, a report
+against the built UI; `sdd-design-triage` maps it to the items it touches), revision, correction,
+clarification. Specification: requirement, revision, correction, clarification,
 architecture. Implementation:
 feature, bug, test, spec-sync. A repository holding several tiers accepts each tier's types; in a
 standalone project `feature` is the implementation's, so a new product feature is a `change-request`. Which stage's gate applies, and whether it is automatic, is the

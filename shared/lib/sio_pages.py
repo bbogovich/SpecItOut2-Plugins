@@ -50,7 +50,8 @@ CLAUSE_LABEL = re.compile(r"^([A-Z]{1,3})\d+[a-z]?$")
 STEP_CITE = re.compile(r"^S(\d+)[a-z]?\s+—\s+(.*)$", re.S)
 MARKER = re.compile(r'class="mk"[^>]*>\s*(?:<span class="num">)?(\d+)<')
 CALLOUT = re.compile(r"^(\d+)(?: @ (\d+),(\d+))?(?: → ([^:]+?))?: (.*)$")
-MOCKITDOWN_LABEL = re.compile(r"@(E\d+)\b")
+MOCKITDOWN_LABEL = re.compile(r'\.id\(\s*"(E\d+)"\s*\)|@(E\d+)\b')        # `.id("E3")` (mockitdown); `@E3` (older drafts)
+MOCKITDOWN_REF = re.compile(r'\.ref\(\s*"([^"]+)"\s*\)')
 NODE = re.compile(r'^(start|action|decision|gate|agent|end)\s+"(.*?)"(?:\s+\[([A-Z]+(?:-[A-Z0-9]+)+)\])?(?:\s+→\s+(.*))?$')
 NODE_EDGE = re.compile(r'^\s*(N\d+)(?:\s+"([^"]*)")?(?:\s+\(([^)]*)\))?\s*$')
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
@@ -59,6 +60,12 @@ RELATIONS = ("persona", "screens", "flow", "uxr", "realizes", "serves", "satisfi
 DOWNSTREAM = re.compile(r"^(?:[A-Za-z]+:)?(?:R|A|M|ADR|TC|IT)-[A-Z0-9-]*\d")
 DESIGN_ID = re.compile(r"\b(?:UC|FL|SCR|DLG|UXR)-[A-Z0-9]+-\d+\b|\b(?:APP|PAT|ST|TOK|CMP|LIB|UXD|UXQ)-\d+\b")
 PLAN_KEYS = {"area", "about", "page_id"}
+SCOPE = re.compile(r"^(\S+?)\s*\(([^)]*)\)\s*$")   # `F-13 (E5 I3)`: the citing item's clauses it bears on
+
+
+def ref_base(ref) -> str:
+    m = SCOPE.match(str(ref).strip())
+    return (m.group(1) if m else str(ref).strip()).split(".")[0]
 
 
 def expressions(text: str):
@@ -131,7 +138,18 @@ class Site:
                         self.plans[rel] = p.read_text()
                     elif p.name != ".DS_Store":
                         self.assets[rel] = p.read_bytes()
-        self.upstream = {i: it for u in (upstream or []) for i, it in u.items.items()}
+        # upstream items by citation key: bare, or qualified (`Calendar:F-3`) when two upstream tiers of one kind
+        # (a shared design's definitions) could both have the ID; `canon` lists each item once, by its usual key
+        self.upstream, self.canon = {}, {}
+        kinds = [u.name for u in upstream or []]
+        for u in upstream or []:
+            alias = getattr(u, "alias", "")
+            for i, it in u.items.items():
+                key = f"{alias}:{i}" if kinds.count(u.name) > 1 and alias else i
+                self.upstream[key] = self.canon[key] = it
+                if alias:
+                    self.upstream.setdefault(f"{alias}:{i}", it)
+        self.aliases = {getattr(u, "alias", "") for u in upstream or []} - {""}
         self.areas = self._areas()
         self.area_idx = {a["code"]: n for n, a in enumerate(self.areas)}
         self.home: dict[str, tuple[str, str | None]] = {}
@@ -211,6 +229,9 @@ class Site:
 
     def link(self, i: str, page: str, as_title: bool = False) -> str:
         i = str(i).strip()
+        m = SCOPE.match(i)
+        if m:                                           # a scoped citation: link the ID, name the parts
+            return f"{self.link(m.group(1), page, as_title)} ({', '.join(m.group(2).replace(',', ' ').split())})"
         labels = self.cfg.get("labels", {})
         if i in labels:
             return labels[i]
@@ -505,11 +526,13 @@ class Site:
             for k in RELATIONS:
                 for ref in as_list(m.get(k)):
                     r = str(ref)
-                    base = r.split(".")[0]
+                    base = ref_base(r)
                     if DOWNSTREAM.match(r):
                         errs.append(f"{it.id}: {k} cites {r}, a downstream (specification or implementation) item")
-                    elif base in known or r in labels or ":" in r or (ext and base.startswith(ext)):
+                    elif base in known or r in labels or (ext and base.startswith(ext)):
                         continue
+                    elif ":" in base and base.split(":")[0] not in self.aliases:
+                        continue                                # another project's ID, not read here
                     else:
                         errs.append(f"{it.id}: {k} cites {r}, which does not resolve")
             labs = {lab for lab, _ in it.state.clauses}
@@ -517,7 +540,7 @@ class Site:
                 mm = STEP_CITE.match(txt)
                 if letter(lab) == "X" and mm and f"S{mm.group(1)}" not in labs:
                     errs.append(f"{it.id}: {lab} cites step S{mm.group(1)}, which does not exist")
-            errs += self.check_mockup(it, labs, warns)
+            errs += self.check_mockup(it, labs, warns, known)
             errs += self.check_flow(it, known)
             for rel, txt in it.state.files.items():
                 if rel.endswith(".mmd") and rel != "chart.mmd":
@@ -526,7 +549,7 @@ class Site:
                             errs.append(f"{it.id}: {rel} cites {ref}, which does not resolve")
         return errs, warns + self.coverage()
 
-    def check_mockup(self, it, labs: set, warns: list) -> list[str]:
+    def check_mockup(self, it, labs: set, warns: list, known: set | None = None) -> list[str]:
         errs = []
         files = it.state.files
         call = parse_callouts(files.get("callouts.md", ""))
@@ -536,9 +559,15 @@ class Site:
             markers = [int(x) for x in MARKER.findall(files["mockup.html"])]
         elif any(r.endswith(".mockitdown") for r in files):
             src = next(files[r] for r in sorted(files) if r.endswith(".mockitdown"))
-            for lab in sorted(set(MOCKITDOWN_LABEL.findall(src))):
+            for lab in sorted({a or b for a, b in MOCKITDOWN_LABEL.findall(src)}):
                 if lab not in labs:
-                    errs.append(f"{it.id}: the mockup labels @{lab}, which is not an E clause")
+                    errs.append(f"{it.id}: the mockup tags {lab}, which is not an E clause")
+            for ref in sorted(set(MOCKITDOWN_REF.findall(src))):
+                for r in (x.strip() for x in ref.split(",") if x.strip()):
+                    if DOWNSTREAM.match(r):
+                        errs.append(f"{it.id}: the mockup's .ref cites {r}, a downstream item")
+                    elif known is not None and ref_base(r) not in known and ":" not in r:
+                        errs.append(f"{it.id}: the mockup's .ref cites {r}, which does not resolve")
         elif any(r.lower().endswith(IMAGE_SUFFIXES) for r in files):
             markers = [c[0] for c in call if c[1] is not None]
             for c in call:
@@ -612,12 +641,12 @@ class Site:
                        if not ok]
             if missing:
                 out.append(f"{u.id}: no {' or '.join(missing)}")
-        served = {str(f).split(".")[0] for i in self.t.items.values() for f in as_list(i.meta.get("serves"))}
-        for f in sorted((u for u in self.upstream.values() if re.fullmatch(r"F-\d+", u.id)), key=lambda i: natural(i.id)):
+        served = {ref_base(f) for i in self.t.items.values() for f in as_list(i.meta.get("serves"))}
+        for key, f in sorted(((k, u) for k, u in self.canon.items() if re.fullmatch(r"F-\d+", u.id)), key=lambda x: natural(x[0])):
             if f.meta.get("status") in ("retired", "removed") or str(f.meta.get("design", "")).startswith("none"):
                 continue
-            if f.id not in served:
-                out.append(f"{f.id}: no design item serves this feature (or `design: none` on the feature)")
+            if key not in served:
+                out.append(f"{key}: no design item serves this feature (or `design: none` on the feature)")
         counts: dict[str, int] = {}
         for i in self.t.items.values():
             counts[str(i.meta.get("maturity") or "stub")] = counts.get(str(i.meta.get("maturity") or "stub"), 0) + 1

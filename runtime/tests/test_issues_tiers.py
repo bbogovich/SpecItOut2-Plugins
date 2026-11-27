@@ -53,6 +53,7 @@ class TestDesign(Base):
         self.make("design", actor="agent:claude")
         self.assertEqual(self.lifecycle(1), "under-review")
         self.approve_and_apply(1)
+        self.make("design-request")          # a design change no feature drives (P79 rev 2)
         with self.assertRaisesRegex(IssueError, "not an issue type of a design project"):
             self.make("feature")
 

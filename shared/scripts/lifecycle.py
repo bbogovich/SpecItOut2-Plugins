@@ -108,6 +108,34 @@ LAYOUTS = {
     "standalone":   {"definition": "{d}/{n}", "design": "{d}/{n}", "specification": "{d}/{n}", "implementation": "{d}/{n}"},
 }   # prototypes are VibeItOut's (`sio init --layout prototype` in that plugin, scripts/vibe.py)
 SRC_DIR = {"definition": "definition", "design": "design", "specification": "spec"}
+ALL_TIERS = ("definition", "design", "specification", "implementation")
+
+
+def layout_where(a, base: Path) -> dict[str, Path]:
+    """Where each tier lives: a named layout, or `custom` with one --group per repository
+    (`--group definition,design --group specification,implementation`). A group holding the implementation is
+    the product's repository (`<n>`); any other is named after its first tier (`<n>-Definition`)."""
+    if a.layout != "custom":
+        if getattr(a, "group", None):
+            raise SystemExit("--group goes with --layout custom")
+        return {t: Path(v.format(d=base, n=a.name)) for t, v in LAYOUTS[a.layout].items()}
+    groups = [[x.strip() for x in g.split(",") if x.strip()] for g in a.group or []]
+    flat = [t for g in groups for t in g]
+    bad = [t for t in flat if t not in ALL_TIERS]
+    if bad or not groups:
+        raise SystemExit(f"--layout custom needs --group lists of {', '.join(ALL_TIERS)}" + (f"; unknown: {', '.join(bad)}" if bad else ""))
+    if len(flat) != len(set(flat)):
+        raise SystemExit("--group: a tier is in two groups")
+    missing = [t for t in ALL_TIERS if t not in flat and not (t == "design" and getattr(a, "design_repo", None))
+               and not (t == "design" and getattr(a, "design", "auto") == "no")]
+    if missing:
+        raise SystemExit(f"--group: no group holds {', '.join(missing)}")
+    where = {}
+    for g in groups:
+        name = a.name if "implementation" in g else f"{a.name}-{TITLES.get(g[0], g[0].title())}"
+        for t in g:
+            where[t] = base / name
+    return {t: where[t] for t in ALL_TIERS if t in where}
 DOC_TIERS = ("definition", "design", "specification")
 TITLES = {"definition": "Definition", "design": "Design", "specification": "Specification"}
 DESIGN_PREFIXES = ["UC-", "FL-", "SCR-", "DLG-", "JR-", "APP-", "PAT-", "ST-", "UXR-", "TOK-", "CMP-", "LIB-", "UXD-", "UXQ-"]
@@ -126,9 +154,15 @@ def tier_config(tier: str, name: str, prefix: str, where: dict, repo: Path) -> d
     design = "design" in where
     if tier == "definition" and design:
         cfg["collections"].pop("design", None)      # P79 D70: screens and flows are the design tier's
-    if tier == "design":
-        # the upstream definition is read in place when it shares the repository (P79 phase 2 pins the rest)
-        cfg["upstream"] = ["definition"] if where.get("definition") == repo else []
+    # P79 phase 2: each tier names the tiers it cites, in place or in their repository; items pin their versions
+    ups = {"design": ["definition"], "specification": ["definition", "design"]}.get(tier, [])
+    up_cfg = []
+    for u in ups:
+        if u not in where:
+            continue
+        up_cfg.append(u if where[u] == repo else {"tier": u, "repository": os.path.relpath(where[u], repo)})
+    if up_cfg or tier == "design":
+        cfg["upstream"] = up_cfg
     if tier == "specification" and design:
         cfg["external_prefixes"] = sorted(set(cfg.get("external_prefixes") or []) | set(DESIGN_PREFIXES))
     return cfg
@@ -209,27 +243,37 @@ def cmd_init(a) -> None:
     sys.path.insert(0, str(ROOT / "scripts"))
     import templates as T
     base = Path(a.dir).expanduser().resolve()
-    where = {t: Path(v.format(d=base, n=a.name)) for t, v in LAYOUTS[a.layout].items()}
+    where = layout_where(a, base)
     if not wants_design(a):
-        where.pop("design")
+        where.pop("design", None)
+    shared_design = None
+    if getattr(a, "design_repo", None):
+        # a design repository several products share (P79 §3): this definition joins it as an upstream
+        shared_design = Path(a.design_repo).expanduser().resolve()
+        dj = shared_design / ".specitout" / "docs.json"
+        if not dj.exists() or "design" not in json.loads(dj.read_text()).get("tiers", {}):
+            raise SystemExit(f"--design-repo {shared_design}: no design tier there (.specitout/docs.json)")
+        if any(where.get(t) == where.get("design") for t in where if t != "design"):
+            raise SystemExit("--design-repo: the layout places the design with another tier; use federated or a custom grouping without it")
+        where["design"] = shared_design
     if a.impl:
         where["implementation"] = Path(a.impl).expanduser().resolve()
         if a.layout == "standalone":
             for t in DOC_TIERS:
                 if t in where:
                     where[t] = where["implementation"]
-    docs_tiers = [t for t in DOC_TIERS if t in where]
+    docs_tiers = [t for t in DOC_TIERS if t in where and where[t] != shared_design]
     plan: dict[Path, dict[str, str]] = {}
     for tier in docs_tiers:
         repo = where[tier]
-        shared = sum(1 for t in where if where[t] == repo) > 1
+        shared = sum(1 for t in docs_tiers if where[t] == repo) > 1       # document tiers sharing the site
         plan.setdefault(repo, {}).update(tier_files(tier, a.name, shared))
-    for repo in set(where.values()):
+    for repo in set(where.values()) - {shared_design}:
         tiers = {t: {"repository": os.path.relpath(where[t], repo)} for t in where}
         for t in docs_tiers:
             if where[t] == repo:
                 tiers[t].update({"source": f"{SRC_DIR[t]}/", "version": f"{SRC_DIR[t]}/VERSION", "docs": "docs/",
-                                 "docsPrefix": f"{t}/" if sum(1 for x in where if where[x] == repo) > 1 else ""})
+                                 "docsPrefix": f"{t}/" if sum(1 for x in docs_tiers if where[x] == repo) > 1 else ""})
         kinds = [t for t in where if where[t] == repo]
         manifest = {"project": repo.name, "kind": kinds if len(kinds) > 1 else kinds[0],
                     "forge": a.forge, "tiers": tiers, "review": {"preset": "standard"},
@@ -293,6 +337,8 @@ def cmd_init(a) -> None:
                     "missing_tools": sorted(k for k, v in have.items() if not v),
                     "docs_worktree": str(imp["site_dir"]), "site_files": sorted(imp["site_files"])}
     if not a.apply:
+        if shared_design:
+            report[str(shared_design)] = [f".specitout/docs.json (design upstream gains {a.name}'s definition)"]
         print(json.dumps({"dry_run": True, "layout": a.layout, "write": report, "exists_untouched": skipped,
                           "implementation": impl_out}, indent=1))
         return
@@ -347,7 +393,31 @@ def cmd_init(a) -> None:
                 run(["git", "commit", "-q", "-m", f"Implementation site for {a.name}"], cwd=sd, check=False)
         if (repo / ".specitout/docs.json").exists():
             docs(repo, "build", check=False)
-    print(json.dumps({"applied": True, "written": report, "implementation": impl_out}, indent=1))
+    joined = None
+    if shared_design:
+        dj = shared_design / ".specitout" / "docs.json"
+        cfg = json.loads(dj.read_text())
+        ups = cfg["tiers"]["design"].setdefault("upstream", [])
+        entry = {"tier": "definition", "repository": os.path.relpath(where["definition"], shared_design), "name": a.name}
+        if not any(isinstance(u, dict) and u.get("name") == a.name for u in ups):
+            ups.append(entry)
+            dj.write_text(json.dumps(cfg, indent=2) + "\n")
+        joined = {"design": str(shared_design), "upstream": entry,
+                  "note": "the shared design cites this product's features qualified, e.g. "
+                          f"`serves: [{a.name}:F-1]`, once it reads more than one definition"}
+    brief = None
+    if getattr(a, "brief", None):
+        r = subprocess.run([sys.executable, str(Path(__file__).resolve()), "source", "ingest", "--title", "Project brief",
+                            *[x for f in a.brief for x in ("--file", str(Path(f).expanduser().resolve()))]],
+                           cwd=where["definition"], capture_output=True, text=True)
+        try:
+            brief = json.loads(r.stdout)
+        except json.JSONDecodeError:
+            brief = {"error": (r.stderr or r.stdout).strip()[-400:]}
+        brief["next"] = ("run the sdd-ingest skill on this batch: ingest-analyst proposes the first features, "
+                         "personas, use cases and design items")
+    print(json.dumps({"applied": True, "written": report, "implementation": impl_out, "shared_design": joined,
+                      "brief": brief}, indent=1))
 
 
 # ---------------------------------------------------------------------------
@@ -529,10 +599,25 @@ def file_intake(down: Path, upstream: Path, frm: str, to: str, apply: bool, tier
     if not targets:
         targets = [downstream_type(de)]
     planned = []
+    sus = {}
+    if "design" in targets and (down / ".specitout" / "docs.json").exists():
+        try:                       # the design items each change makes suspect (P79 phase 2 pins)
+            for x in json.loads(docs(down, "suspects", "--json", "--tier", "design", check=False) or "{}").get("suspects", []):
+                sus.setdefault(x["target"], []).append(x)
+        except json.JSONDecodeError:
+            pass
     for iid, ops in changed_items(upstream, frm, to, docs_tier_name(tier) if tier else None):
         body = f"Upstream. {up_name}@{to} · {iid} (since {frm})\n\n```\n{ops}\n```\n"
         for target in targets:
             if target == "design" and no_ui(upstream, ue, iid):
+                continue
+            if target == "design" and sus.get(iid):
+                body_d = body + "\nDesign items to revisit (`sio-docs suspects`):\n" + "".join(
+                    f"- {x['item']} {x['key']} {x['cites']}" + (f" — affects {' '.join(x['parts'])}" if x["parts"] else "") + "\n"
+                    for x in sus[iid])
+                itype = "design"
+                planned.append({"title": f"{iid}: upstream change in {up_name} {to} (design)", "type": itype,
+                                "spec-ref": iid, "body": body_d, "after_design": False})
                 continue
             itype = {"design": "design", "specification": "requirement"}.get(target, target)
             planned.append({"title": f"{iid}: upstream change in {up_name} {to}" + (" (design)" if target == "design" else ""),
@@ -599,43 +684,162 @@ def write_source(d: Path, title: str, text: str, extra: str = "") -> tuple[str, 
     return f"SRC-{n}", p
 
 
+IMAGE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".tif", ".tiff", ".bmp")
+IWORK_EXT = (".pages", ".key", ".numbers")
+IWORK_APP = {".pages": "Pages", ".key": "Keynote", ".numbers": "Numbers"}
+
+
+def _xml_paras(xml: str, tag: str) -> list[str]:
+    import html
+    out = []
+    for p in re.findall(rf"<{tag}:p[ >].*?</{tag}:p>", xml, re.S):
+        txt = "".join(re.findall(rf"<{tag}:t[^>]*>([^<]*)</{tag}:t>", p))
+        if txt.strip():
+            head = re.search(r'<w:pStyle w:val="(?:Heading|Title)(\d?)"', p) if tag == "w" else None
+            out.append(("#" * (int(head.group(1) or 1) + 1) + " " if head else "") + html.unescape(txt))
+    return out
+
+
+def _xlsx(z) -> str:
+    """Each sheet as a Markdown table (shared strings resolved, formulas' cached values)."""
+    import html
+    shared = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        for si in re.findall(r"<si>(.*?)</si>", z.read("xl/sharedStrings.xml").decode(), re.S):
+            shared.append(html.unescape("".join(re.findall(r"<t[^>]*>([^<]*)</t>", si))))
+    attrs = lambda tag: dict(re.findall(r'([\w:]+)="([^"]*)"', tag))
+    sheets = [attrs(t) for t in re.findall(r"<sheet\b[^>]*>", z.read("xl/workbook.xml").decode())]
+    names = {x.get("name"): x.get("r:id") for x in sheets}
+    rels = {x.get("Id"): x.get("Target", "") for x in map(attrs, re.findall(r"<Relationship\b[^>]*>", z.read("xl/_rels/workbook.xml.rels").decode()))}
+    out = []
+    for name, rid in names.items():
+        target = rels.get(rid, "")
+        path = "xl/" + target.lstrip("/").removeprefix("xl/")
+        if path not in z.namelist():
+            continue
+        rows = []
+        for row in re.findall(r"<row[^>]*>(.*?)</row>", z.read(path).decode(), re.S):
+            cells = []
+            for attrs, body in re.findall(r"<c([^>]*)>(.*?)</c>", row, re.S):
+                v = re.search(r"<v>([^<]*)</v>", body) or re.search(r"<t[^>]*>([^<]*)</t>", body)
+                val = html.unescape(v.group(1)) if v else ""
+                if 't="s"' in attrs and val.isdigit() and int(val) < len(shared):
+                    val = shared[int(val)]
+                cells.append(val.replace("|", "\\|").replace("\n", " "))
+            if any(c.strip() for c in cells):
+                rows.append(cells)
+        if rows:
+            w = max(len(r) for r in rows)
+            rows = [r + [""] * (w - len(r)) for r in rows]
+            out.append(f"## Sheet {name}\n\n| " + " | ".join(rows[0]) + " |\n|" + "---|" * w + "\n"
+                       + "\n".join("| " + " | ".join(r) + " |" for r in rows[1:]))
+    return "\n\n".join(out)
+
+
 def extract(f: Path) -> str | None:
-    """Text of a document, standard library only: Markdown and text as they are; DOCX paragraphs (headings kept);
-    PPTX slide by slide with speaker notes. None for anything else (PDF, images): the agent reads the asset."""
+    """Text of a document, standard library only: Markdown, text and HTML; DOCX paragraphs (headings kept);
+    PPTX slide by slide with speaker notes; XLSX sheets as tables; SVG text. None for what an agent reads
+    itself (PDF, images) and for Apple iWork files: those are kept as assets."""
+    import html
     import zipfile
     ext = f.suffix.lower()
     if ext in (".md", ".markdown", ".txt"):
         return f.read_text()
-    if ext not in (".docx", ".pptx"):
+    if ext in (".html", ".htm"):
+        t = re.sub(r"<(script|style)\b.*?</\1>", "", f.read_text(errors="replace"), flags=re.S | re.I)
+        t = re.sub(r"</(p|div|li|h\d|tr|br)\s*>|<br\s*/?>", "\n", t, flags=re.I)
+        return html.unescape(re.sub(r"[ \t]+", " ", re.sub(r"<[^>]+>", "", t))).strip()
+    if ext == ".svg":
+        t = f.read_text(errors="replace")
+        bits = [html.unescape(re.sub(r"<[^>]+>", "", x)).strip()
+                for x in re.findall(r"<(?:title|desc|text)\b[^>]*>(.*?)</(?:title|desc|text)>", t, re.S)]
+        return "SVG text (the drawing itself is the asset):\n\n" + "\n".join(b for b in bits if b) if any(bits) else None
+    if ext not in (".docx", ".pptx", ".xlsx"):
         return None
-    def paras(xml: str, tag: str) -> list[str]:
-        out = []
-        for p in re.findall(rf"<{tag}:p[ >].*?</{tag}:p>", xml, re.S):
-            txt = "".join(re.findall(rf"<{tag}:t[^>]*>([^<]*)</{tag}:t>", p))
-            if txt.strip():
-                head = re.search(r'<w:pStyle w:val="(?:Heading|Title)(\d?)"', p) if tag == "w" else None
-                out.append(("#" * (int(head.group(1) or 1) + 1) + " " if head else "") + txt)
-        return out
-    import html
     with zipfile.ZipFile(f) as z:
         if ext == ".docx":
-            return html.unescape("\n\n".join(paras(z.read("word/document.xml").decode(), "w")))
+            return "\n\n".join(_xml_paras(z.read("word/document.xml").decode(), "w"))
+        if ext == ".xlsx":
+            return _xlsx(z)
         names = sorted((n for n in z.namelist() if re.match(r"ppt/slides/slide\d+\.xml$", n)), key=lambda n: int(re.findall(r"\d+", n)[-1]))
         parts = []
         for n in names:
             k = re.findall(r"\d+", n)[-1]
-            parts.append(f"## Slide {k}\n\n" + "\n".join(paras(z.read(n).decode(), "a")))
+            parts.append(f"## Slide {k}\n\n" + "\n".join(_xml_paras(z.read(n).decode(), "a")))
+            rel = f"ppt/slides/_rels/slide{k}.xml.rels"
+            if rel in z.namelist():
+                media = re.findall(r'Target="\.\./media/([^"]+)"', z.read(rel).decode())
+                if media:
+                    parts.append("Images: " + ", ".join(media))
             note = f"ppt/notesSlides/notesSlide{k}.xml"
             if note in z.namelist():
-                parts.append("Notes: " + " ".join(paras(z.read(note).decode(), "a")))
-        return html.unescape("\n\n".join(parts))
+                parts.append("Notes: " + " ".join(_xml_paras(z.read(note).decode(), "a")))
+        return "\n\n".join(parts)
+
+
+def office_media(f: Path, dest: Path) -> list[str]:
+    """Images embedded in a DOCX, PPTX or XLSX (a brief's mockups and screenshots), copied out for the agent."""
+    import zipfile
+    if f.suffix.lower() not in (".docx", ".pptx", ".xlsx"):
+        return []
+    out = []
+    with zipfile.ZipFile(f) as z:
+        for n in z.namelist():
+            if re.match(r"(word|ppt|xl)/media/[^/]+$", n) and n.lower().endswith(IMAGE_EXT + (".svg", ".emf", ".wmf")):
+                dest.mkdir(parents=True, exist_ok=True)
+                (dest / Path(n).name).write_bytes(z.read(n))
+                out.append(Path(n).name)
+    return sorted(out)
+
+
+def iwork_assets(f: Path, d: Path, n: int, convert: bool) -> tuple[str, list[str]]:
+    """An Apple Pages, Keynote or Numbers document (a package folder or a zip). Its body is not readable without
+    the app, so keep what is: the embedded preview PDF or images; with --convert, ask the app (macOS) to export a PDF."""
+    import zipfile
+    kept = []
+    out = d / "assets" / f"SRC-{n}"
+    out.mkdir(parents=True, exist_ok=True)
+    if convert and sys.platform == "darwin":
+        pdf = out / f"{f.stem}.pdf"
+        app = IWORK_APP[f.suffix.lower()]
+        script = (f'tell application "{app}"\nset d to open POSIX file "{f}"\n'
+                  f'export d to POSIX file "{pdf}" as PDF\nclose d saving no\nend tell')
+        r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=300)
+        if r.returncode == 0 and pdf.exists():
+            kept.append(pdf.name)
+    if not kept:
+        entries = {}
+        if f.is_dir():
+            entries = {p.relative_to(f).as_posix(): p.read_bytes() for p in f.rglob("*")
+                       if p.is_file() and re.search(r"(?i)(preview[^/]*\.(pdf|jpe?g|png)|QuickLook/[^/]+\.(pdf|jpe?g|png))$", p.as_posix())}
+        elif zipfile.is_zipfile(f):
+            with zipfile.ZipFile(f) as z:
+                entries = {k: z.read(k) for k in z.namelist()
+                           if re.search(r"(?i)(preview[^/]*\.(pdf|jpe?g|png)|QuickLook/[^/]+\.(pdf|jpe?g|png))$", k)}
+        for k, data in sorted(entries.items()):
+            (out / Path(k).name).write_bytes(data)
+            kept.append(Path(k).name)
+    note = (f"Apple {IWORK_APP[f.suffix.lower()]} document {f.name}. Kept in assets/SRC-{n}/: {', '.join(kept) or 'nothing readable'}. "
+            + ("" if any(k.endswith(".pdf") for k in kept) and len(kept) == 1 else
+               "Its text is not readable without the app: read the preview, and ask for a PDF or DOCX export (or rerun with --convert) "
+               "when the preview does not show everything."))
+    return note, kept
+
+
+def source_dir(proj: Path, tier: str | None) -> Path:
+    """Where this repository keeps its sources: the named tier's, else the definition's, else the first tier held here."""
+    tiers = {k: v for k, v in env(proj)["tiers"].items() if v.get("source") and Path(v["repository"]).resolve() == proj.resolve()}
+    if tier and tier not in tiers:
+        raise SystemExit(f"--tier {tier}: this repository holds {', '.join(tiers) or 'no document tier'}")
+    if not tiers:
+        raise SystemExit("this repository holds no document tier; ingest in the definition or design repository")
+    t = tiers.get(tier or "definition") or next(iter(tiers.values()))
+    return Path(t["repository"]) / (t.get("source") or "definition/") / "sources"
 
 
 def cmd_source(a) -> None:
     proj = find_project()
-    tiers = env(proj)["tiers"]
-    t = tiers.get("definition") or next(iter(tiers.values()))
-    d = Path(t["repository"]) / (t.get("source") or "definition/") / "sources"
+    d = source_dir(proj, a.tier)
     d.mkdir(parents=True, exist_ok=True)
     if a.op == "add":
         if not a.title:
@@ -644,25 +848,37 @@ def cmd_source(a) -> None:
         print(json.dumps({"source": sid, "path": str(p)}))
         return
     files = [Path(f).expanduser().resolve() for f in a.file or []]
-    if not files or any(not f.is_file() for f in files):
+    if not files or any(not (f.is_file() or (f.is_dir() and f.suffix.lower() in IWORK_EXT)) for f in files):
         raise SystemExit("source ingest needs --file for each document, and each must exist")
     made = []
     for f in files:
-        text = extract(f)
-        if text is None:          # kept as an asset; cited by page or slide (SRC-n#p4)
-            (d / "assets").mkdir(exist_ok=True)
-            n = next_n(d, "SRC")
-            shutil.copy2(f, d / "assets" / f"SRC-{n}{f.suffix.lower()}")
-            text = f"Asset: assets/SRC-{n}{f.suffix.lower()} (from {f.name}). Read it directly; cite pages as SRC-{n}#p<n>."
+        n = next_n(d, "SRC")
+        ext = f.suffix.lower()
+        extra = []
+        if ext in IWORK_EXT:
+            text, extra = iwork_assets(f, d, n, a.convert)
+        else:
+            text = extract(f)
+            if text is None or ext == ".svg":     # kept as an asset; cited by page or slide (SRC-n#p4)
+                (d / "assets").mkdir(exist_ok=True)
+                shutil.copy2(f, d / "assets" / f"SRC-{n}{ext}")
+                kind = "image" if ext in IMAGE_EXT + (".svg",) else "document"
+                note = (f"Asset: assets/SRC-{n}{ext} (from {f.name}), an {kind}. Read it directly; cite "
+                        + ("regions as SRC-{n}#<what it shows>" if kind == "image" else f"pages as SRC-{n}#p<n>") + ".")
+                text = note if text is None else note + "\n\n" + text
+            extra = office_media(f, d / "assets" / f"SRC-{n}")
+            if extra:
+                text += f"\n\nEmbedded images (assets/SRC-{n}/): " + ", ".join(extra)
         sid, p = write_source(d, f.stem if len(files) > 1 or not a.title else a.title, text, f"file: {json.dumps(f.name)}\n")
-        made.append({"source": sid, "path": str(p), "text": text is not None and not text.startswith("Asset:")})
+        made.append({"source": sid, "path": str(p), "text": not text.startswith(("Asset:", "Apple ")), "images": extra})
     n = next_n(d, "ING")
     ing = d / f"ING-{n}.md"
     ing.write_text(f"---\nid: ING-{n}\ntitle: {json.dumps(a.title or files[0].stem)}\nrecorded: {dt.date.today().isoformat()}\n"
                    f"sources: [{', '.join(m['source'] for m in made)}]\nstatus: pending\n"
                    + (f"issue: {a.issue}\n" if a.issue else "") + "---\n\n"
-                   "Candidates (features, change requests, design notes, questions) are proposed by `ingest-analyst` "
-                   "on the batch's issue; the owner accepts or rejects each in one sitting.\n")
+                   "Candidates (features, change requests, use cases, design items and changes to existing ones, questions) "
+                   "are proposed by `ingest-analyst` on the batch's issue; the owner accepts or rejects each definition "
+                   "candidate and the designer each design candidate.\n")
     print(json.dumps({"batch": f"ING-{n}", "path": str(ing), "sources": made}, indent=1))
 
 
@@ -670,7 +886,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(prog="sio", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("env")
-    s = sub.add_parser("init"); s.add_argument("--name", required=True); s.add_argument("--layout", choices=list(LAYOUTS), required=True)
+    s = sub.add_parser("init"); s.add_argument("--name", required=True); s.add_argument("--layout", choices=list(LAYOUTS) + ["custom"], required=True)
+    s.add_argument("--group", action="append", help="with --layout custom: the tiers one repository holds, comma-separated (repeat per repository)")
+    s.add_argument("--design-repo", help="an existing design repository several products share: this definition joins its upstream")
+    s.add_argument("--brief", action="append", help="a project brief or design brief to ingest into the new definition (repeatable)")
     s.add_argument("--design", choices=["auto", "yes", "no"], default="auto",
                    help="a design tier (P79); auto: yes unless --impl-kind is library, cli or service")
     s.add_argument("--dir", required=True); s.add_argument("--impl"); s.add_argument("--forge", default="none"); s.add_argument("--apply", action="store_true")
@@ -687,6 +906,8 @@ def main() -> int:
     s = sub.add_parser("reconcile"); s.add_argument("--file", action="store_true")
     s = sub.add_parser("source"); s.add_argument("op", choices=["add", "ingest"]); s.add_argument("--title")
     s.add_argument("--text"); s.add_argument("--file", action="append"); s.add_argument("--issue", type=int)
+    s.add_argument("--tier", choices=list(DOC_TIERS), help="the tier whose sources/ to use (default: the definition, else the first tier here)")
+    s.add_argument("--convert", action="store_true", help="Apple iWork files: export a PDF through the app (macOS)")
     a = ap.parse_args()
     if a.cmd == "env":
         print(json.dumps(env(find_project()), indent=1))

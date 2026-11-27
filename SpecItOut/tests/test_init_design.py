@@ -114,7 +114,8 @@ des = base / "Acme-Design"
 expect("federated: a design repository", manifest(des)["kind"] == "design", manifest(des))
 dj = docs_json(des)
 expect("federated: one tier, its own site", list(dj["tiers"]) == ["design"] and dj["site"] == "design/site.yml", dj)
-expect("federated: no in-place upstream", dj["tiers"]["design"]["upstream"] == [], dj["tiers"]["design"])
+expect("federated: the definition is read from its repository (P79 phase 2)",
+       dj["tiers"]["design"]["upstream"] == [{"tier": "definition", "repository": "../Acme-Definition"}], dj["tiers"]["design"])
 mk = (des / "mkdocs.yml").read_text()
 expect("federated: nav from the outline", "nav:\n  - Overview: index.md" in mk, mk[-400:])
 check(des, "federated")

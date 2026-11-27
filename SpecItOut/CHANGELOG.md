@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.0.0-proposal.34 — 2026-11-27
+- **P79 phase 2: pins and suspects across tiers.**
+  - A tier names the tiers it cites in `docs.json` `upstream`: in place, or `{"tier", "repository"}` in another repository. `sio init` writes them for the design (definition) and the specification (definition, design) in every layout.
+  - Each item records derived `pins`: the upstream tiers' versions when it last changed (on `record`, and on a new item's first `release`). Content hashes are unchanged.
+  - `sio-docs suspects` lists cross-tier citations whose upstream item changed after the pin; a clause citation is suspect only when that clause changed; `--json`. `sio-docs repin ID` resolves a suspect that needs no change.
+  - `sio-docs check` fails a specification citation of an upstream ID that does not exist once the upstream can be read.
+  - `sio handoff --tier definition` lists, in each design issue, the design items the change makes suspect.
+- **Scoped and qualified citations.** `serves: [F-12, F-13 (E5 I3)]` scopes a feature to the item's own clauses (suspects name the parts). A design shared by several products cites their features qualified (`Calendar:F-3`); coverage lists each product's features qualified.
+- **Initialization.**
+  - `sio init --layout custom --group definition,design --group specification,implementation` groups tiers into repositories freely.
+  - `--design-repo PATH` joins an existing shared design repository, which gains the new definition as a named upstream.
+  - `--brief FILE` ingests a project or design brief into the new definition.
+  - A specification sharing the code repository no longer gets a docs prefix (its nav failed the check).
+- **Ingest.**
+  - New formats: XLSX (sheets as tables), HTML and SVG text are extracted, and images embedded in DOCX, PPTX and XLSX are copied out. PPTX slides list their images.
+  - Assets: screenshots and other images are kept as image assets. Apple Pages, Keynote and Numbers keep their preview, and `--convert` exports a PDF through the app.
+  - `--tier design` ingests into a design repository's sources.
+  - New skill `sdd-ingest`, for both levels. `ingest-analyst` proposes design candidates, including changes to existing design items, which need the designer's approval as design issues.
+- **Design triage.**
+  - New issue type `design-request`, for a design change no feature drives.
+  - `sio-docs locate TEXT` ranks the items a loose description is about.
+  - New skill `sdd-design-triage` and agent `design-triager`: they map a report or an annotated screenshot to items and clauses and propose the revision, with before and after as `mockitdown` blocks.
+- **mockitdown is the mockup standard.** Elements are tagged `.id("E3")` (older `@E3` still accepted). `.ref(...)` citations are checked, and there is no version line. `design-format` is updated to match: the use-case bridge (goal-level use cases written during clarification, criteria drawn from them, flows in design), scoped and qualified `serves`, `design-request`, and pins and suspects.
+- `sdd-define` delegates goal-level use cases to `ux-designer`; `sdd-init` asks for a brief and offers the custom and shared-design layouts.
+- Tests: `tests/test_pins.py`, `tests/test_init_layouts.py`.
+
 ## 2.0.0-proposal.33 — 2026-11-26
 - `sio-docs ledger page` links a requirement to its ledger page only when the ledger is inside the site; a ledger kept outside it (VibeItOut's `implementation/ledger/`) is never built, so the status page lists plain IDs instead of links that are broken on the published site.
 

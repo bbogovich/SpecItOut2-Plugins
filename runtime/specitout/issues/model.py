@@ -16,7 +16,9 @@ IMPL_TYPES = ("spec-sync", "feature", "bug", "test")
 # their own types. `feature` is both a definition type and an implementation type; in a repository that
 # holds the implementation too (the standalone layout) it is the implementation's.
 DEF_TYPES = ("feature", "change-request", "correction", "clarification", "spike")
-DESIGN_TYPES = ("design", "revision", "correction", "clarification")
+# `design-request` (P79 rev 2): a design change no feature drives (usability feedback, a design-system rule,
+# a report against the built UI); it cites design items, not features.
+DESIGN_TYPES = ("design", "design-request", "revision", "correction", "clarification")
 TYPES = tuple(dict.fromkeys(SPEC_TYPES + IMPL_TYPES + DEF_TYPES + DESIGN_TYPES))
 
 # `under-review` is shared since 1.9.0: an agent-filed issue starts there in either

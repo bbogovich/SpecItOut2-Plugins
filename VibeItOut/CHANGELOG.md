@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-proposal.31 — 2026-11-27
+- Shared files updated (SpecItOut 2.0.0-proposal.34): cross-tier pins and suspects in `sio-docs` (a design item records the definition version it was written against; `suspects` reports definition changes since; `repin`); scoped `serves` (`F-13 (E5 I3)`); mockitdown `.id("E3")` tags; `sio-docs locate`; the `design-request` issue type; ingest of XLSX, HTML, SVG, embedded Office images and Apple iWork previews; the `design-format` and `definition` policies.
+
 ## 0.1.0-proposal.30 — 2026-11-27
 - `sio health`: `large_file_limits` (`{"<glob>": lines}` in `health.thresholds`) gives files that are large by nature, such as per-theme stylesheets, their own line limit; requirements without a `TC-n` file are listed as `untested_requirements` and flagged amber (`untested_amber`).
 - Test cases are part of specifying: vibe-flow requires `TC-n` files covering every `C` clause, an as-built (reverse-engineered) requirement gets them in the same issue, and the specification auditor backfills the ones `sio health` lists.

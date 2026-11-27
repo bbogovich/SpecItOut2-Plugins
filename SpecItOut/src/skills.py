@@ -33,13 +33,15 @@ S["specitout-setup"] = ("Use when installing, enabling, configuring or checking 
 S["sdd-init"] = ("Use when starting a new product or bringing a repository under SpecItOut: places the definition, design, specification and implementation (federated, consolidated or standalone), interviews for the implementation, and creates them.",
 """1. `sio-policy need lifecycle docs-sites impl-common dependencies`. A prototype is VibeItOut's
    (`vibe-init`); a production project built from one starts with `vibe-graduate` there.
-2. Interview for what is missing (or delegate to `project-initializer`): name, parent directory,
-   layout (lifecycle policy), whether it has a UI (the design tier), existing repositories, then the
-   implementation questions `impl-common` lists.
+2. Ask for a brief first (a description or design brief: what, for whom, its main flows). Interview for
+   what is missing (or delegate to `project-initializer`): name, parent directory, layout (lifecycle
+   policy: a named one, `custom --group …`, or `--design-repo` to join a shared design), whether it has a
+   UI, existing repositories, then the implementation questions `impl-common` lists.
 3. `sio templates match --kind K --platform P [--framework F] [--language L]`; `sio templates show <id>`.
 4. Dry run `sio init --name N --layout L --dir D --impl-kind K --lang L --platform P[,P] [--framework F]
-   --targets T[,T] [--deps a,b] [--template ID] [--design yes|no]`; show the plan; on confirmation, `--apply`.
-5. `sio-docs check` in each repository. File the first issues (`sdd-issue-create`); capture the layout (`vault-capture`).""")
+   --targets T[,T] [--deps a,b] [--template ID] [--design yes|no] [--brief F]`; show the plan; on
+   confirmation, `--apply`.
+5. `sio-docs check` in each repository. A brief: `sdd-ingest` on the batch init made. Capture the layout (`vault-capture`).""")
 
 S["sdd-issue-create"] = ("Use when the developer wants to file an issue in a SpecItOut project of any kind. Asks for the type first, then title, description and what that type must cite; files it as the developer.",
 """1. `sio-policy need issues-client lifecycle`.
@@ -61,19 +63,42 @@ S["sdd-review-issues"] = ("Use when the developer asks to review a project's iss
 
 S["sdd-define"] = ("Use when a feature, change request or persona must be drafted in a definition project, or source documents ingested: brief to feature with acceptance criteria and use cases, for the Product Owner to approve.",
 f"""1. `sio-policy need definition change-control issues-client`.
-2. Documents to ingest: `sio source ingest --file F… --title T --issue <n>` (one `ING-n` batch); delegate
-   `ingest-analyst` with the batch; the owner accepts or rejects each candidate, and each accepted
-   feature or change request continues below.
-3. Delegate `definition-author` with the issue number: it records the request as a source, drafts and
-   records the change, and comments open questions.
+2. Documents to ingest go through `sdd-ingest` first; each accepted feature or change request continues here.
+3. With a design tier, delegate `ux-designer` for the goal-level use cases (clarification with the
+   stakeholders); then `definition-author` with the issue number: it records the request as a source, drafts
+   the criteria from the use cases' outcomes, records the change, and comments open questions.
 4. Delegate `definition-reviewer` with the issue; on a failure, back to `definition-author` once.
 5. Set the issue `ready` and report; the PO approves.
 6. {COST}""")
 
+S["sdd-ingest"] = ("Use when documents — Markdown, PDF, Word, PowerPoint, Excel, Pages, Keynote, Numbers, screenshots, SVG — must populate or change a definition or a design: a new feature's brief, a design brief with UI, stakeholder notes.",
+f"""1. `sio-policy need definition design-format issues-client`.
+2. One issue holds the batch: the new feature (`sio issues create --type feature`, or `change-request` in a
+   standalone project), or the existing issue.
+3. `sio source ingest --file F… --title T --issue <n> [--tier design]` (`--convert` for Apple files).
+4. Delegate `ingest-analyst` with the batch: definition candidates, and design candidates mapped to the
+   existing design items they would change (`sio-docs locate`).
+5. The sitting: the PO decides definition candidates, the designer design ones. Accepted: `sdd-define`; new
+   design items: `sdd-design`; a change to an existing design item: a `design` issue in the design tier's
+   project citing the item, for the designer to approve first.
+6. Report the decisions on the batch's issue. {COST}""")
+
+S["sdd-design-triage"] = ("Use when a design issue or a UI bug report is loose — a description, an annotated screenshot — and must be mapped onto the design items it is about, with a revision proposed for the designer.",
+f"""1. `sio-policy need design-format issues-client`.
+2. `sio issues show <n>`; read every attached screenshot.
+3. Delegate `design-triager` with the issue: it locates the items (`sio-docs locate`), and comments the
+   mapping (item, clauses, confidence), a proposed revision (clause changes, before and after as
+   `mockitdown` blocks) and its questions.
+4. The designer confirms or corrects the mapping on the issue; then `sdd-design` drafts the revision.
+   A bug whose fault is the design is filed there first (`sio correct file --layer design`).
+5. {COST}""")
+
 S["sdd-design"] = ("Use when a feature needs its use cases, flows, screens or components designed, a design item revised, or design drafts made in MockItOut adopted, in the project holding the design tier.",
 f"""1. `sio-policy need design-format change-control issues-client`.
 2. Drafts made in MockItOut: `sio change drafts`, then `sio change start <issue> <IDs…>` adopts them
-   (kept as they are). Otherwise delegate `ux-designer` with the issue number.
+   (kept as they are). Otherwise delegate `ux-designer` with the issue number (a handed-off `design` issue
+   lists its suspect items; a `design-request` goes through `sdd-design-triage` first). A suspect needing
+   no change: `sio-docs repin <ID>`, reason on the issue.
 3. Delegate `ux-reviewer` (one revision round on failure), then `verdict-drafter` for the feasibility
    verdict, including architectural impact (none · local · global).
 4. Set the issue `ready` and report; the Architect's verdict and the PO decide.

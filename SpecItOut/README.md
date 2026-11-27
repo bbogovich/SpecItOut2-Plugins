@@ -1,7 +1,7 @@
 # SpecItOut plugin
 
 The SpecItOut lifecycle as one self-contained plugin for Claude Code (with adapters for Qwen Code and
-OpenCode): six command-line clients, 30 skills, 26 agents, four hooks, 32 policy topics loaded on demand,
+OpenCode): six command-line clients, 32 skills, 27 agents, four hooks, 32 policy topics loaded on demand,
 and bootstrap templates for implementation projects. Full documentation: `../../Proposals/SpecItOut-Plugin.pdf`.
 Process: `../../Proposals/SpecItOut-Docs-Formats.pdf`, `../../Proposals/SpecItOut-End-to-End-Process.pdf`,
 `../../Proposals/SpecItOut-Implementation-Projects.pdf`; clients: `../../Proposals/SpecItOut-CLI-Clients.pdf`.
@@ -22,8 +22,8 @@ the build; everything else is this folder's own source.
 bin/              sio · sio-cost · sio-delegate · sio-opencode (own) · sio-docs · sio-policy · _py.sh (shared)
                   (on the PATH while enabled)
 lib/              sio_docs.py (shared); specitout/ (built: the vault and issue clients from ../runtime)
-skills/           27 skills (built from src/skills.py)
-agents/           23 agents (built from src/agents/)
+skills/           28 skills (built from src/skills.py)
+agents/           24 agents (built from src/agents/)
 hooks/            hooks.json (shared): SessionStart, PreToolUse, PostToolUse, Stop → scripts/policy.py
 policies/         own topics (lifecycle, release, review, setup, …) + the shared ones; registry.json
                   (built: own topics merged with ../shared/policies/registry.json)
@@ -57,7 +57,8 @@ tests/            test_policy_guard.py (29 cases), test_stages.py (the stage com
 | Initialize | `sdd-init` | project-initializer | `sio init`, `sio templates` | lifecycle, impl-common, docs-sites |
 | Define · ingest · spikes | `sdd-define`, `sdd-research` | definition-author/-reviewer, ingest-analyst, researcher | `sio source add · ingest`, `sio change` | definition, change-control |
 | Adopt a graduated prototype | `sdd-adopt-prototype` | prototype-analyst | `sio proto status · evidence · coverage` | adoption, review-policy |
-| Design (design tier, MockItOut drafts) | `sdd-design` | ux-designer, ux-reviewer, verdict-drafter | `sio change drafts · start · record`, `sio-docs coverage --tier design` | design-format, change-control |
+| Ingest (definition and design) | `sdd-ingest` | ingest-analyst | `sio source ingest [--tier design] [--convert]`, `sio-docs locate` | definition, design-format |
+| Design (design tier, MockItOut drafts) | `sdd-design`, `sdd-design-triage` | ux-designer, ux-reviewer, design-triager, verdict-drafter | `sio change drafts · start · record`, `sio-docs coverage --tier design · suspects · repin · locate` | design-format, change-control |
 | Architect (ArchItOut drafts) | `sdd-architect` | architecture-author/-reviewer | `sio change …`, `sio-docs promote · suspects` | architecture |
 | Specify · release · hand-off | `sdd-specify`, `sdd-revise`, `sdd-apply`, `sdd-handoff`, `sdd-build` | spec-author/-reviewer/-reader | `sio change apply`, `sio handoff` | spec-format, versioning |
 | Implement · plan · review | `sdd-decompose`, `sdd-implement`, `sdd-verify`, `sdd-review`, `sdd-review-issues` | implementer, challenger, queue-analyst, review-packer, issue-reviewer | `sio plan`, `sio issues queue · enqueue`, `sio-docs ledger` | test-first, issues-client, conventions |

@@ -26,7 +26,10 @@ The tool is deterministic and standard-library only. Commands:
     sio-docs release --bump minor|patch|major --summary S [--issues I] [--date D]
     sio-docs map     [--tier T]                regenerate primer/map.md (also done by build)
     sio-docs lens    ID                        an item with everything it stands on and everything it owns
-    sio-docs suspects [--tier T]               items citing something that changed after the citer last did
+    sio-docs suspects [--tier T] [--json]      items citing something that changed after the citer last did; across
+                                               tiers, an upstream item changed after the citer's pin of its tier
+    sio-docs repin   ID [--tier U]             a suspect reviewed, no change needed: pin to the upstream's current version
+    sio-docs locate  TEXT [--tier T]           items a loose description is about, ranked, with the matching clauses
     sio-docs order   [--tier T] [ID...]        items in prerequisite order (`requires` first); with IDs, their closure
     sio-docs ledger record ID --status S --summary T [--pages P,..] [--issue N] [--version V]
                      the implementation ledger (P74): what was implemented, at which requirement version
@@ -165,7 +168,7 @@ def next_label(prefix: str, used: set[str]) -> str:
 # Items
 # ---------------------------------------------------------------------------
 
-DERIVED = {"id", "version", "rev", "hash", "date", "refs"}   # never diffed; written by the tool
+DERIVED = {"id", "version", "rev", "hash", "date", "refs", "pins"}   # never diffed; written by the tool
 REF = re.compile(r"\b(?:R|F|A|M|UC|UX|ADR|FL|SCR|DLG|UXR|UXD|UXQ)-(?:[A-Z]+-)?\d+\b")
 
 
@@ -580,6 +583,7 @@ class Tier:
     docs_prefix: str      # path of this tier inside docs/ ("" for the whole site)
     cfg: dict
     items: dict[str, Item] = field(default_factory=dict)
+    alias: str = ""       # an upstream tier's qualifier (`Calendar` in `Calendar:F-3`): a shared design's definitions
 
     @property
     def collections(self) -> dict:
@@ -600,6 +604,78 @@ def load_tier(root: Path, name: str | None) -> Tier:
     t = Tier(root, name, root / cfg["source"], docs, cfg.get("docs_prefix", ""), cfg)
     load_items(t)
     return t
+
+
+# ---------------------------------------------------------------------------
+# Upstream tiers and pins (P79 phase 2). A tier's `upstream` lists the tiers it cites: a name for a tier of
+# the same project (read in place), or {"tier": name, "repository": path} for one in another repository.
+# Each item records, as derived `pins`, the version of every upstream tier when it last changed; an upstream
+# item changed after that pin makes the citation suspect.
+# ---------------------------------------------------------------------------
+
+SCOPED = re.compile(r"^(\S+?)\s*\(([^)]*)\)\s*$")
+
+
+def split_ref(ref) -> tuple[str, str | None, list[str]]:
+    """`F-13 (E5 I3)` → ("F-13", None, ["E5", "I3"]); `F-12.AC3` → ("F-12", "AC3", []). The parts are the
+    citing item's own clauses that the cited item bears on (a design item serving several features)."""
+    r, parts = str(ref).strip(), []
+    m = SCOPED.match(r)
+    if m:
+        r, parts = m.group(1), m.group(2).replace(",", " ").split()
+    base, _, clause = r.partition(".")
+    return base, clause or None, parts
+
+
+def upstream_tiers(t: Tier) -> list[Tier]:
+    """The tiers `t` cites, loaded: in place, or from the repository named (skipped when it is not there)."""
+    out = []
+    names = load_project(t.root)["tiers"]
+    for u in t.cfg.get("upstream") or []:
+        if isinstance(u, str):
+            if u in names and u != t.name:
+                out.append(load_tier(t.root, u))
+            continue
+        repo = (t.root / u.get("repository", ".")).resolve()
+        if not (repo / ".specitout" / "docs.json").exists():
+            continue
+        want = "spec" if u.get("tier") == "specification" else u.get("tier")
+        there = load_project(repo)["tiers"]
+        if want in there:
+            ut = load_tier(repo, want)
+            ut.alias = u.get("name") or ""
+            out.append(ut)
+    return out
+
+
+def upstream_index(ups: list[Tier]) -> tuple[dict, dict]:
+    """(canonical, accepted): upstream items by the key a citation uses. An item is cited qualified
+    (`Calendar:F-3`) when two upstream tiers of the same kind could both have its ID, else bare; a qualified
+    citation is always accepted when its tier has a name."""
+    canon, accept = {}, {}
+    kinds = [u.name for u in ups]
+    for u in ups:
+        multi = kinds.count(u.name) > 1
+        for i, it in u.items.items():
+            key = f"{u.alias}:{i}" if multi and u.alias else i
+            canon[key] = (u, it)
+            accept[key] = (u, it)
+            if u.alias:
+                accept.setdefault(f"{u.alias}:{i}", (u, it))
+    return canon, accept
+
+
+def tier_version(t: Tier) -> str:
+    v = t.src / "VERSION"
+    return v.read_text().strip() if v.exists() else "0.0.0"
+
+
+def current_pins(t: Tier, ups: list[Tier] | None = None) -> list[str]:
+    return [f"{u.name}@{tier_version(u)}" for u in (upstream_tiers(t) if ups is None else ups)]
+
+
+def pins_of(it: "Item") -> dict[str, str]:
+    return dict(str(p).split("@", 1) for p in it.meta.get("pins") or [] if "@" in str(p))
 
 
 def load_items(t: Tier) -> None:
@@ -944,8 +1020,7 @@ def pages_module():
 def site_of(t: Tier):
     """The page-plan site of a tier (sio_pages.Site), with the upstream tiers of the same project it cites."""
     sio_pages = pages_module()
-    tiers = load_project(t.root)["tiers"]
-    ups = [load_tier(t.root, u) for u in t.cfg.get("upstream", []) if isinstance(u, str) and u in tiers and u != t.name]
+    ups = upstream_tiers(t)            # in place, or another repository's (resolved, never linked)
     site = sio_pages.Site(t, ups)
     proj_docs = (t.root / load_project(t.root).get("docs", "docs")).resolve()
     for u in ups:                      # an upstream tier in the same site: its items link to their pages there
@@ -1104,6 +1179,10 @@ def check_tier(t: Tier) -> list[str]:
     pages = {p.relative_to(narrative).as_posix(): p.read_text() for p in narrative.rglob("*.md")}
     ids = set(t.items)
     idref = re.compile(t.cfg.get("ref_pattern", r"\b[A-Z]{1,4}(?:-[A-Z]+)*-\d+\b"))
+    ups = upstream_tiers(t) if not plans_mode(t) else []
+    up_ids = set(upstream_index(ups)[1])
+    up_pre = {i.split(":")[-1].split("-")[0] + "-" for i in up_ids}
+    aliases = {u.alias for u in ups if u.alias}
     for it in t.items.values():
         m = it.meta
         if m.get("id") != it.id:
@@ -1136,7 +1215,16 @@ def check_tier(t: Tier) -> list[str]:
             if plans_mode(t):
                 break                    # sio_pages checks a design tier's relations (they may cite upstream tiers)
             for ref in m.get(k) or []:
-                if ref and ref.split(".")[0] in ids or ":" in str(ref) or not idref.fullmatch(str(ref).split(".")[0]):
+                base = split_ref(ref)[0]
+                if base in up_ids:
+                    continue
+                if ":" in base and base.split(":")[0] in aliases:
+                    errs.append(f"{it.id}: {k} cites {ref}, which is not in {base.split(':')[0]}'s {'/'.join(u.name for u in ups)}")
+                    continue
+                if ref and base in ids or ":" in str(ref) or not idref.fullmatch(base):
+                    continue
+                if base.split("-")[0] + "-" in up_pre:
+                    errs.append(f"{it.id}: {k} cites {ref}, which is not in the upstream {'/'.join(u.name for u in ups)}")
                     continue
                 if t.cfg.get("external_prefixes") and str(ref).startswith(tuple(t.cfg["external_prefixes"])):
                     continue
@@ -1253,6 +1341,8 @@ def record_change(it: Item, new: State, head: dict) -> Path:
     else:
         new.meta.pop("refs", None)
     new.meta["rev"] = n
+    if head.get("pins"):
+        new.meta["pins"] = head["pins"]
     new.meta["version"] = head.get("version", "pending")
     new.meta["hash"] = state_hash(new)
     cr = it.folder / f"CR-{n}.md"
@@ -1274,7 +1364,7 @@ def cmd_record(root: Path, a) -> None:
     for k in ("id",):
         new.meta[k] = it.meta[k]
     head = {"kind": a.kind, "version": "pending", "date": a.date or _dt.date.today().isoformat(),
-            "issue": a.issue, "summary": a.summary}
+            "issue": a.issue, "summary": a.summary, "pins": current_pins(t) or None}
     cr = record_change(it, new, {k: v for k, v in head.items() if v is not None})
     copy_binaries(new, d, it.folder)
     shutil.rmtree(d)
@@ -1291,6 +1381,7 @@ def cmd_release(root: Path, a) -> None:
     v = {"major": f"{ma + 1}.0.0", "minor": f"{ma}.{mi + 1}.0", "patch": f"{ma}.{mi}.{pa + 1}"}[a.bump]
     date = a.date or _dt.date.today().isoformat()
     pages: set[str] = set()
+    pins = current_pins(t)
     for it in t.items.values():
         touched = False
         for n, m, text in it.crs:
@@ -1304,6 +1395,8 @@ def cmd_release(root: Path, a) -> None:
                 it.meta["status"] = "active"
             if not it.crs:                 # a new item was edited freely: its first release stamps its content
                 it.meta["hash"] = None
+                if pins and not it.meta.get("pins"):
+                    it.meta["pins"] = pins     # what it was written against
             touched = True
         if touched:
             if it.meta.get("hash") is None:
@@ -1416,21 +1509,113 @@ def last_change(it: Item) -> str:
     return vs[-1] if vs else (it.meta.get("version") or "0.0.0")
 
 
+def suspects_of(t: Tier, ups: list[Tier] | None = None) -> tuple[list[dict], list[str]]:
+    """Suspect citations of one tier: within it (P14: X cites T, and T changed in a version after X last did)
+    and across tiers (X cites an upstream T that changed after X's pin of T's tier; a clause citation only when
+    that clause changed). Also the items citing an upstream tier without a pin of it."""
+    ups = upstream_tiers(t) if ups is None else ups
+    up_items = upstream_index(ups)[1]
+    out, unpinned = [], []
+    for it in sorted(t.items.values(), key=lambda i: i.id):
+        mine, pins = last_change(it), pins_of(it)
+        for k in CITES:
+            for ref in it.meta.get(k) or []:
+                base, clause, parts = split_ref(ref)
+                tgt = t.items.get(base)
+                if tgt:
+                    if vkey(last_change(tgt)) > vkey(mine) and tgt.meta.get("version") != "pending":
+                        out.append({"item": it.id, "at": mine, "key": k, "cites": str(ref), "target": tgt.id,
+                                    "tier": t.name, "changed": last_change(tgt), "parts": parts})
+                    continue
+                if base not in up_items:
+                    continue
+                u, tgt = up_items[base]
+                pin = pins.get(u.name)
+                if pin is None:
+                    unpinned.append(f"{it.id} {k} {ref}: no pin of {u.name}")
+                    continue
+                if tgt.meta.get("version") == "pending" or vkey(last_change(tgt)) <= vkey(pin):
+                    continue
+                if clause:
+                    then = state_at(tgt, pin)
+                    old = dict(then.clauses).get(clause) if then else None
+                    if old is not None and old == dict(tgt.state.clauses).get(clause):
+                        continue
+                out.append({"item": it.id, "at": f"{u.name}@{pin}", "key": k, "cites": str(ref), "target": tgt.id,
+                            "tier": u.name, "changed": last_change(tgt), "parts": parts})
+    return out, sorted(set(unpinned))
+
+
 def cmd_suspects(root: Path, a) -> None:
-    """P14 suspect links from the records: X cites T, and T changed in a version after X last did."""
     names = [a.tier] if a.tier else list(load_project(root)["tiers"])
-    n = 0
+    found, unpinned = [], []
+    for name in names:
+        f, u = suspects_of(load_tier(root, name))
+        found += f
+        unpinned += u
+    if getattr(a, "json", False):
+        print(json.dumps({"suspects": found, "unpinned": unpinned}, indent=1))
+        return
+    for s in found:
+        print(f"{s['item']}@{s['at']} {s['key']} {s['cites']} changed @{s['changed']}"
+              + (f" — affects {' '.join(s['parts'])}" if s["parts"] else ""))
+    for u in unpinned:
+        print(f"# unpinned: {u}")
+    print(f"# {len(found)} suspect citation(s)")
+
+
+WORD = re.compile(r"[a-z0-9]+")
+STOP = set("a an the and or of to in on for with is are be it this that as at by from when then not no its it's into".split())
+
+
+def cmd_locate(root: Path, a) -> None:
+    """Which items a loose description is about (a forge report, an annotated screenshot's notes): items ranked
+    by the words they share with it, in their title, clauses, mockup source and callouts, with the clauses that
+    matched. A starting point for a person or an agent, never a decision."""
+    words = [w for w in WORD.findall(a.text.lower()) if w not in STOP and len(w) > 1]
+    if not words:
+        raise SystemExit("locate needs a few words")
+    names = [a.tier] if a.tier else list(load_project(root)["tiers"])
+    docs_n, df, rows = 0, {}, []
     for name in names:
         t = load_tier(root, name)
-        for it in sorted(t.items.values(), key=lambda i: i.id):
-            mine = last_change(it)
-            for k in CITES:
-                for ref in it.meta.get(k) or []:
-                    tgt = t.items.get(str(ref).split(".")[0])
-                    if tgt and vkey(last_change(tgt)) > vkey(mine) and tgt.meta.get("version") != "pending":
-                        n += 1
-                        print(f"{it.id}@{mine} {k} {tgt.id} changed @{last_change(tgt)}")
-    print(f"# {n} suspect citation(s)")
+        for it in t.items.values():
+            if it.meta.get("status") in ("retired", "removed"):
+                continue
+            parts = [("title", str(it.meta.get("title") or ""))] + list(it.state.clauses) + \
+                    [(rel, txt) for rel, txt in it.state.files.items() if rel.endswith((".mockitdown", ".md", ".html"))]
+            toks = [(lab, set(WORD.findall(str(txt).lower()))) for lab, txt in parts]
+            allw = set().union(*(w for _, w in toks)) if toks else set()
+            for w in set(words) & allw:
+                df[w] = df.get(w, 0) + 1
+            docs_n += 1
+            rows.append((name, it, toks, allw))
+    import math
+    scored = []
+    for name, it, toks, allw in rows:
+        hit = set(words) & allw
+        if not hit:
+            continue
+        score = sum(math.log(1 + docs_n / df[w]) for w in hit) * (1 + 0.5 * bool(hit & set(WORD.findall(str(it.meta.get("title") or "").lower()))))
+        where = [lab for lab, w in toks if w & hit and lab != "title"][:6]
+        scored.append((round(score, 2), name, it.id, it.meta.get("title"), sorted(hit), where))
+    scored.sort(key=lambda x: -x[0])
+    print(json.dumps([{"score": s, "tier": n, "id": i, "title": t, "words": w, "clauses": c}
+                      for s, n, i, t, w, c in scored[:a.limit]], indent=1))
+
+
+def cmd_repin(root: Path, a) -> None:
+    """A suspect reviewed and found to need no change: pin the item to the upstream tiers' current versions.
+    No change record (pins are derived); say why on the issue."""
+    t, it = find_item(root, a.id)
+    ups = upstream_tiers(t)
+    if not ups:
+        raise SystemExit(f"{a.id}: its tier {t.name} has no upstream tier")
+    keep = {k: v for k, v in pins_of(it).items() if a.tier and k != a.tier}
+    new = {**{u.name: tier_version(u) for u in ups if not a.tier or u.name == a.tier}, **keep}
+    it.meta["pins"] = [f"{k}@{v}" for k, v in sorted(new.items())]
+    write_state(it.folder, it.primary, it.state)
+    print(json.dumps({"item": it.id, "pins": it.meta["pins"]}))
 
 
 def cmd_order(root: Path, a) -> None:
@@ -1641,7 +1826,9 @@ def main(argv=None) -> int:
     s = sub.add_parser("new"); s.add_argument("id"); s.add_argument("--title", required=True); s.add_argument("--page"); s.add_argument("--slot"); s.add_argument("--order"); s.add_argument("--tier"); s.add_argument("--collection"); s.add_argument("--within")
     s = sub.add_parser("draft"); s.add_argument("id")
     s = sub.add_parser("lens"); s.add_argument("id")
-    s = sub.add_parser("suspects"); s.add_argument("--tier")
+    s = sub.add_parser("suspects"); s.add_argument("--tier"); s.add_argument("--json", action="store_true")
+    s = sub.add_parser("repin"); s.add_argument("id"); s.add_argument("--tier", help="only this upstream tier")
+    s = sub.add_parser("locate"); s.add_argument("text"); s.add_argument("--tier"); s.add_argument("--limit", type=int, default=8)
     s = sub.add_parser("order"); s.add_argument("ids", nargs="*"); s.add_argument("--tier")
     s = sub.add_parser("ledger"); s.add_argument("op", choices=["record", "status", "diff", "page"]); s.add_argument("ids", nargs="*")
     s.add_argument("--status", choices=list(LEDGER_STATUS), default="implemented"); s.add_argument("--summary"); s.add_argument("--pages")
@@ -1683,7 +1870,7 @@ def main(argv=None) -> int:
         print(write_map(load_tier(root, a.tier)))
     else:
         {"show": cmd_show, "changes": cmd_changes, "new": cmd_new, "draft": cmd_draft,
-         "lens": cmd_lens, "suspects": cmd_suspects, "order": cmd_order, "ledger": cmd_ledger, "promote": cmd_promote,
+         "lens": cmd_lens, "suspects": cmd_suspects, "repin": cmd_repin, "locate": cmd_locate, "order": cmd_order, "ledger": cmd_ledger, "promote": cmd_promote,
          "record": cmd_record, "release": cmd_release}[a.cmd](root, a)
     return 0
 

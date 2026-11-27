@@ -59,7 +59,7 @@
   },
   {
    "name": "ingest-analyst",
-   "description": "Turns one ingest batch (ING-n) into candidate features, change requests, design notes and questions, each citing its source anchor, for the owner's sitting. Give it the batch ID.",
+   "description": "Turns one ingest batch (ING-n) into candidates for the owner's sitting: definition candidates (features, change requests, use cases, personas, questions) and design candidates (new design items, changes to existing ones), each citing its source anchor. Give it the batch ID.",
    "stage": "Define",
    "trigger": "documents ingested",
    "input": "ING-n",
@@ -72,6 +72,7 @@
    ],
    "policies": [
     "definition",
+    "design-format",
     "conventions",
     "agent-contract",
     "issues-client"
@@ -198,6 +199,34 @@
    "never": [
     "Change the design",
     "Approve"
+   ],
+   "shared": [
+    "untrusted",
+    "result"
+   ]
+  },
+  {
+   "name": "design-triager",
+   "description": "Maps one loose design report (a design-request, a design correction or a UI bug: words, annotated screenshots) onto the design items and clauses it is about, and proposes the revision for the designer. Give it the issue number.",
+   "stage": "Design",
+   "trigger": "design report filed",
+   "input": "issue",
+   "model": "opus",
+   "tools": [
+    "Bash",
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "policies": [
+    "design-format",
+    "conventions",
+    "agent-contract",
+    "issues-client"
+   ],
+   "never": [
+    "Change a design item or record a change",
+    "Decide the mapping: the designer confirms it"
    ],
    "shared": [
     "untrusted",
