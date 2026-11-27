@@ -149,6 +149,11 @@ class Site:
                 self.upstream[key] = self.canon[key] = it
                 if alias:
                     self.upstream.setdefault(f"{alias}:{i}", it)
+            for i, it in u.items.items():                # a renamed item is still found by its former IDs
+                for old in it.meta.get("aliases") or []:
+                    self.upstream.setdefault(str(old), it)
+                    if alias:
+                        self.upstream.setdefault(f"{alias}:{old}", it)
         self.aliases = {getattr(u, "alias", "") for u in upstream or []} - {""}
         self.areas = self._areas()
         self.area_idx = {a["code"]: n for n, a in enumerate(self.areas)}

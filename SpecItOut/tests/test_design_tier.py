@@ -129,7 +129,7 @@ expect("screen: status falls back to maturity", "**Kind:** view · **Use cases:*
 expect("screen: mockup and callouts", '<div class="calloutlist">\n<div><span class="num">1</span><strong>Kind</strong> is required.</div>' in sc
        and "<code>F-12.CR-2</code>" in sc and "**Mockup.**\n\n<div class=\"sio-mock\"" in sc, sc)
 expect("screen: element rows follow the table header", "|---|---|---|\n| kind | issue labels | segmented control |" in sc, sc)
-expect("screen: stub mockup text", '_To draw: `--8<-- "mockups/scr-def-01.html"`._' in sc, sc)
+expect("screen: stub mockup text", '**Mockup.** _To draw._' in sc, sc)
 expect("screen: order key orders the index", sc.index("[SCR-DEF-01](#scr-def-01)") < sc.index("[DLG-DEF-02](#dlg-def-02)"), sc[:400])
 mk = (proj / "mkdocs.yml").read_text() if (proj / "mkdocs.yml").exists() else ""
 expect("nav generated from the outline", "nav:\n  - Overview: index.md\n  - Use cases:\n      - Define: use-cases/define.md" in mk, mk)

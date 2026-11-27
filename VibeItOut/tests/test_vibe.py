@@ -121,9 +121,14 @@ class VibeFlow(unittest.TestCase):
         self.sio("issues", "enqueue", "1", "2", "--action", "implement", "--plan")
         _, d = self.sio("run", "status")
         self.assertEqual(d["state"], "stopped")
-        _, d = self.sio("run", "play")
+        actor = self.env.pop("SPECITOUT_ACTOR")       # play hands off planned entries without an actor in the env
+        try:
+            _, d = self.sio("run", "play")
+        finally:
+            self.env["SPECITOUT_ACTOR"] = actor
         self.assertEqual(d["state"], "playing")
-        self.assertEqual(d["dispatched"], 2)
+        self.assertEqual(d["dispatched"], 2, d)
+        self.assertNotIn("dispatch_error", d)
         run = d["run"]
         _, d = self.sio("run", "next")
         self.assertEqual(d["issue"], 1, d)            # #2 depends on #1

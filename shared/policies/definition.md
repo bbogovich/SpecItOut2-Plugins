@@ -2,7 +2,11 @@
 
 The definition says what the product is for, who it serves and what it does — never how.
 
-**Features** are items `definition/features/F-n/`, grouped by `family` in front matter. A feature's
+**Features** are items `definition/features/F-AREA-n/` (`F-SYNC-3`), the area code from `definition/areas.md`
+(add a row before using a new one), numbered within the area and never reused. A feature keeps its ID when its
+area changes. A definition with bare `F-n` IDs gains codes with `sio-docs rename F-n F-AREA-n`: an editorial
+record that keeps `F-n` as an alias (other tiers' citations still resolve, no suspect is raised) and rewrites
+the tier's front-matter citations; review the text mentions it lists. A feature's
 clauses: `G` the problem or goal, `C` capabilities, `AC` acceptance criteria (observable, numbered
 across the feature, never reused), `A` what it affects, `N` notes. Its readers' text is `prose.md`.
 

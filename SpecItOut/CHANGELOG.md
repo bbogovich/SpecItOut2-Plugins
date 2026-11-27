@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-proposal.37 — 2026-11-27
+- **Area-coded feature IDs.** Features are `F-AREA-n` (`F-SYNC-3`), the code from the new `definition/areas.md` (init writes it with `GEN`), as requirements and design items already are. `sio-docs new` and `check` refuse an area code missing from a tier's `areas.md`.
+- **`sio-docs rename OLD NEW [--text]`** gives an item a new ID. It is an editorial change record (`renamed: OLD`) that adds OLD to `aliases`, so other tiers' citations of OLD still resolve, and it raises no suspect. It rewrites the tier's front-matter citations through editorial records. Mentions in clause, prose and narrative text are listed for review, since they may be examples of the ID format; `--text` rewrites them as well. `check` fails a citation of an old ID inside the tier itself.
+- The design tier's default screen template says "To draw." for a screen without a mockup (it named the old `--8<--` snippet path).
+- The issue client's forge commands (`migrate`, `forge --decline`, `forge --create`) change only the forge keys of sdd.json as it is on disk. VibeItOut's prototype view (`kind: implementation`, `prototype: true`) was written back by `migrate --apply`.
+
 ## 2.0.0-proposal.36 — 2026-11-27
 - **Choosing the forge, and migrating onto it.** The issue client reads `remote.origin.url` through git. When a local project (`forge: none`, no `forgeChoice`) has an origin on github.com or on a Gitea host listed in `forges.gitea` of `~/.claude/specitout.json`, the forge is *undecided*. `sio issues create` refuses with `forge_undecided` and names the choice; sync reports it. Nothing switches silently. A forge named without `owner`/`repo` takes them from the remote.
   - `sio issues forge [--decline]` shows the choice and the detected forge. `--decline` records `forgeChoice: declined`, so nobody is asked again.

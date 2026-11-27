@@ -77,8 +77,20 @@ def _sdd_path(p):
     return p.root / ".specitout" / "sdd.json"
 
 
+FORGE_KEYS = ("forge", "owner", "repo", "forgeChoice", "github", "gitea")
+
+
 def _write_sdd(p, sdd: dict) -> None:
-    _sdd_path(p).write_text(json.dumps(sdd, indent=2) + "\n")
+    """Write only the forge fields of `sdd` into the file as it is on disk. The project's
+    in-memory sdd may be a caller's view (VibeItOut presents a prototype as an implementation),
+    which must never reach the file."""
+    disk = json.loads(_sdd_path(p).read_text())
+    for k in FORGE_KEYS:
+        if k in sdd:
+            disk[k] = sdd[k]
+        else:
+            disk.pop(k, None)
+    _sdd_path(p).write_text(json.dumps(disk, indent=2) + "\n")
 
 
 def _cli_json(cmd: list[str]):
@@ -171,10 +183,8 @@ def forge_status(ctx, *, project=None, decline: bool = False) -> dict:
     if decline:
         if p.backend != "none":
             raise m.IssueError(f"{p.name} already uses {p.backend}; declining applies to a local project")
-        sdd = json.loads(_sdd_path(p).read_text())
-        sdd["forge"] = "none"
-        sdd["forgeChoice"] = "declined"
-        _write_sdd(p, sdd)
+        _write_sdd(p, {"forge": "none", "forgeChoice": "declined",
+                       **{k: p.sdd[k] for k in ("owner", "repo", "github", "gitea") if k in p.sdd}})
         p = ctx.project(project)
     dec = projmod.forge_decision(p.root, p.sdd, ctx.cfg)
     out = {"project": p.name, **dec, "undecided": bool(dec["detected"] and not dec["chosen"])}

@@ -5,7 +5,7 @@ cited through the item.
 
 | Prefix | What | Tier, location |
 |---|---|---|
-| `F-n` | Feature | definition `features/` |
+| `F-AREA-n` | Feature (area from `definition/areas.md`; older `F-n` stay as aliases) | definition `features/` |
 | `PER-n` · `DEC-n` | Persona · definition decision | definition `personas/` · `decisions/` |
 | `UC-AREA-nn` · `FL-` · `SCR-` · `DLG-` · `UXR-` · `JR-PER` · `APP-n` … `UXQ-n` | Design items (policy design-format) | design `design/` |
 | `UX-n` | Older design object, in projects without a design tier | definition `design/`, or scoped in a feature |

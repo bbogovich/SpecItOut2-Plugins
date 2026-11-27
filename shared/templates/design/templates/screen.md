@@ -4,7 +4,7 @@
 
 **Purpose.** {{prose|_To write._}}
 
-**Mockup.** {{mockup|_To draw: `--8<-- "mockups/{{anchor}}.html"`._}}
+**Mockup.** {{mockup|_To draw._}}
 
 **States.** {{bullets S|_Empty · loading · populated · error · read-only._}}
 

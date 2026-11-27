@@ -37,6 +37,9 @@ The tool is deterministic and standard-library only. Commands:
     sio-docs ledger diff ID                   the clause changes since the version the ledger records
     sio-docs ledger page                      regenerate the site's requirements-status page from the ledger
     sio-docs promote ID --summary S [--issue I]   move a scoped item to its global folder, recorded
+    sio-docs rename  OLD NEW --summary S [--issue I]   give an item a new ID (an area code); OLD stays an alias,
+                                               front-matter citations of OLD are rewritten,
+                                               recorded; text mentions are listed (--text rewrites them)
     sio-docs coverage [--tier T]               coverage warnings of a tier built from page plans (P79 §16)
 
 A tier whose docs.json entry says `"pages": "plans"` (the design tier, P79) is assembled from an outline and page
@@ -662,6 +665,10 @@ def upstream_index(ups: list[Tier]) -> tuple[dict, dict]:
             accept[key] = (u, it)
             if u.alias:
                 accept.setdefault(f"{u.alias}:{i}", (u, it))
+        for old, it in alias_index(u.items).items():    # a renamed item is still found by its former ID
+            accept.setdefault(old, (u, it))
+            if u.alias:
+                accept.setdefault(f"{u.alias}:{old}", (u, it))
     return canon, accept
 
 
@@ -676,6 +683,28 @@ def current_pins(t: Tier, ups: list[Tier] | None = None) -> list[str]:
 
 def pins_of(it: "Item") -> dict[str, str]:
     return dict(str(p).split("@", 1) for p in it.meta.get("pins") or [] if "@" in str(p))
+
+
+def read_areas(t: Tier) -> list[str]:
+    """The area codes `areas.md` lists in reading order (`| Code | Slug | Title | ...` rows); [] without one."""
+    p = t.src / "areas.md"
+    out = []
+    for ln in (p.read_text().split("\n") if p.exists() else []):
+        cells = [c.strip() for c in ln.strip().strip("|").split("|")] if ln.startswith("|") else []
+        if len(cells) >= 2 and not set(cells[0]) <= set("-: ") and cells[0] != "Code":
+            out.append(cells[0])
+    return out
+
+
+def area_of(item_id: str) -> str | None:
+    """`F-REPO-12` → REPO, `UC-DEF-05` → DEF; None for an ID with no area code (`F-12`)."""
+    parts = item_id.split("-")
+    return parts[1] if len(parts) == 3 and parts[1].isupper() else None
+
+
+def alias_index(items: dict) -> dict:
+    """former ID → item, from each item's `aliases` (IDs it had before `sio-docs rename`)."""
+    return {str(a): it for it in items.values() for a in it.meta.get("aliases") or []}
 
 
 def load_items(t: Tier) -> None:
@@ -1183,8 +1212,15 @@ def check_tier(t: Tier) -> list[str]:
     up_ids = set(upstream_index(ups)[1])
     up_pre = {i.split(":")[-1].split("-")[0] + "-" for i in up_ids}
     aliases = {u.alias for u in ups if u.alias}
+    former = alias_index(t.items)
+    for old, it in former.items():
+        if old in t.items:
+            errs.append(f"{it.id}: alias {old} is also an item's ID")
+    areas = read_areas(t)
     for it in t.items.values():
         m = it.meta
+        if areas and area_of(it.id) and area_of(it.id) not in areas:
+            errs.append(f"{it.id}: area {area_of(it.id)} is not in {t.cfg['source']}/areas.md")
         if m.get("id") != it.id:
             errs.append(f"{it.id}: front matter id {m.get('id')!r} differs from the folder name")
         try:
@@ -1220,6 +1256,9 @@ def check_tier(t: Tier) -> list[str]:
                     continue
                 if ":" in base and base.split(":")[0] in aliases:
                     errs.append(f"{it.id}: {k} cites {ref}, which is not in {base.split(':')[0]}'s {'/'.join(u.name for u in ups)}")
+                    continue
+                if base in former:
+                    errs.append(f"{it.id}: {k} cites {ref}, renamed {former[base].id} (sio-docs rename rewrites it)")
                     continue
                 if ref and base in ids or ":" in str(ref) or not idref.fullmatch(base):
                     continue
@@ -1301,6 +1340,10 @@ def cmd_new(root: Path, a) -> None:
     else:
         meta = {"id": a.id, "title": a.title, "status": "draft", "version": "pending", "rev": 0,
                 "page": a.page, "slot": a.slot or "main", "order": a.order or 999}
+        areas = read_areas(t)
+        if area_of(a.id) and areas and area_of(a.id) not in areas:
+            shutil.rmtree(folder)
+            raise SystemExit(f"{a.id}: area {area_of(a.id)} is not in {t.cfg['source']}/areas.md — add its row first")
     if a.within:
         meta["scope"] = a.within
     tpl = c.get("template", {"clauses": [["C1", "TODO — one obligation per clause, RFC 2119 keyword."], ["V1", "TODO — what fails if C1 is violated."]],
@@ -1369,6 +1412,92 @@ def cmd_record(root: Path, a) -> None:
     copy_binaries(new, d, it.folder)
     shutil.rmtree(d)
     print(cr)
+
+
+def _id_sub(old: str, new: str):
+    pat = re.compile(rf"(?<![\w-]){re.escape(old)}(?![\w]|-\d)")
+    return lambda text: pat.sub(new, text)
+
+
+def _rewrite(st: State, sub, text: bool) -> State:
+    """The citations in front matter (CITES keys) rewritten; with `text`, clause and file text too."""
+    out = st.copy()
+    out.meta = {k: ([sub(str(x)) for x in v] if k in CITES and isinstance(v, list) else v) for k, v in st.meta.items()}
+    if text:
+        out.clauses = [(lab, sub(txt)) for lab, txt in st.clauses]
+        out.files = {rel: sub(txt) for rel, txt in st.files.items()}
+    return out
+
+
+def _mentions(st: State, sub) -> list[str]:
+    return [lab for lab, txt in st.clauses if sub(txt) != txt] + [rel for rel, txt in st.files.items() if sub(txt) != txt]
+
+
+def cmd_rename(root: Path, a) -> None:
+    """Give an item a new ID, usually to add its area code (F-12 → F-REPO-12). The rename is a change record
+    (kind editorial, `renamed: OLD`) that adds OLD to `aliases`, so another tier citing OLD still resolves; it
+    raises no suspect. Every other item of the tier citing OLD in front matter gets an editorial record rewriting
+    the citation. Mentions of OLD in clause, prose and narrative text may be examples of the ID format rather
+    than citations, so they are listed for the author; `--text` rewrites them as well (narrative in place)."""
+    t, it = find_item(root, a.old)
+    pattern = re.compile(t.cfg.get("id_pattern", r"^[A-Z]+(-[A-Z0-9]+)*-\d+[a-z]?$"))
+    if not pattern.match(a.new):
+        raise SystemExit(f"{a.new} is not a valid item ID")
+    if a.new in t.items or a.new in alias_index(t.items):
+        raise SystemExit(f"{a.new} is already an item's ID or alias")
+    if a.old.split("-")[0] != a.new.split("-")[0]:
+        raise SystemExit(f"{a.old} → {a.new}: a rename keeps the kind prefix ({a.old.split('-')[0]}-)")
+    areas = read_areas(t)
+    if area_of(a.new) and areas and area_of(a.new) not in areas:
+        raise SystemExit(f"{a.new}: area {area_of(a.new)} is not in {t.cfg['source']}/areas.md — add its row first")
+    if any((x.folder / ".draft").exists() for x in t.items.values()):
+        raise SystemExit("a draft is open in this tier; record or discard it first")
+    sub = _id_sub(a.old, a.new)
+    date = a.date or _dt.date.today().isoformat()
+    head = {"kind": "editorial", "version": "pending", "date": date, "issue": a.issue,
+            "summary": a.summary or f"{a.old} renamed {a.new}"}
+    head = {k: v for k, v in head.items() if v is not None}
+    new = _rewrite(it.state, sub, a.text)
+    new.meta["aliases"] = [*(it.meta.get("aliases") or []), a.old]
+    if area_of(a.new) and "area" in it.meta or t.cfg.get("pages") == "plans":
+        new.meta["area"] = area_of(a.new)
+    folder, was = it.folder.parent / a.new, it.folder
+    was.rename(folder)
+    it.folder, it.id = folder, a.new
+    for o in t.items.values():                          # items nested in the renamed folder (a scoped design object)
+        if o is not it and was in o.folder.parents:
+            o.folder = folder / o.folder.relative_to(was)
+    new.meta["id"] = a.new
+    record_change(it, new, {**head, "renamed": a.old})
+    touched, mentions = [a.new], {}
+    for o in sorted(t.items.values(), key=lambda x: x.id):
+        if o is not it and _mentions(o.state, sub) and not a.text:
+            mentions[o.id] = _mentions(o.state, sub)
+        if o is it:
+            continue
+        st = _rewrite(o.state, sub, a.text)
+        if state_hash(st) != state_hash(o.state):
+            record_change(o, st, head)
+            touched.append(o.id)
+    if not a.text and _mentions(new, sub):
+        mentions[a.new] = _mentions(new, sub)
+    narrative = t.src / t.cfg.get("narrative", "narrative")
+    pages = []
+    for p in sorted(narrative.rglob("*.md")) if narrative.exists() else []:
+        text = p.read_text()
+        if sub(text) != text:
+            if a.text:
+                p.write_text(sub(text))
+            pages.append(p.relative_to(t.src).as_posix())
+    out = {"renamed": a.old, "to": a.new, "records": touched}
+    if a.text:
+        out["pages_rewritten"] = pages
+    else:
+        out["text_mentions"] = {**mentions, **({"narrative": pages} if pages else {})}
+        if out["text_mentions"]:
+            out["next"] = (f"review the mentions of {a.old}: a citation of this item → edit it in a draft (or rerun "
+                           f"the rename with --text on a fresh copy); an example of the ID format → leave it")
+    print(json.dumps(out, indent=1))
 
 
 def cmd_release(root: Path, a) -> None:
@@ -1505,8 +1634,13 @@ def cmd_lens(root: Path, a) -> None:
 
 
 def last_change(it: Item) -> str:
-    vs = [m.get("version") for _, m, _ in it.crs if m.get("version") not in (None, "pending")]
-    return vs[-1] if vs else (it.meta.get("version") or "0.0.0")
+    """The version of the item's newest change that can matter to a citer (a rename cannot)."""
+    vs = [m.get("version") for _, m, _ in it.crs if m.get("version") not in (None, "pending") and not m.get("renamed")]
+    if vs:
+        return vs[-1]
+    if it.crs and (it.folder / "base.md").exists():     # only renames since: the version it was created at
+        return parse_bundle((it.folder / "base.md").read_text()).meta.get("version") or "0.0.0"
+    return it.meta.get("version") or "0.0.0"
 
 
 def suspects_of(t: Tier, ups: list[Tier] | None = None) -> tuple[list[dict], list[str]]:
@@ -1835,6 +1969,7 @@ def main(argv=None) -> int:
     s.add_argument("--issue"); s.add_argument("--version"); s.add_argument("--date"); s.add_argument("--at"); s.add_argument("--area")
     s.add_argument("--pending", action="store_true")
     s = sub.add_parser("promote"); s.add_argument("id"); s.add_argument("--summary", required=True); s.add_argument("--issue")
+    s = sub.add_parser("rename"); s.add_argument("old"); s.add_argument("new"); s.add_argument("--summary"); s.add_argument("--text", action="store_true"); s.add_argument("--issue"); s.add_argument("--date")
     s = sub.add_parser("record"); s.add_argument("id"); s.add_argument("--kind", required=True, choices=["additive", "revision", "correction", "clarification", "editorial", "retire"]); s.add_argument("--summary", required=True); s.add_argument("--issue"); s.add_argument("--date")
     s = sub.add_parser("release"); s.add_argument("--bump", required=True, choices=["major", "minor", "patch"]); s.add_argument("--summary", required=True); s.add_argument("--issues"); s.add_argument("--date"); s.add_argument("--tier")
     a = ap.parse_args(argv)
@@ -1870,7 +2005,7 @@ def main(argv=None) -> int:
         print(write_map(load_tier(root, a.tier)))
     else:
         {"show": cmd_show, "changes": cmd_changes, "new": cmd_new, "draft": cmd_draft,
-         "lens": cmd_lens, "suspects": cmd_suspects, "repin": cmd_repin, "locate": cmd_locate, "order": cmd_order, "ledger": cmd_ledger, "promote": cmd_promote,
+         "lens": cmd_lens, "suspects": cmd_suspects, "repin": cmd_repin, "locate": cmd_locate, "order": cmd_order, "ledger": cmd_ledger, "promote": cmd_promote, "rename": cmd_rename,
          "record": cmd_record, "release": cmd_release}[a.cmd](root, a)
     return 0
 

@@ -180,6 +180,30 @@ class Migrate(MigrateBase):
         self.assertEqual(sorted(self.forge.issues), [1, 2, 3])
         self.assertEqual(self.forge.issues[3]["title"], "Slow start")
 
+    def test_only_the_forge_fields_reach_sdd_json(self):
+        """A caller's view of the project (VibeItOut's prototype shim) is never written back."""
+        from specitout.issues import project as projmod
+        real = projmod.resolve
+
+        def shim(*a, **k):
+            p = real(*a, **k)
+            p.sdd = {**p.sdd, "kind": "implementation", "prototype": True}
+            return p
+        sdd = self.sdd(); sdd["kind"] = "prototype"
+        (self.proj / ".specitout" / "sdd.json").write_text(json.dumps(sdd))
+        projmod.resolve = shim
+        try:
+            mig.forge_status(self.ctx, project=self.P, decline=True)
+            after = self.sdd()
+            self.assertEqual((after["kind"], "prototype" in after, after["forgeChoice"]), ("prototype", False, "declined"))
+            self.sdd_choice(None)
+            self.migrate(apply=True)
+        finally:
+            projmod.resolve = real
+        after = self.sdd()
+        self.assertEqual((after["kind"], "prototype" in after, "forgeChoice" in after), ("prototype", False, False))
+        self.assertEqual((after["forge"], after["owner"], after["repo"]), ("github", "acme", "widgets"))
+
     def test_an_empty_store_just_names_the_forge(self):
         out = self.migrate(apply=True)
         self.assertEqual(out["issues"], 0)

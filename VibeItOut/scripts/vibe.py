@@ -97,10 +97,10 @@ def docs_tool(docs: Path, *args: str, check: bool = False) -> subprocess.Complet
     return run([*SIO_DOCS, "--root", str(docs), *args], check=check)
 
 
-def client(*args: str) -> tuple[bool, dict]:
+def client(*args: str, timeout: int = 60) -> tuple[bool, dict]:
     """The issue client through this plugin's `vio` (the prototype shim): (ok, parsed JSON)."""
     try:
-        r = run([str(ROOT / "bin" / "vio"), *args], check=False, timeout=60)
+        r = run([str(ROOT / "bin" / "vio"), *args], check=False, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, {"error": str(e)}
     try:
@@ -456,10 +456,15 @@ LIFECYCLE = ("triage", "needs-clarification", "feedback-provided", "under-review
              "diagnosed", "spec-gap", "ready", "in-progress", "in-review", "implemented", "verified", "spec-drift")
 
 
-def dispatch(proto: Proto, run_id: str) -> int:
-    """Planned entries (filed while nothing ran) become this run's waiting entries."""
-    ok, d = client("issues", "dispatch", "--project", str(proto.main), "--run", run_id)
-    return len(d.get("started") or []) if ok else 0
+RUN_ACTOR = "agent:vibe-run"
+
+
+def dispatch(proto: Proto, run_id: str) -> tuple[int, str | None]:
+    """Planned entries (filed while nothing ran) become this run's waiting entries: (how many, error).
+    Each start is a forge write in a project with a forge, so a long queue takes a while."""
+    ok, d = client("issues", "dispatch", "--project", str(proto.main), "--run", run_id,
+                   "--actor", os.environ.get("SPECITOUT_ACTOR") or RUN_ACTOR, timeout=900)
+    return (len(d.get("started") or []), None) if ok else (0, str(d.get("error") or d)[:400])
 
 
 def deps_done(proto: Proto, n: int) -> tuple[bool, list[str]]:
@@ -485,7 +490,9 @@ def run_next(proto: Proto, st: dict) -> dict:
         return {"issue": None, "reason": "paused: the run has stopped"}
     if st.get("state") != "playing":
         return {"issue": None, "reason": f"the run is {st.get('state', 'stopped')}; `vio run play` first"}
-    dispatched = dispatch(proto, st["run"])
+    dispatched, err = dispatch(proto, st["run"])
+    if err:                                    # never mistake a failed hand-off for an empty queue
+        return {"issue": None, "reason": f"dispatching the planned entries failed: {err}", "dispatch_error": err}
     ok, q = client("issues", "queue", "--project", str(proto.main), "--state", "active")
     if not ok:
         return {"issue": None, "reason": f"issue client: {q.get('error')}"}
@@ -529,8 +536,11 @@ def cmd_run(a) -> dict:
         if before != "playing":
             st["run"] = st.get("run") if resume and st.get("run") else f"vibe-{dt.datetime.now():%Y%m%d-%H%M%S}"
         st["state"] = "playing"
-        res = {"resume_first": resume, "dispatched": dispatch(proto, st["run"]),
+        n, err = dispatch(proto, st["run"])
+        res = {"resume_first": resume, "dispatched": n,
                "next": f"vio issues resume --project {proto.main}" if resume else "vio run next"}
+        if err:
+            res["dispatch_error"] = err
     elif a.op == "pause":
         st["state"] = "pausing" if before == "playing" else before
         res = {"next": "the current issue finishes, then the run stops" if before == "playing" else "nothing is running"}

@@ -4,7 +4,7 @@ The design says how a person uses the product: the steps through the app, what e
 it behaves. The definition says what and for whom, and never names a screen, a control, a UI state or a
 navigation path; anything that does belongs here. A product without a UI has no design tier.
 
-**Use cases bridge the two.** Goal-level use cases (`F-n.UC-k`: actor, goal, outcome) are written in the
+**Use cases bridge the two.** Goal-level use cases (`F-AREA-n.UC-k`: actor, goal, outcome) are written in the
 definition during clarification, usually by the UX designer with the stakeholders, and the acceptance
 criteria are drawn from their outcomes. The design's use cases (`UC-AREA-nn`) `realizes` them with steps,
 screens and alternatives. Interaction flows (`FL-`) are design only.
@@ -38,9 +38,9 @@ obligation. Write items through `sio-docs new`, `draft` and `record` as change-c
 
 | Key | On | Points to |
 |---|---|---|
-| `serves` | any item | the features or change requests it exists for (`F-12`, `F-12.CR-2`); scoped to its own clauses when several share it (`F-13 (E5 I3)`) |
-| `satisfies` | use cases, screens, UX requirements | acceptance criteria made observably true (`F-12.AC3`) |
-| `realizes` | use case; flow | a goal-level use case (`F-12.UC-1`); the flow's use case |
+| `serves` | any item | the features or change requests it exists for (`F-SYNC-12`, `F-SYNC-12.CR-2`); scoped to its own clauses when several share it (`F-SYNC-13 (E5 I3)`) |
+| `satisfies` | use cases, screens, UX requirements | acceptance criteria made observably true (`F-SYNC-12.AC3`) |
+| `realizes` | use case; flow | a goal-level use case (`F-SYNC-12.UC-1`); the flow's use case |
 | `persona`, `actors` | use cases, journeys | `PER-n` (or `all`); agents and other roles |
 | `screens`, `flow` | use cases | the screens and dialogs it passes through; its flow |
 | `uses`, `over` | screens | components and patterns it is built from; the screen it opens over |
@@ -48,7 +48,7 @@ obligation. Write items through `sio-docs new`, `draft` and `record` as change-c
 | `affects`, `supersedes` | decisions | its reach; the decision it replaces |
 | `used_by` | screens | free text for a scope no use case list carries ("every gate") |
 
-- An item serving several features scopes each to the parts it bears on: `serves: [F-12, F-13 (E5 I3 S4)]`
+- An item serving several features scopes each to the parts it bears on: `serves: [F-SYNC-12, F-SYNC-13 (E5 I3 S4)]`
   — F-13 drives only E5, I3 and S4; an unscoped feature drives the rest. A change to F-13 then names those
   clauses as the ones to revisit.
 - A design shared by several products (one design repository, several definitions) cites features
@@ -69,7 +69,7 @@ obligation. Write items through `sio-docs new`, `draft` and `record` as change-c
   running build, or an imported design. `mockup.html` is kept only for older items. A screenshot
   illustrates; the clauses are the authority.
 - Tag every element a clause describes `.id("E<n>")`, matching clause `E<n>`, and tie it to what it
-  satisfies with `.ref("F-12.AC3")` (the Elements table lists both). Mark a numbered part with
+  satisfies with `.ref("F-SYNC-12.AC3")` (the Elements table lists both). Mark a numbered part with
   `.callout("<text>")`. Navigation targets are written in the `I` clauses, not in the mockup. Check with
   `sio-docs check` (every `.id` is an E clause; every `.ref` resolves upstream).
 - `callouts.md` numbers the marked parts: `N[ @ x,y][ → E3, S2]: text`. Every marker has a callout and
@@ -85,7 +85,7 @@ obligation. Write items through `sio-docs new`, `draft` and `record` as change-c
 
 Each item records `pins` (derived, written by `record` and a first `release`): the version of every
 upstream tier when it last changed. `sio-docs suspects` lists citations whose upstream item changed after
-that pin; a clause citation (`F-12.AC3`) only when that clause changed; a scoped one names its parts. A
+that pin; a clause citation (`F-SYNC-12.AC3`) only when that clause changed; a scoped one names its parts. A
 suspect is resolved by a change record, or, when nothing needs to change, by `sio-docs repin <ID>` with
 the reason on the issue. Upstream tiers in another repository are named in `docs.json`
 (`{"tier": "definition", "repository": "../X-Definition"}`) and read there.
