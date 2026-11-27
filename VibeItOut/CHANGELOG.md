@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.30 — 2026-11-27
+- `sio health`: `large_file_limits` (`{"<glob>": lines}` in `health.thresholds`) gives files that are large by nature, such as per-theme stylesheets, their own line limit; requirements without a `TC-n` file are listed as `untested_requirements` and flagged amber (`untested_amber`).
+- Test cases are part of specifying: vibe-flow requires `TC-n` files covering every `C` clause, an as-built (reverse-engineered) requirement gets them in the same issue, and the specification auditor backfills the ones `sio health` lists.
+
 ## 0.1.0-proposal.29 — 2026-11-26
 - `sio-docs ledger page` links a requirement to its ledger page only when the ledger is inside the site; a ledger kept outside it (VibeItOut's `implementation/ledger/`) is never built, so the status page lists plain IDs instead of links that are broken on the published site.
 

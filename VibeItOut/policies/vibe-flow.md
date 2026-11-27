@@ -20,7 +20,9 @@ waits for an approval. Design is skipped when the prototype has no design tier (
    - Design: what the prompt changes about how a person uses the product — the use cases, flows and
      screens it touches (a mockup when one helps), each citing the features it `serves` (policy
      design-format). Nothing visible changes → no design change.
-   - Specify: requirements citing their features and `design`, A-/M- items, test cases.
+   - Specify: requirements citing their features and `design`, A-/M- items, and test cases: every
+     requirement has `TC-n` files, and every `C` clause is verified by one of them (`verifies:`). A
+     requirement without test cases is unfinished, not a style gap.
 3. A bug names the requirement it violates; when none does, the specification was incomplete and the fix adds one.
 4. A refactor changes no feature, design item or requirement, only A- items and implementation pages.
 5. An issue body quotes the prompt verbatim, so the trace reaches the developer's words.
@@ -37,7 +39,7 @@ waits for an approval. Design is skipped when the prototype has no design tier (
 3. Code until they pass.
 4. As built: where the code differs from a clause, draft the item, correct it and record it
    (`--kind revision|correction --summary "as built: …"`). An item written after its code carries
-   `reverse_engineered: true`.
+   `reverse_engineered: true`, and gets its `TC-n` files in the same issue, naming the tests that verify it.
 5. Discovered behaviour (an error case, a default, a limit) becomes clauses or a requirement citing its feature.
    A built screen that differs from its design item is recorded the same way, as built: its elements,
    states and interactions corrected, and a screenshot of the running build as its `mockup.png` with

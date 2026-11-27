@@ -225,6 +225,16 @@ class VibeFlow(unittest.TestCase):
         _, h = self.sio("health")
         self.assertEqual(h["status"], "red")
         self.assertIn("duplicated blocks", h["advice"])
+        # a per-path line limit: a.py (11 lines) is large under a 5-line limit, unless its glob allows more
+        m["health"]["thresholds"] = {"large_file_lines": 5, "large_red": 1}
+        (self.repo / ".specitout" / "sdd.json").write_text(json.dumps(m, indent=2) + "\n")
+        _, h = self.sio("health")
+        self.assertIn("src/acme/a.py", [f for f, _ in h["large_files"]])
+        m["health"]["thresholds"]["large_file_limits"] = {"src/acme/*.py": 100}
+        (self.repo / ".specitout" / "sdd.json").write_text(json.dumps(m, indent=2) + "\n")
+        _, h = self.sio("health")
+        self.assertNotIn("src/acme/a.py", [f for f, _ in h["large_files"]])
+        self.assertIn("untested_requirements", h)
         self.git(self.repo, "checkout", "-q", ".specitout/sdd.json")
 
     # -- graduation ------------------------------------------------------------------------------------

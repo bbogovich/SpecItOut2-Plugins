@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as dt
+import fnmatch
 import hashlib
 import json
 import os
@@ -47,7 +48,7 @@ HEALTH_DEFAULTS = {
     "audit_every": 10, "churn_window": 40, "churn_hot_share": 0.25, "churn_hot_min": 5,
     "large_file_lines": 800, "large_red": 3, "dup_window": 6, "dup_amber": 5, "dup_red": 20,
     "todo_amber": 25, "todo_red": 75, "test_ratio_min": 0.25, "suspects_amber": 1, "suspects_red": 10,
-    "unstable_changes": 5,
+    "unstable_changes": 5, "large_file_limits": {}, "untested_amber": 1,
 }
 CODE_EXT = {".py", ".swift", ".js", ".mjs", ".ts", ".tsx", ".jsx", ".c", ".h", ".cpp", ".hpp", ".cc", ".m", ".mm",
             ".cs", ".java", ".kt", ".kts", ".go", ".rs", ".rb", ".php", ".scala", ".sh", ".lua", ".dart", ".vue",
@@ -682,7 +683,11 @@ def cmd_health(a) -> dict:
                 churn[f] = churn.get(f, 0) + 1
     need = max(cfg["churn_hot_min"], int(len(recent) * cfg["churn_hot_share"] + 0.999))
     hot = [f"{f} ({n} of last {len(recent)} commits)" for f, n in sorted(churn.items(), key=lambda x: -x[1]) if n >= need]
-    large = sorted(([f, len(ls)] for f, ls in code.items() if len(ls) > cfg["large_file_lines"]), key=lambda x: -x[1])
+    limits = cfg.get("large_file_limits") or {}   # {glob: lines}: a larger limit for files that are large by nature
+
+    def limit(f: str) -> int:
+        return max([int(n) for g, n in limits.items() if fnmatch.fnmatchcase(f, g)], default=cfg["large_file_lines"])
+    large = sorted(([f, len(ls)] for f, ls in code.items() if len(ls) > limit(f)), key=lambda x: -x[1])
     dups, dup_ex = duplicates({f: code[f] for f in src}, int(cfg["dup_window"]))
     todo = sum(len(re.findall(r"\b(TODO|FIXME|XXX|HACK)\b", ln)) for ls in code.values() for ln in ls)
     allc = commits(proto.main, names=True)
@@ -692,7 +697,7 @@ def cmd_health(a) -> dict:
     issue_commits = [c for c in allc if re.search(r"^Issue: #\d+", c["body"], re.M)]
     since_ref = sum(1 for c in allc[: last_ref if last_ref is not None else len(allc)]
                     if re.search(r"^Issue: #\d+", c["body"], re.M))
-    suspects, unstable = None, []
+    suspects, unstable, untested = None, [], []
     if proto.docs.exists():
         r = docs_tool(proto.docs, "suspects")
         m = re.search(r"#\s*(\d+) suspect", r.stdout)
@@ -703,6 +708,13 @@ def cmd_health(a) -> dict:
                 if ".draft" not in p.parts:
                     counts[p.parent.name] = counts.get(p.parent.name, 0) + 1
         unstable = sorted(([i, n] for i, n in counts.items() if n >= cfg["unstable_changes"]), key=lambda x: -x[1])
+        # requirements without a test case: every requirement needs TC-n files (as-built ones included)
+        for req in (proto.docs / "specification" / "requirements").glob("R-*/requirement.md"):
+            fm = req.read_text().split("---")[1] if req.read_text().startswith("---") else ""
+            if re.search(r"^status: (retired|removed)", fm, re.M):
+                continue
+            if not any(req.parent.glob("TC-*.md")):
+                untested.append(req.parent.name)
     sa = since_audit(proto)
     test_info: dict = {"files": len(tests), "source_files": len(src),
                        "ratio": round(len(tests) / len(src), 2) if src else None}
@@ -726,9 +738,9 @@ def cmd_health(a) -> dict:
     if hot:
         flag(amber, f"{len(hot)} churn hot spot(s): refactor candidates")
     if len(large) >= cfg["large_red"]:
-        flag(red, f"{len(large)} files over {cfg['large_file_lines']} lines")
+        flag(red, f"{len(large)} files over their line limit ({cfg['large_file_lines']} unless large_file_limits says otherwise)")
     elif large:
-        flag(amber, f"{len(large)} file(s) over {cfg['large_file_lines']} lines")
+        flag(amber, f"{len(large)} file(s) over their line limit")
     if dups >= cfg["dup_red"]:
         flag(red, f"{dups} duplicated blocks")
     elif dups >= cfg["dup_amber"]:
@@ -743,6 +755,8 @@ def cmd_health(a) -> dict:
         flag(red, f"{suspects} suspect citations")
     elif suspects:
         flag(amber, f"{suspects} suspect citation(s): the specification auditor re-reads them")
+    if len(untested) >= cfg["untested_amber"]:
+        flag(amber, f"{len(untested)} requirement(s) without test cases: backfill TC-n files")
     if unstable:
         flag(amber, f"{len(unstable)} unstable item(s) (≥{cfg['unstable_changes']} change records)")
     if (test_info.get("run") or {}).get("passed") is False:
@@ -750,7 +764,8 @@ def cmd_health(a) -> dict:
     status = "red" if red else "amber" if amber else "green"
     out = {"project": proto.name, "since_audit": sa, "since_refactor": since_ref, "issues_committed": len(issue_commits),
            "churn_hot": hot, "large_files": large, "duplicate_blocks": dups, "duplicate_examples": dup_ex, "todo": todo,
-           "tests": test_info, "suspects": suspects, "unstable_items": unstable, "uncited_files": len(uncited),
+           "tests": test_info, "suspects": suspects, "unstable_items": unstable,
+           "untested_requirements": sorted(untested), "uncited_files": len(uncited),
            "status": status, "advice": "; ".join(advice) or "nothing to do"}
     if a.mark_audit:
         st = proto.run_state()

@@ -11,10 +11,11 @@ subagents (`design-auditor` only when the prototype has a design tier); each com
 
 Deterministic, language-neutral signals from git and the files: issues since the last audit and the last
 refactor, churn hot spots, files over the size limit, duplicated blocks (normalized-line hashing),
-TODO/FIXME markers, the test-file ratio, suspect citations, items with many change records, and source
-files no `Spec-Ref` commit has touched. Thresholds: `health.thresholds` in the manifest — `"defaults"`, or
+TODO/FIXME markers, the test-file ratio, suspect citations, items with many change records, requirements
+without a test case, and source files no `Spec-Ref` commit has touched. Thresholds: `health.thresholds` in the manifest — `"defaults"`, or
 an object overriding keys such as `large_file_lines`, `dup_amber`, `todo_amber`, `test_ratio_min`,
-`unstable_changes`. **Amber**: something to clean up. **Red**: clean up before adding features.
+`unstable_changes`, plus `large_file_limits` (`{"<glob>": lines}`, a larger limit for files that are large by
+nature, such as generated data or per-theme stylesheets; the largest matching limit wins). **Amber**: something to clean up. **Red**: clean up before adding features.
 
 ## The auditors
 
