@@ -1,7 +1,8 @@
 #!/bin/sh
 # route.sh <command> [args…] — what the ~/.local/bin entries run (written by check_setup.sh --repair).
 # Finds the nearest .specitout/sdd.json from the working directory up; a project with "kind": "prototype"
-# goes to VibeItOut's bin/<command>, anything else (or no project) to SpecItOut's. A docs worktree has only
+# goes to VibeItOut's launcher, anything else (or no project) to SpecItOut's bin/<command>. VibeItOut's commands
+# are named vio, vio-docs, …: sio-docs in a prototype runs VibeItOut's bin/vio-docs (either name works there). A docs worktree has only
 # .specitout/docs.json: its kind is read from the sdd.json of the repository it is a worktree of (git's
 # common directory), so a VibeItOut prototype's docs worktree routes to VibeItOut too.
 # VibeItOut is looked for in $SPECITOUT_VIBEITOUT_ROOT, then beside this plugin (the build's staging folder:
@@ -36,6 +37,7 @@ done
 
 TARGET="$ROOT"
 if [ "$KIND" = prototype ]; then
+  case "$CMD" in sio|sio-*) CMD="vio${CMD#sio}" ;; esac
   VIBE=""
   for c in "${SPECITOUT_VIBEITOUT_ROOT:-}" "$ROOT/../vibeitout" "$ROOT/../../vibeitout/current" \
            $(ls -d "$ROOT"/../../vibeitout/*/ 2>/dev/null | grep -v '/current/$' | sort -V | tail -1); do

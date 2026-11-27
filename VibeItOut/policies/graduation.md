@@ -6,11 +6,11 @@ when it has a UI, draft specification, implementation site) into SpecItOut repos
 ## The decision
 
 Graduation is the developer's decision, never triggered automatically. Record it in the prototype's
-definition: `sio source add --title "Graduation decision" --text "<the developer's words>"`.
+definition: `vio source add --title "Graduation decision" --text "<the developer's words>"`.
 
-## Readiness — `sio graduate --check`
+## Readiness — `vio graduate --check`
 
-It runs every condition a tool can decide: both worktrees clean; `sio-docs check` passes; no suspect
+It runs every condition a tool can decide: both worktrees clean; `vio-docs check` passes; no suspect
 citations; no open drafts; every feature has acceptance criteria; with a design tier, design coverage (every feature served, every
 screen reached, every use case complete); every requirement has a test case; the
 implementation site has module pages; nothing pending in the ledger; no open clarification questions;
@@ -21,13 +21,13 @@ definition.
 
 ## Freeze
 
-`sio run stop`, then `sio graduate --freeze --apply`. It tags `proto-v<definition version>` on `main` and
+`vio run stop`, then `vio graduate --freeze --apply`. It tags `proto-v<definition version>` on `main` and
 `proto-v<definition version>-docs` on `docs` (a tag names one commit), and marks the prototype frozen: no
 play, no commit, no edits. It stays runnable at its tag for side-by-side comparison.
 
-## Initialize — `sio graduate --to`
+## Initialize — `vio graduate --to`
 
-`sio graduate --to DIR --name N --layout federated|consolidated|standalone --apply` runs SpecItOut's init, enables
+`vio graduate --to DIR --name N --layout federated|consolidated|standalone --apply` runs SpecItOut's init, enables
 the `specitout` plugin in each new repository, records the prototype as reference `Proto` (repository,
 tags, versions) in each manifest, and writes SRC-1 to SRC-3 for its definition, specification and
 implementation, and SRC-4 for its design when it has one, and sets the `fast-track` review preset. Everything

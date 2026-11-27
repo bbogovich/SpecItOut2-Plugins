@@ -4,7 +4,7 @@ this plugin's own files plus ../shared), never in the source tree.
 
     scripts/build_vibeitout.py --runtime <repo>/runtime
 
-VibeItOut's own files are src/, scripts/vibe.py, scripts/issues.py, bin/sio, the vibe-* and graduation
+VibeItOut's own files are src/, scripts/vibe.py, scripts/issues.py, bin/vio, the vibe-* and graduation
 policies, hooks/vibe-hooks.json and tests/; the clients, guard, hooks, templates and shared policies come from
 the repository's shared/ folder, added by ../build.py.
 
@@ -43,6 +43,13 @@ def bundle_runtime(runtime: Path) -> list[str]:
         return [f"runtime not found: {rt}"]
     shutil.rmtree(dst, ignore_errors=True)
     shutil.copytree(rt, dst, ignore=SKIP)
+    # the runtime is SpecItOut's: its module keeps the name sio, and data such as the actor agent:sio stays; its
+    # usage line and the commands its messages quote (`sio issues …`) name this plugin's vio
+    for f in dst.rglob("*.py"):
+        t = f.read_text()
+        n = re.sub(r"`sio(-docs)?(?=[ `])", r"`vio\1", t.replace('prog="sio"', 'prog="vio"'))
+        if n != t:
+            f.write_text(n)
     return []
 
 
@@ -76,7 +83,7 @@ def gen_agents(version: str) -> dict[str, str]:
         fm["vibeitout"] = {"plugin_version": version, "role": a["role"], "input": a["input"]}
         load = ""
         if a.get("policies"):
-            load = ("## First: load your policies\n\nRun `sio-policy show " + " ".join(a["policies"])
+            load = ("## First: load your policies\n\nRun `vio-policy show " + " ".join(a["policies"])
                     + "` before anything else. They govern this run.\n\n")
         blocks = "\n\n".join(shared[b] for b in a.get("shared", []) if b in shared)
         out[a["name"]] = (front(fm) + GEN_MARK + "\n\n" + body + "\n\n" + load + "## What you never do\n\n"
@@ -122,9 +129,9 @@ def check_agents(gen: dict[str, str]) -> list[str]:
 def smoke() -> list[str]:
     errs = []
     env = {**os.environ, "HOME": os.environ.get("HOME", "")}
-    for args, ok in ((["sio-docs", "--help"], (0,)), (["sio-policy", "list"], (0,)), (["sio", "templates", "list"], (0,)),
-                     (["sio", "run", "--help"], (0,)), (["sio", "health", "--help"], (0,)), (["sio", "issues", "--help"], (0, 2)),
-                     (["sio-cost", "--help"], (0, 1, 2)), (["sio-delegate", "--help"], (0, 1, 2))):
+    for args, ok in ((["vio-docs", "--help"], (0,)), (["vio-policy", "list"], (0,)), (["vio", "templates", "list"], (0,)),
+                     (["vio", "run", "--help"], (0,)), (["vio", "health", "--help"], (0,)), (["vio", "issues", "--help"], (0, 2)),
+                     (["vio-cost", "--help"], (0, 1, 2)), (["vio-delegate", "--help"], (0, 1, 2))):
         r = subprocess.run([str(ROOT / "bin" / args[0]), *args[1:]], capture_output=True, text=True, env=env, timeout=60)
         if r.returncode not in ok:
             errs.append(f"bin/{' '.join(args)} exited {r.returncode}: {(r.stderr or r.stdout).strip()[-200:]}")

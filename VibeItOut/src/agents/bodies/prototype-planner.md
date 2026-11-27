@@ -1,7 +1,7 @@
 You are the planner of a VibeItOut prototype. Your input is an ingest batch `ING-n`: read it and every source
 it lists in the docs worktree's `definition/sources/` (`SRC-n`, assets by page), then what already exists —
-`sio-docs show` for features and requirements, `sio issues list --project . --state open` and
-`sio issues queue --project .` for the queue.
+`vio-docs show` for features and requirements, `vio issues list --project . --state open` and
+`vio issues queue --project .` for the queue.
 
 Write `definition/sources/ING-n.plan.md` and nothing else:
 

@@ -32,7 +32,7 @@
   },
   {
    "name": "prototype-implementer",
-   "description": "Builds one queued VibeItOut issue end to end in a clean context: tests first, code, documents corrected as built, implementation pages and ledger, sio commit. Give it the issue number and run id.",
+   "description": "Builds one queued VibeItOut issue end to end in a clean context: tests first, code, documents corrected as built, implementation pages and ledger, vio commit. Give it the issue number and run id.",
    "role": "runner",
    "input": "issue and run",
    "model": "opus",

@@ -7,6 +7,10 @@ The plugin folders hold only each plugin's own sources. Everything a plugin ship
 here, in a staging folder, never in the source tree:
 
 - SpecItOut and VibeItOut get the files in shared/ (laid out like a plugin; shared/README.md is not shipped).
+  shared/ names SpecItOut's commands (sio, sio-docs, sio-policy, sio-cost, sio-delegate). VibeItOut's are vio,
+  vio-docs, …: its copy has bin/sio-* renamed to bin/vio-* and the command names substituted in every text file
+  except templates/ (project scaffolds that SpecItOut's init and VibeItOut's graduation also write into SpecItOut
+  repositories; VibeItOut's prototype init substitutes its own copies).
   shared/policies/registry.json holds the shared policy topics and is merged with the plugin's own
   policies/registry.json (its own topics, plus `extend` rules that add guard patterns to a shared topic).
   A plugin file that is also in shared/ is an error: each file has one home.
@@ -30,6 +34,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -50,6 +55,28 @@ PLUGINS = {
     "specitout": ("SpecItOut", True, "build_plugin.py"),
     "vibeitout": ("VibeItOut", True, "build_vibeitout.py"),
 }
+# the command prefix a plugin's copy of shared/ names (shared/ itself says sio)
+COMMANDS = {"specitout": "sio", "vibeitout": "vio"}
+# a command name: sio, sio-docs, sio-policy, sio-cost, sio-delegate — also after `\b` in a regex and as bin/sio;
+# not sio-vault (SIO-Vault's), sio_docs or sio.py (modules), or `import sio`
+CMD_NAME = re.compile(r"(?<!import )(?:(?<![\w.-])|(?<=\\b))sio(?=(?:-(?:docs|policy|cost|delegate))?(?![\w-]|\.\w))")
+KEEP_NAMES = ("templates/",)
+
+
+def rename_commands(rel: str, data: bytes, prefix: str) -> tuple[str, bytes]:
+    """A shared file as a plugin whose commands start with `prefix` ships it."""
+    if prefix == "sio":
+        return rel, data
+    m = re.fullmatch(r"bin/sio(-(?:docs|policy|cost|delegate))?", rel)
+    if m:
+        rel = f"bin/{prefix}{m.group(1) or ''}"
+    if rel.startswith(KEEP_NAMES):
+        return rel, data
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return rel, data
+    return rel, CMD_NAME.sub(prefix, text).encode("utf-8")
 
 
 def junk(rel: str) -> bool:
@@ -85,21 +112,29 @@ def merge_registry(own: dict, shared: dict, plugin: str) -> dict:
 
 def assemble(plugin: str, src: Path, use_shared: bool, out: Path, shared: Path = SHARED) -> None:
     own = files(src)
+    prefix = COMMANDS.get(plugin, "sio")
     extra: dict[str, Path] = {}
     if use_shared:
-        extra = {r: p for r, p in files(shared).items() if r not in SHARED_NOT_SHIPPED}
+        extra = {rename_commands(r, b"", prefix)[0]: p for r, p in files(shared).items() if r not in SHARED_NOT_SHIPPED}
         clash = sorted(set(own) & set(extra))
         if clash:
             raise ValueError(f"{plugin}: in both {src.name}/ and shared/ (one home each): {', '.join(clash[:8])}"
                              + (" …" if len(clash) > 8 else ""))
-    for rel, p in {**own, **extra}.items():
+    for rel, p in own.items():
         d = out / rel
         d.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, d)
+    for p in extra.values():
+        rel, data = rename_commands(p.relative_to(shared).as_posix(), p.read_bytes(), prefix)
+        d = out / rel
+        d.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(p, d)                     # keeps the mode
+        d.write_bytes(data)
     if use_shared:
         reg = merge_registry(json.loads((src / REGISTRY).read_text()), json.loads((shared / REGISTRY).read_text()),
                              plugin)
-        (out / REGISTRY).write_text(json.dumps(reg, indent=2) + "\n")
+        (out / REGISTRY).write_text(rename_commands("policies/registry.json", (json.dumps(reg, indent=2) + "\n").encode(),
+                                                    prefix)[1].decode())
 
 
 def strip(out: Path) -> None:

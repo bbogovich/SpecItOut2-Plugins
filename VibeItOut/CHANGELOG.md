@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.32 — 2026-11-27
+- **VibeItOut's commands are `vio`, `vio-docs`, `vio-policy`, `vio-cost` and `vio-delegate`** (they were `sio`, …, the same names as SpecItOut's). The build renames the shared launchers and substitutes the command names in every shared file this plugin ships (policies, scripts, guard patterns, agent texts); the shared project templates keep SpecItOut's names, since graduation writes them into SpecItOut repositories, and `vio init --layout prototype` substitutes its own copies. The issue client's module is still `specitout.sio`; its usage line says `vio`.
+- New prototypes allow `Bash(vio:*)`, `Bash(vio-docs:*)`, `Bash(vio-policy:*)` and `Bash(vio-cost:*)`. An existing prototype's `.claude/settings.json` still allows the `sio` names: add the `vio` ones. SpecItOut's `~/.local/bin` wrappers (`route.sh`) still route `sio …` typed in a prototype to the matching `vio` launcher.
+
 ## 0.1.0-proposal.31 — 2026-11-27
 - Shared files updated (SpecItOut 2.0.0-proposal.34): cross-tier pins and suspects in `sio-docs` (a design item records the definition version it was written against; `suspects` reports definition changes since; `repin`); scoped `serves` (`F-13 (E5 I3)`); mockitdown `.id("E3")` tags; `sio-docs locate`; the `design-request` issue type; ingest of XLSX, HTML, SVG, embedded Office images and Apple iWork previews; the `design-format` and `definition` policies.
 

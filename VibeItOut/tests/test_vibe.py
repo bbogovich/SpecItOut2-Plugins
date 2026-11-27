@@ -20,8 +20,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SIO = str(ROOT / "bin" / "sio")
-SIO_DOCS = str(ROOT / "bin" / "sio-docs")
+SIO = str(ROOT / "bin" / "vio")
+SIO_DOCS = str(ROOT / "bin" / "vio-docs")
 
 
 def have_git() -> bool:
@@ -56,9 +56,9 @@ class VibeFlow(unittest.TestCase):
         try:
             data = json.loads(r.stdout)
         except json.JSONDecodeError:
-            self.fail(f"sio {' '.join(args)}: not JSON: {r.stdout[-300:]} {r.stderr[-300:]}")
+            self.fail(f"vio {' '.join(args)}: not JSON: {r.stdout[-300:]} {r.stderr[-300:]}")
         if ok:
-            self.assertEqual(r.returncode, 0, f"sio {' '.join(args)}: {data}")
+            self.assertEqual(r.returncode, 0, f"vio {' '.join(args)}: {data}")
         return r.returncode, data
 
     def git(self, cwd, *args) -> str:
@@ -242,7 +242,7 @@ class VibeFlow(unittest.TestCase):
     def test_11_graduate_check(self):
         _, d = self.sio("graduate", "--check")
         names = {c["name"]: c["ok"] for c in d["checks"]}
-        self.assertTrue(names["sio-docs check (every tier, requires acyclic)"])
+        self.assertTrue(names["vio-docs check (every tier, requires acyclic)"])
         self.assertNotIn("design coverage (features served, screens reached, use cases complete)", names)   # a cli: no design tier
         self.assertTrue(names["main worktree clean"])
         self.assertFalse(names["every requirement has a test case"])   # nothing specified yet
@@ -323,7 +323,7 @@ class DesignTier(unittest.TestCase):
     def docs_tool(self, *args, ok=True) -> subprocess.CompletedProcess:
         r = subprocess.run([SIO_DOCS, "--root", str(self.docs), *args], env=self.env, capture_output=True, text=True)
         if ok:
-            self.assertEqual(r.returncode, 0, f"sio-docs {' '.join(args)}: {r.stdout[-800:]} {r.stderr[-800:]}")
+            self.assertEqual(r.returncode, 0, f"vio-docs {' '.join(args)}: {r.stdout[-800:]} {r.stderr[-800:]}")
         return r
 
     def test_01_init_with_design(self):

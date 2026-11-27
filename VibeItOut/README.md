@@ -22,9 +22,9 @@ The released plugin (release/vibeitout/<version>/): OWN files from this folder, 
 ones produced by ../build.py.
 
 .claude-plugin/   plugin.json (defaultEnabled: false), icon.svg
-bin/sio           OWN dispatcher: run|commit|health|graduate and init --layout prototype → scripts/vibe.py;
+bin/vio           OWN dispatcher: run|commit|health|graduate and init --layout prototype → scripts/vibe.py;
                   other lifecycle verbs → scripts/lifecycle.py; templates; everything else → scripts/issues.py
-bin/sio-*         shared: sio-docs, sio-policy, sio-delegate, sio-cost, _py.sh
+bin/vio-*         shared (bin/sio-* renamed by the build): vio-docs, vio-policy, vio-delegate, vio-cost, _py.sh
 lib/              shared: sio_docs.py · built: specitout/ (issue and vault clients, from ../runtime)
 scripts/          OWN: vibe.py, issues.py (the issue-client shim); build_vibeitout.py (source only)
                   shared: lifecycle.py, templates.py, policy.py, cost.py, delegate.py
@@ -42,18 +42,18 @@ tests/            test_vibe.py (source only, run by ../build.py against the stag
 
 | Command | What it does |
 |---|---|
-| `sio init --name N --layout prototype --dir D [--impl-kind …] [--description …] [--apply]` | Creates one repository: code on `main` (implementation template), an orphan `docs` branch at `../N.docs` with `definition/`, `design/` (unless `--design no`, or a library, cli or service kind), `specification/`, `implementation/` and one `site.yml`, and an orphan `issues` branch. Also writes `sdd.json` (`kind: prototype`), `CLAUDE.md` and `.claude/settings.json`. Dry run unless `--apply`. |
-| `sio run play\|pause\|stop\|status\|next` | Run control in the untracked `.specitout/run.json`. `next` hands planned entries to the run and names the next issue whose dependencies are done. |
-| `sio commit ISSUE --summary S [--no-doc-change R] [--refactor]` | Commits the docs worktree first, then the code with `Issue:`, `Docs:` and `Spec-Ref:` trailers. Refuses a failing `sio-docs check` and code without documents. One lock covers both worktrees. |
-| `sio health [--run-tests] [--mark-audit]` | Language-neutral decay signals: churn, large files, duplicated blocks, TODOs, test ratio, suspects, unstable items. Returns green, amber or red, with advice. |
-| `sio graduate --check \| --freeze [--known-gap T …] [--apply] \| --to D --name N --layout federated\|consolidated\|standalone [--apply]` | `--check` reports readiness. `--freeze` tags `proto-v<def>` (main), `proto-v<def>-docs` (docs) and `proto-v<def>-issues`, and records a health snapshot and the accepted known gaps. `--to` runs SpecItOut's init, records reference `Proto` and `graduated_from` (tags, health, known gaps), sets the `fast-track` preset, and writes SRC-1..3, plus SRC-4 for the design. |
+| `vio init --name N --layout prototype --dir D [--impl-kind …] [--description …] [--apply]` | Creates one repository: code on `main` (implementation template), an orphan `docs` branch at `../N.docs` with `definition/`, `design/` (unless `--design no`, or a library, cli or service kind), `specification/`, `implementation/` and one `site.yml`, and an orphan `issues` branch. Also writes `sdd.json` (`kind: prototype`), `CLAUDE.md` and `.claude/settings.json`. Dry run unless `--apply`. |
+| `vio run play\|pause\|stop\|status\|next` | Run control in the untracked `.specitout/run.json`. `next` hands planned entries to the run and names the next issue whose dependencies are done. |
+| `vio commit ISSUE --summary S [--no-doc-change R] [--refactor]` | Commits the docs worktree first, then the code with `Issue:`, `Docs:` and `Spec-Ref:` trailers. Refuses a failing `vio-docs check` and code without documents. One lock covers both worktrees. |
+| `vio health [--run-tests] [--mark-audit]` | Language-neutral decay signals: churn, large files, duplicated blocks, TODOs, test ratio, suspects, unstable items. Returns green, amber or red, with advice. |
+| `vio graduate --check \| --freeze [--known-gap T …] [--apply] \| --to D --name N --layout federated\|consolidated\|standalone [--apply]` | `--check` reports readiness. `--freeze` tags `proto-v<def>` (main), `proto-v<def>-docs` (docs) and `proto-v<def>-issues`, and records a health snapshot and the accepted known gaps. `--to` runs SpecItOut's init, records reference `Proto` and `graduated_from` (tags, health, known gaps), sets the `fast-track` preset, and writes SRC-1..3, plus SRC-4 for the design. |
 
 ## Install and enable
 
 ```bash
 claude plugin marketplace add <path>/SpecItOut-Plugins/release     # after ../build.sh
 claude plugin install vibeitout@specitout-plugins
-cd <prototype> && claude plugin enable vibeitout@specitout-plugins --scope project   # sio init writes this setting
+cd <prototype> && claude plugin enable vibeitout@specitout-plugins --scope project   # vio init writes this setting
 ```
 
 ## Build and check
@@ -72,9 +72,9 @@ release. The build refuses to overwrite a released version with different conten
   prototype to it as an implementation project. The client also has no `refactor` type (a `refactor` label
   is used instead), and an agent cannot reach `implemented`/`verified` without an `implemented-by` link at
   creation. So in a prototype, "done" means a finished entry, a closed issue and the commit trailers.
-- The copied `sio context` reads `spec-refs`, but the client returns `spec_refs`, so cited items are not
+- The copied `vio context` reads `spec-refs`, but the client returns `spec_refs`, so cited items are not
   bundled. The fix belongs in SpecItOut's lifecycle.py.
-- The ledger lives at `implementation/ledger/`, outside the built site, because `sio-docs check` requires
+- The ledger lives at `implementation/ledger/`, outside the built site, because `vio-docs check` requires
   every generated page to be in the navigation.
 - The frozen state is kept in the untracked `run.json`. A fresh clone sees only the tags.
 - The app (P71 section 14) is not part of this plugin. The analysis after graduation is SpecItOut's

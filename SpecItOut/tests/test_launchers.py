@@ -59,7 +59,8 @@ def routed(cwd, cmd="sio", extra=None):
 
 
 for cmd in ("sio", "sio-docs", "sio-policy", "sio-cost"):
-    expect(f"{cmd} in a prototype goes to VibeItOut", routed(tmp / "proto" / "deep" / "er", cmd)[1] == (REPO / "vibeitout" / "bin" / cmd).resolve(),
+    vcmd = "vio" + cmd[3:]
+    expect(f"{cmd} in a prototype goes to VibeItOut's {vcmd}", routed(tmp / "proto" / "deep" / "er", cmd)[1] == (REPO / "vibeitout" / "bin" / vcmd).resolve(),
            routed(tmp / "proto" / "deep" / "er", cmd))
     expect(f"{cmd} in an implementation goes to SpecItOut", routed(tmp / "impl", cmd)[1] == (ROOT / "bin" / cmd).resolve(),
            routed(tmp / "impl", cmd))
@@ -74,7 +75,7 @@ for name in ("proto", "impl"):
     (tmp / f"{name}.docs" / ".specitout" / "docs.json").write_text("{}")
     (tmp / f"{name}.docs" / "docs" / "x").mkdir(parents=True)
 expect("a prototype's docs worktree goes to VibeItOut",
-       routed(tmp / "proto.docs" / "docs" / "x")[1] == (REPO / "vibeitout" / "bin" / "sio").resolve(), routed(tmp / "proto.docs"))
+       routed(tmp / "proto.docs" / "docs" / "x")[1] == (REPO / "vibeitout" / "bin" / "vio").resolve(), routed(tmp / "proto.docs"))
 expect("an implementation's docs worktree goes to SpecItOut",
        routed(tmp / "impl.docs")[1] == (ROOT / "bin" / "sio").resolve(), routed(tmp / "impl.docs"))
 (tmp / "loose" / ".specitout").mkdir(parents=True)
@@ -102,7 +103,7 @@ r = subprocess.run(["sh", str(setup), "--host", "qwen", str(tmp / "none")], capt
 expect("after repair no ~/.local/bin entry is reported", "~/.local/bin/" not in r.stdout, r.stdout)
 r = subprocess.run([str(home / ".local" / "bin" / "sio-policy"), "list"], capture_output=True, text=True,
                    cwd=tmp / "proto", env={k: v for k, v in env.items() if k != "SIO_ROUTE_PRINT"})
-expect("a written wrapper runs VibeItOut's sio-policy in a prototype", r.returncode == 0, (r.stderr or r.stdout)[-200:])
+expect("a written wrapper runs VibeItOut's vio-policy in a prototype", r.returncode == 0, (r.stderr or r.stdout)[-200:])
 
 print("all passed" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)

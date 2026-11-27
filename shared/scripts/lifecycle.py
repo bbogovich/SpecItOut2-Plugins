@@ -106,7 +106,7 @@ LAYOUTS = {
                      "specification": "{d}/{n}-Specification", "implementation": "{d}/{n}"},
     # a product too small for separate document repositories: every tier with the code, the standard process
     "standalone":   {"definition": "{d}/{n}", "design": "{d}/{n}", "specification": "{d}/{n}", "implementation": "{d}/{n}"},
-}   # prototypes are VibeItOut's (`sio init --layout prototype` in that plugin, scripts/vibe.py)
+}   # prototypes are VibeItOut's (`vio init --layout prototype` in that plugin, scripts/vibe.py)
 SRC_DIR = {"definition": "definition", "design": "design", "specification": "spec"}
 ALL_TIERS = ("definition", "design", "specification", "implementation")
 

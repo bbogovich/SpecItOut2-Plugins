@@ -1,6 +1,6 @@
 # Adopting a graduated prototype
 
-A project made by VibeItOut's `sio graduate --to` has `graduated_from` and a reference `Proto` in its
+A project made by VibeItOut's `vio graduate --to` has `graduated_from` and a reference `Proto` in its
 manifest, sources SRC-1 to SRC-3 (SRC-4 with a design) and the `fast-track` preset. The prototype is
 frozen at its tags; `sio proto` reads it there and never writes it.
 

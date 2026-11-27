@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""VibeItOut commands of `sio` (proposal P71): the prototype repository, run control, linked commits,
+"""VibeItOut commands of `vio` (proposal P71): the prototype repository, run control, linked commits,
 health and graduation.
 
-    sio init --name N --layout prototype --dir D [--impl-kind K --lang L --platform P,.. --framework F
+    vio init --name N --layout prototype --dir D [--impl-kind K --lang L --platform P,.. --framework F
              --targets T,.. --deps a,b --template ID --bundle-prefix P --no-scaffold] [--forge F]
              [--description TEXT | --description-file F] [--design auto|yes|no] [--apply]
                       one repository: code on `main`, the documentation tiers (definition, design when the
                       product has a UI, specification, implementation) on an orphan `docs` branch checked
                       out at ../N.docs, an orphan `issues` branch (dry run unless --apply)
-    sio run play|pause|stop|status|next
+    vio run play|pause|stop|status|next
                       run control in the untracked .specitout/run.json; status adds the queue's counts;
                       next: the issue the runner takes next (planned entries are dispatched to the run)
-    sio commit ISSUE --summary S [--no-doc-change REASON] [--spec-ref ID ...] [--refactor]
+    vio commit ISSUE --summary S [--no-doc-change REASON] [--spec-ref ID ...] [--refactor]
                       the docs commit, then the code commit carrying Issue:, Docs: and Spec-Ref: trailers
-    sio health [--run-tests] [--mark-audit]
+    vio health [--run-tests] [--mark-audit]
                       decay signals from git and files; status green|amber|red with advice
-    sio graduate --check [--run-tests] | --freeze [--known-gap T ...] [--apply]
+    vio graduate --check [--run-tests] | --freeze [--known-gap T ...] [--apply]
                | --to DIR --name N --layout federated|consolidated|standalone [--impl-kind …] [--apply]
 
 Every command prints one JSON document. Errors print {"error": …} and exit 1 (a refusal or a failed
@@ -98,9 +98,9 @@ def docs_tool(docs: Path, *args: str, check: bool = False) -> subprocess.Complet
 
 
 def client(*args: str) -> tuple[bool, dict]:
-    """The issue client through this plugin's `sio` (the prototype shim): (ok, parsed JSON)."""
+    """The issue client through this plugin's `vio` (the prototype shim): (ok, parsed JSON)."""
     try:
-        r = run([str(ROOT / "bin" / "sio"), *args], check=False, timeout=60)
+        r = run([str(ROOT / "bin" / "vio"), *args], check=False, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, {"error": str(e)}
     try:
@@ -178,7 +178,7 @@ def find_proto(start: Path | None = None) -> Proto:
         if m.exists() and json.loads(m.read_text()).get("kind") == "prototype":
             return Proto(main)
     raise Refusal("not inside a VibeItOut prototype (no .specitout/sdd.json with kind prototype); "
-                  "create one with `sio init --layout prototype` (the vibe-init skill)")
+                  "create one with `vio init --layout prototype` (the vibe-init skill)")
 
 
 def dirty(cwd: Path) -> list[str]:
@@ -223,8 +223,8 @@ Code is on this branch (`main`). The documents ({tiers}) are on `docs`, checked 
   the queue builds (`vibe-run`), one issue per clean session.
 - A question the documents and the vault cannot answer: comment it on the issue, label it
   `needs-clarification`, move on. Answers: `vibe-answer`.
-- Every issue ends with `sio commit <issue> --summary …`: docs first, then code.
-- Build: `{build}` · Test: `{test}`. Policies load on demand (`sio-policy need <topic>`).
+- Every issue ends with `vio commit <issue> --summary …`: docs first, then code.
+- Build: `{build}` · Test: `{test}`. Policies load on demand (`vio-policy need <topic>`).
 """
 
 IMPL_INDEX = """# {name} — implementation
@@ -254,6 +254,15 @@ def ns_impl(a) -> argparse.Namespace:
                               template=a.template or (None if a.impl_kind else "generic"), bundle_prefix=a.bundle_prefix)
 
 
+# This plugin's commands are vio, vio-docs, vio-policy, vio-cost, vio-delegate. The shared templates name SpecItOut's
+# (sio, …), because SpecItOut's init and graduation also use them; a prototype's copies get this plugin's names.
+CMD_NAME = re.compile(r"(?<!import )(?:(?<![\w.-])|(?<=\\b))sio(?=(?:-(?:docs|policy|cost|delegate))?(?![\w-]|\.\w))")
+
+
+def vio_text(text: str) -> str:
+    return CMD_NAME.sub("vio", text)
+
+
 def tier_template(tier: str, name: str) -> dict[str, str]:
     out = {}
     base = TEMPLATES / tier
@@ -261,7 +270,7 @@ def tier_template(tier: str, name: str) -> dict[str, str]:
         rel = p.relative_to(base).as_posix()
         # the design's render templates stay in the plugin; design/templates/ holds only a project's overrides
         if p.is_file() and p.name != ".DS_Store" and rel != "site.yml" and not (tier == "design" and rel.startswith("templates/")):
-            out[f"{tier}/{rel}"] = p.read_text().replace("{{name}}", name).replace("{{prefix}}", "")
+            out[f"{tier}/{rel}"] = vio_text(p.read_text().replace("{{name}}", name).replace("{{prefix}}", ""))
     return out
 
 
@@ -346,11 +355,11 @@ def cmd_init(a) -> dict:
         "labels": [{"name": "refactor", "description": "Behaviour-preserving change, usually filed by an auditor"}],
         "implementation": block,
     }
-    main_files = dict(imp["files"])
+    main_files = {rel: vio_text(text) for rel, text in imp["files"].items()}
     main_files["CLAUDE.md"] = CLAUDE_MD.format(name=a.name, build=build, test=test, tiers=", ".join(
         t if t != "implementation" else "the implementation site" for t in tiers))
     main_files[".specitout/sdd.json"] = json.dumps(manifest, indent=2) + "\n"
-    allow = ["Bash(sio:*)", "Bash(sio-docs:*)", "Bash(sio-policy:*)", "Bash(sio-vault:*)", "Bash(sio-cost:*)",
+    allow = ["Bash(vio:*)", "Bash(vio-docs:*)", "Bash(vio-policy:*)", "Bash(sio-vault:*)", "Bash(vio-cost:*)",
              "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)"]
     for c in (block.get("build"), block.get("test")):
         if c:
@@ -401,7 +410,7 @@ def cmd_init(a) -> dict:
         p.write_text(text)
     b = docs_tool(docs, "build")
     if b.returncode:
-        raise Refusal(f"sio-docs build failed in {docs}: {(b.stderr or b.stdout).strip()[-400:]}")
+        raise Refusal(f"vio-docs build failed in {docs}: {(b.stderr or b.stdout).strip()[-400:]}")
     git(docs, "add", "-A")
     git(docs, "commit", "-q", "-m", f"Documentation tiers for {a.name}: {', '.join(tiers)}")
     if not run(["git", "rev-parse", "--verify", "--quiet", "refs/heads/issues"], repo, check=False).stdout.strip():
@@ -411,7 +420,7 @@ def cmd_init(a) -> dict:
     chk = docs_tool(docs, "check")
     return {"applied": True, **plan, "scaffold_run": ran, "docs_check": "OK" if chk.returncode == 0 else
             chk.stdout.strip().splitlines()[-5:],
-            "next": f"cd {repo}; describe the product to the vibe-change skill, then `sio run play`"}
+            "next": f"cd {repo}; describe the product to the vibe-change skill, then `vio run play`"}
 
 
 # ---------------------------------------------------------------------------
@@ -475,7 +484,7 @@ def run_next(proto: Proto, st: dict) -> dict:
         st["state"] = "stopped"
         return {"issue": None, "reason": "paused: the run has stopped"}
     if st.get("state") != "playing":
-        return {"issue": None, "reason": f"the run is {st.get('state', 'stopped')}; `sio run play` first"}
+        return {"issue": None, "reason": f"the run is {st.get('state', 'stopped')}; `vio run play` first"}
     dispatched = dispatch(proto, st["run"])
     ok, q = client("issues", "queue", "--project", str(proto.main), "--state", "active")
     if not ok:
@@ -521,7 +530,7 @@ def cmd_run(a) -> dict:
             st["run"] = st.get("run") if resume and st.get("run") else f"vibe-{dt.datetime.now():%Y%m%d-%H%M%S}"
         st["state"] = "playing"
         res = {"resume_first": resume, "dispatched": dispatch(proto, st["run"]),
-               "next": f"sio issues resume --project {proto.main}" if resume else "sio run next"}
+               "next": f"vio issues resume --project {proto.main}" if resume else "vio run next"}
     elif a.op == "pause":
         st["state"] = "pausing" if before == "playing" else before
         res = {"next": "the current issue finishes, then the run stops" if before == "playing" else "nothing is running"}
@@ -563,7 +572,7 @@ def cmd_commit(a) -> dict:
                 ln[3:] for ln in code if DOC_PATH.match(ln[3:])) + f" — they belong in {proto.docs}")
         b = docs_tool(proto.docs, "build")
         if b.returncode:
-            raise Refusal(f"sio-docs build failed in the docs worktree: {(b.stderr or b.stdout).strip()[-500:]}")
+            raise Refusal(f"vio-docs build failed in the docs worktree: {(b.stderr or b.stdout).strip()[-500:]}")
         doc = dirty(proto.docs)
         if code and not doc and not a.no_doc_change:
             raise Refusal("code changed but no document did. Update the as-built records, the implementation pages "
@@ -573,7 +582,7 @@ def cmd_commit(a) -> dict:
         chk = docs_tool(proto.docs, "check")
         if chk.returncode:
             fails = [ln.strip() for ln in chk.stdout.splitlines() if "FAIL" in ln]
-            raise Refusal("sio-docs check fails in the docs worktree; nothing committed: " + "; ".join(fails[:8]))
+            raise Refusal("vio-docs check fails in the docs worktree; nothing committed: " + "; ".join(fails[:8]))
         refs, err = issue_refs(proto, a.issue)
         refs = list(dict.fromkeys(refs + (a.spec_ref or [])))
         subject = a.summary if f"#{a.issue}" in a.summary else f"{a.summary} (#{a.issue})"
@@ -787,10 +796,10 @@ def readiness(proto: Proto, run_tests: bool) -> list[dict]:
         checks.append({"name": name, "ok": ok, "detail": detail})
 
     add("main worktree clean", not dirty(proto.main) or all(ln[3:].startswith(".specitout/run.json") for ln in dirty(proto.main)),
-        "commit or discard first (sio commit)")
-    add("docs worktree clean", not dirty(proto.docs), "commit with sio commit")
+        "commit or discard first (vio commit)")
+    add("docs worktree clean", not dirty(proto.docs), "commit with vio commit")
     chk = docs_tool(proto.docs, "check")
-    add("sio-docs check (every tier, requires acyclic)", chk.returncode == 0,
+    add("vio-docs check (every tier, requires acyclic)", chk.returncode == 0,
         "; ".join(ln.strip() for ln in chk.stdout.splitlines() if "FAIL" in ln)[:600])
     sus = docs_tool(proto.docs, "suspects")
     m = re.search(r"#\s*(\d+) suspect", sus.stdout)
@@ -852,7 +861,7 @@ def cmd_graduate(a) -> dict:
                 problems.append(f"tag {t} exists")
         st = proto.run_state()
         if st.get("state") in ("playing", "pausing"):
-            problems.append("the queue is running — `sio run stop` first")
+            problems.append("the queue is running — `vio run stop` first")
         issues_tag = f"{main_tag}-issues"
         has_issues = run(["git", "rev-parse", "--verify", "--quiet", "refs/heads/issues"], proto.main, check=False).returncode == 0
         tags = {main_tag: "main", docs_tag: proto.branch, **({issues_tag: "issues"} if has_issues else {})}
@@ -883,7 +892,7 @@ def cmd_graduate(a) -> dict:
         raise Usage("--to needs --name and --layout federated|consolidated|standalone")
     frozen = proto.run_state().get("frozen")
     if not frozen or not tag_exists(proto.main, frozen["tag"]):
-        raise Refusal("freeze the prototype first: sio graduate --freeze --apply")
+        raise Refusal("freeze the prototype first: vio graduate --freeze --apply")
     life = [sys.executable, str(ROOT / "scripts" / "lifecycle.py"), "init", "--name", a.name, "--layout", a.layout,
             "--dir", a.to, "--design", "yes" if frozen.get("design") else "no"]
     for flag in ("impl_kind", "lang", "platform", "framework", "targets", "deps", "template"):
@@ -977,7 +986,7 @@ def hook(event: str) -> None:
             line = (f"VibeItOut prototype {proto.name}: run {st.get('state', 'stopped')}"
                     + (f" (frozen {st['frozen']['tag']})" if st.get("frozen") else "")
                     + "".join(f", {t} {v}" for t, v in proto.versions().items()) + ", "
-                    f"docs worktree {proto.docs}. Prompts go through vibe-change; `sio run status` for the queue.")
+                    f"docs worktree {proto.docs}. Prompts go through vibe-change; `vio run status` for the queue.")
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": line}}))
         elif event == "pre-tool":
             inp = ev.get("tool_input") or {}
@@ -1010,7 +1019,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def parser() -> Parser:
-    ap = Parser(prog="sio", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = Parser(prog="vio", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True, parser_class=Parser)
     s = sub.add_parser("init", help="a prototype repository with its docs worktree and issues branch")
     s.add_argument("--name", required=True); s.add_argument("--layout", required=True, choices=["prototype"])

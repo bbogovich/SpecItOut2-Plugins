@@ -2,33 +2,33 @@
 
 ## Run control
 
-`sio run play|pause|stop|status` keeps the run's state in `.specitout/run.json` (untracked):
+`vio run play|pause|stop|status` keeps the run's state in `.specitout/run.json` (untracked):
 **stopped** · **playing** · **pausing** (the current issue finishes, then the run stops) ·
 **interrupted** (stopped while an issue was held). A frozen prototype never plays.
 
-Issues are queued as planned entries (`sio issues enqueue … --action implement --plan`), so filing work
-never starts it. `sio run play` and `sio run next` hand planned entries to the run; `sio run next`, asked
+Issues are queued as planned entries (`vio issues enqueue … --action implement --plan`), so filing work
+never starts it. `vio run play` and `vio run next` hand planned entries to the run; `vio run next`, asked
 between issues and never in the middle of one, names the next issue or why there is none, and ends a
 pausing or empty run.
 
 ## Order
 
 - One issue at a time, in queue order; an issue starts only when every issue it depends on is done.
-- A failed issue stays failed; the issues that depend on it wait (`sio run next` reports them blocked);
+- A failed issue stays failed; the issues that depend on it wait (`vio run next` reports them blocked);
   independent issues continue.
 - Refactor issues (priority high) go ahead of new features but never interrupt the current issue.
-- While `sio health` is red, take no new feature issue until a refactor has run, unless the developer overrides.
+- While `vio health` is red, take no new feature issue until a refactor has run, unless the developer overrides.
 
 ## One issue, one clean context
 
 Each issue runs in a fresh session or a fresh `prototype-implementer` subagent, handed the issue number
-and the run id from `sio run status`. Context never accumulates across a run, and a failure stays
+and the run id from `vio run status`. Context never accumulates across a run, and a failure stays
 contained to its issue.
 
 ## Recovery after an interruption
 
 The next play reports `resume_first`. Then:
-1. `sio issues resume --project .` names the held entry.
+1. `vio issues resume --project .` names the held entry.
 2. Inspect both worktrees (`git status` in each). Clean: restart the issue. Dirty: continue it, giving
    the implementer the diff of both worktrees as "work so far".
 3. Never `git reset`. If the work cannot be continued, save it (`git stash push -u -m "wip/<id>"` in each
@@ -42,5 +42,5 @@ loses nothing.
 The chat session (prompts) and the runner may work at the same time. The chat session edits only
 documents and the queue, never code. A draft is a lock: an item with a `.draft/` belongs to the session
 that drafted it, and no other session drafts it — a prompt that needs it waits for that issue, or files
-its change as a follow-up issue depending on it. `sio commit` serializes commits; on "another session is
+its change as a follow-up issue depending on it. `vio commit` serializes commits; on "another session is
 committing", retry.

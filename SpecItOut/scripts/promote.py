@@ -63,7 +63,7 @@ class Ref:
         self.ref = next((r for r in self.manifest.get("references") or [] if r.get("name") == "Proto"), None)
         if not self.grad or not self.ref:
             raise Refusal(f"{proj.name} was not graduated from a VibeItOut prototype (no graduated_from or reference "
-                          "Proto in .specitout/sdd.json); a prototype graduates with VibeItOut's `sio graduate --to`")
+                          "Proto in .specitout/sdd.json); a prototype graduates with VibeItOut's `vio graduate --to`")
         self.repo = (proj / self.ref["repository"]).resolve()
         self.tag = self.ref.get("tag") or self.grad.get("tag")
         self.docs_tag = self.ref.get("docs_tag") or f"{self.tag}-docs"

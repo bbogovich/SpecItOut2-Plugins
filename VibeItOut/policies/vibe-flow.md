@@ -6,7 +6,7 @@ waits for an approval. Design is skipped when the prototype has no design tier (
 ## Where things are
 
 - Code: `main`. Documents: the `docs` branch, checked out as the worktree named in `.specitout/sdd.json`
-  (`docs.worktree`, also in `sio env`): `definition/`, `design/` when the product has a UI,
+  (`docs.worktree`, also in `vio env`): `definition/`, `design/` when the product has a UI,
   `specification/`, `implementation/` (narrative pages under `narrative/`, the ledger under `ledger/`) and
   one `site.yml` for all of them.
 - Documents are never written under `main`, and code never in the docs worktree; the VibeItOut hook refuses both.
@@ -34,7 +34,7 @@ waits for an approval. Design is skipped when the prototype has no design tier (
 
 ## An issue (prototype-implementer)
 
-1. Context: `sio context <id>`, then the vault for the area.
+1. Context: `vio context <id>`, then the vault for the area.
 2. Tests first, from the cited test cases (TC-n), failing.
 3. Code until they pass.
 4. As built: where the code differs from a clause, draft the item, correct it and record it
@@ -45,22 +45,22 @@ waits for an approval. Design is skipped when the prototype has no design tier (
    states and interactions corrected, and a screenshot of the running build as its `mockup.png` with
    callouts, unless the item already has a mockup that still matches.
 6. Implementation site: update the pages of the modules touched (add new pages to `site.yml`), then
-   `sio-docs ledger record <R-ID> --summary … --pages … --issue <id>` per requirement implemented.
-7. `sio-docs release --bump patch` per tier changed; `sio commit <id> --summary …`.
-8. The floors, then `sio issues finish <id> --run <run> --result done` and
-   `sio issues close <id> --reason completed --run <run>`. A failed floor: comment the reason, finish `failed`.
+   `vio-docs ledger record <R-ID> --summary … --pages … --issue <id>` per requirement implemented.
+7. `vio-docs release --bump patch` per tier changed; `vio commit <id> --summary …`.
+8. The floors, then `vio issues finish <id> --run <run> --result done` and
+   `vio issues close <id> --reason completed --run <run>`. A failed floor: comment the reason, finish `failed`.
 
 ## The floors
 
 Nobody approves, so an issue is done only when all of these hold:
 - the project's tests pass (`implementation.test` in the manifest), including the issue's test cases;
-- `sio-docs check` passes on every tier, and no requirement or design item the issue cites is drafted or suspect;
-- `sio commit` made the linked commits;
+- `vio-docs check` passes on every tier, and no requirement or design item the issue cites is drafted or suspect;
+- `vio commit` made the linked commits;
 - a bug cites the requirement it violated, or the one it added.
 
-## sio commit
+## vio commit
 
-`sio commit <issue> --summary S` builds and checks the docs worktree, commits it first, then commits the
+`vio commit <issue> --summary S` builds and checks the docs worktree, commits it first, then commits the
 code with the trailers `Issue: #n`, `Docs: <docs sha>` and `Spec-Ref:` (the issue's references, plus any
 `--spec-ref`). It refuses a failing check, and changed code with no changed document unless
 `--no-doc-change "<reason>"` — for changes no document describes (a typo, a build file). `--refactor`

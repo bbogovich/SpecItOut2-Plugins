@@ -2,12 +2,12 @@
 
 ## Cadence
 
-An audit is due every `health.audit_every` completed issues (default 10), whenever `sio health` turns
+An audit is due every `health.audit_every` completed issues (default 10), whenever `vio health` turns
 amber or red, before graduation, and on request. `vibe-audit` runs the auditors as parallel
 subagents (`design-auditor` only when the prototype has a design tier); each commits its own fixes with
-`sio commit`. Afterwards, `sio health --mark-audit`.
+`vio commit`. Afterwards, `vio health --mark-audit`.
 
-## sio health
+## vio health
 
 Deterministic, language-neutral signals from git and the files: issues since the last audit and the last
 refactor, churn hot spots, files over the size limit, duplicated blocks (normalized-line hashing),
@@ -35,7 +35,7 @@ was wrong). They never change what the product does: that takes a prompt.
 For each feature with a UI, a use case that serves it; for each use case, a persona, a flow and its
 screens; for each screen the app shows, a screen item with elements, states and a mockup; for each
 screen, a use case that reaches it; error states and empty states designed. Each gap becomes an item or a
-recorded gap. `sio-docs coverage --tier design` lists what a tool can see.
+recorded gap. `vio-docs coverage --tier design` lists what a tool can see.
 
 ## The completeness test (specification)
 
@@ -48,4 +48,4 @@ handling, limits and platforms specified. Each gap becomes a clause or a recorde
 Type `feature`, label `refactor`, priority `high`, spec-refs to the A- items concerned. The body names
 what changes, why, which files, and the tests that guard the behaviour. A refactor is done when the
 floors hold and also: the tests are unchanged and pass, no feature or requirement changed, the A- items
-and implementation pages are updated, and it was committed with `sio commit --refactor`.
+and implementation pages are updated, and it was committed with `vio commit --refactor`.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-proposal.35 — 2026-11-27
+- VibeItOut's commands are now `vio`, `vio-docs`, … (VibeItOut 0.1.0-proposal.32). `scripts/route.sh` sends `sio`, `sio-docs`, … in a prototype project to VibeItOut's `vio`, `vio-docs`, …; the issue client's refusal of a prototype names `vio`; the adoption policy and `sio proto` name `vio graduate --to`.
+- `build.py` gives each plugin's copy of `shared/` its own command names (`sio` for SpecItOut, unchanged).
+
 ## 2.0.0-proposal.34 — 2026-11-27
 - **P79 phase 2: pins and suspects across tiers.**
   - A tier names the tiers it cites in `docs.json` `upstream`: in place, or `{"tier", "repository"}` in another repository. `sio init` writes them for the design (definition) and the specification (definition, design) in every layout.

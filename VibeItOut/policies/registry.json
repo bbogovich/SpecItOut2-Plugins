@@ -1,5 +1,5 @@
 {
-  "_comment": "This plugin's own policy topics. A topic loads when a skill or agent asks for it (sio-policy need|show), or when the guard stops a Bash command matching `bash` or an edit to a project-relative path matching `paths`. The shared topics are in ../shared/policies/registry.json; ../build.py merges them in the release (origin shared / vibeitout), and `extend` adds this plugin's guard paths to a shared topic. Each rule lives in exactly one policy (policy.py audit checks).",
+  "_comment": "This plugin's own policy topics. A topic loads when a skill or agent asks for it (vio-policy need|show), or when the guard stops a Bash command matching `bash` or an edit to a project-relative path matching `paths`. The shared topics are in ../shared/policies/registry.json; ../build.py merges them in the release (origin shared / vibeitout), and `extend` adds this plugin's guard paths to a shared topic. Each rule lives in exactly one policy (policy.py audit checks).",
   "version": 1,
   "extend": {
     "spec-format": {
@@ -16,27 +16,27 @@
   "topics": {
     "vibe-flow": {
       "file": "vibe-flow.md",
-      "summary": "Prototype work: prompt \u2192 define \u2192 design \u2192 specify \u2192 queue \u2192 build \u2192 documents as built; floors; sio commit",
+      "summary": "Prototype work: prompt \u2192 define \u2192 design \u2192 specify \u2192 queue \u2192 build \u2192 documents as built; floors; vio commit",
       "bash": [
-        "\\bsio\\s+commit\\b"
+        "\\bvio\\s+commit\\b"
       ]
     },
     "vibe-queue": {
       "file": "vibe-queue.md",
       "summary": "Run control (play, pause, stop), recovery after interruption, two sessions, drafts as locks",
       "bash": [
-        "\\bsio\\s+run\\s+(play|pause|stop)\\b"
+        "\\bvio\\s+run\\s+(play|pause|stop)\\b"
       ]
     },
     "vibe-audit": {
       "file": "vibe-audit.md",
-      "summary": "Auditor cadence, sio health thresholds, what each auditor fixes or queues, refactor rules"
+      "summary": "Auditor cadence, vio health thresholds, what each auditor fixes or queues, refactor rules"
     },
     "graduation": {
       "file": "graduation.md",
       "summary": "Readiness, freeze, analysis not migration, trace with Proto: qualified pinned IDs",
       "bash": [
-        "\\bsio\\s+graduate\\s+--(freeze|to)\\b"
+        "\\bvio\\s+graduate\\s+--(freeze|to)\\b"
       ]
     }
   }
