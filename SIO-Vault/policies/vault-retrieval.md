@@ -16,11 +16,6 @@ list (about half the tokens); drop it only when you need the full graph.
   (the product, project, tool or file name: `vibeitout`, `mockitdown`, `build_vibeitout`): generic words
   alone (install, plugin, build) match across the whole vault. Retry without `--keyword` / `--project` only
   if the scoped query returned nothing.
-- **Add two rephrasings** with `--also "<alt 1> | <alt 2>"`: the same need in different vocabulary (a
-  synonym, the everyday word for the jargon or the reverse, the symptom instead of the cause, the
-  acronym expanded). Notes are often worded differently from your query; the phrasings are fused, and
-  this raised target-in-top-5 from 52% to 67% on the evaluation set (2026-11-26). Keep the proper noun in
-  at least one; never guess the answer into them.
 - Handoff questions ("where did the last mockitdown session leave off?") name `handoff`, `re-entry` or
   `left off`: the answer then lists the newest daily logs and notes about the subject first.
 - Read the summaries; open at most the top 1–3 notes, by the section each match names
