@@ -209,9 +209,10 @@ class ForgeBase:
         git(self.proj, "commit", "-q", "-m", "init")
         (self.tmp / "cfg.json").write_text(json.dumps({"issues": {
             "db": str(self.tmp / "s" / "issues.sqlite"), "worktrees": str(self.tmp / "s" / "wt")}}))
-        self.saved = {k: os.environ.get(k) for k in ("VG_CONFIG", "SIO_TEST_TOKEN")}
+        self.saved = {k: os.environ.get(k) for k in ("VG_CONFIG", "SIO_TEST_TOKEN", "SPECITOUT_NO_CLI_TOKEN", "PATH")}
         os.environ["VG_CONFIG"] = str(self.tmp / "cfg.json")
         os.environ["SIO_TEST_TOKEN"] = "secret-token"
+        os.environ["SPECITOUT_NO_CLI_TOKEN"] = "1"          # never the developer's real gh or gt account
         self.ctx = api.Context(load_config(), workspaces_path=self.tmp / "none.json")
         self.P = str(self.proj)
 
@@ -346,6 +347,19 @@ class ForgeBase:
         self.ctx = api.Context(load_config(), workspaces_path=self.tmp / "none.json")
         api.sync(self.ctx, project=self.P)          # no exception: the config supplied it
         want = "Bearer secret-token" if self.kind == "github" else "token secret-token"
+        self.assertTrue(any(r["auth"] == want for r in self.forge.requests))
+
+    def test_the_forge_cli_token_is_the_last_fallback(self):
+        os.environ.pop("SIO_TEST_TOKEN")
+        os.environ.pop("SPECITOUT_NO_CLI_TOKEN")
+        fake = self.tmp / "bin"
+        fake.mkdir()
+        cli = "gh" if self.kind == "github" else "gt"
+        (fake / cli).write_text("#!/bin/sh\n[ \"$1 $2\" = \"auth token\" ] && echo cli-token\n")
+        (fake / cli).chmod(0o755)
+        os.environ["PATH"] = f"{fake}:/usr/bin:/bin"
+        api.sync(self.ctx, project=self.P)
+        want = "Bearer cli-token" if self.kind == "github" else "token cli-token"
         self.assertTrue(any(r["auth"] == want for r in self.forge.requests))
 
     def test_the_environment_wins_over_the_stored_token(self):

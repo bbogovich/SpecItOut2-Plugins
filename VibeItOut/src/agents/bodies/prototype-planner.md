@@ -16,3 +16,5 @@ Write `definition/sources/ING-n.plan.md` and nothing else:
 
 Keep stages small enough that each is a handful of issues. Return the plan path, the stage count, the
 issue-draft count and the questions.
+
+Direction (vibe-flow): a prompt sets intent; once built, the code is the truth, and the documents are brought in line with it. Never treat a clause as a gate on code it describes, except the `TC-n` tests you are building. Suspect citations are information, never a blocker.

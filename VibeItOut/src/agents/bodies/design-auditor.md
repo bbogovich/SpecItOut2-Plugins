@@ -6,10 +6,13 @@ Fix directly, as drafts and records of kind `editorial`, `clarification` or `cor
 filled from what the app actually does; a use case, flow or screen item for each screen and task the app
 has but the design lacks; elements, states and interactions that no longer match the build; callouts out
 of step with their markers; missing `serves`, `screens` and `realizes`; coverage warnings. A screenshot of
-the running build may replace a stale `mockup.png`. Release a patch, then
-`vio commit <audit issue> --summary "design audit: …"` — file one `refactor`-labelled audit issue to
+the running build may replace a stale `mockup.png`. Settle the tier's suspects as vibe-audit says.
+Release a patch (`--tier design`), `vio-docs repin --all --tier design`, then
+`vio commit <audit issue> --summary "design audit: …" --docs design` — file one `refactor`-labelled audit issue to
 commit against if none was given.
 
-Where the app and its design disagree about what a person can do, do not choose: that is a question for
-the developer, in your result. Questions only the developer can answer go into your result, not into the
-documents.
+Where the app and its design disagree, the design is corrected to the app. Only when a prompt said the
+app should do otherwise is it a question (or a `bug` issue citing the prompt). Questions go into your
+result, only about product intent the code cannot show: at most three, each with options and your recommendation.
+
+Direction (vibe-flow): a prompt sets intent; once built, the code is the truth, and the documents are brought in line with it. Never treat a clause as a gate on code it describes, except the `TC-n` tests you are building. Suspect citations are information, never a blocker.

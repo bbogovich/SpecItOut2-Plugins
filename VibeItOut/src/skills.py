@@ -40,9 +40,9 @@ f"""1. `vio-policy need vibe-flow definition spec-format change-control conventi
    vibe-flow says; `vio-docs release --bump minor` per tier changed.
 4. Queue: `vio-docs order <R-IDs>`, then one issue per buildable step in that order (if create refuses with
    `forge_undecided`, ask the developer as the issues-client policy says):
-   `vio issues create --type feature|bug --title … --body "<the prompt, verbatim> …" --spec-ref … --depends-on …`,
-   `vio issues label <id> --set ready`, and `vio issues enqueue <ids…> --action implement --plan`.
-5. `vio commit <first issue> --summary "define, design and specify: …"` (documents only).
+   `vio issues create --type feature|bug --title … --body "<the prompt, verbatim> …" --spec-ref … --depends-on … --label ready`
+   (complete issues go straight to `ready`), and `vio issues enqueue <ids…> --action implement --plan`.
+5. `vio commit <first issue> --summary "define, design and specify: …" --docs <item folders>` (documents only).
 6. Report the items, versions and issues, and `vio run status`.""")
 
 S["vibe-plan"] = ("Use to turn existing documents (proposals, specs, PDFs, notes, a codebase to port) into a staged implementation plan for a VibeItOut prototype, forming a new issue queue or amending the current one.",
@@ -51,8 +51,8 @@ f"""1. `vio-policy need vibe-flow vibe-queue definition spec-format change-contr
 3. Delegate `prototype-planner` with `ING-n`; it writes `definition/sources/ING-n.plan.md` (stages, issue
    drafts, amendments, reuse, questions). Ask its questions; revise until the developer confirms.
 4. Per stage, in order: define, design and specify its features as `vibe-change` step 3 does; then
-   `vio issues create … --spec-ref … --depends-on … --milestone "S<k>: <name>" --priority …` and
-   `vio issues label <id> --set ready`. Amend open issues with `vio issues edit` plus a reason comment; never rewrite
+   `vio issues create … --spec-ref … --depends-on … --milestone "S<k>: <name>" --priority … --label ready`.
+   Existing code that differs stands (vibe-flow). Amend open issues with `vio issues edit` plus a reason comment; never rewrite
    a body or close one.
 5. `vio issues enqueue <ids…> --action implement --plan` in stage order; `vio commit <first issue> --summary "plan ING-n"`.
 6. Report stages, issues, amendments and `vio run status`.""")
@@ -65,7 +65,7 @@ S["vibe-run"] = ("Use to build a VibeItOut prototype's queue, or one issue: play
    (paused, stopped, empty, blocked). Delegate `prototype-implementer` with the issue number and the run
    id; read its result line. A failed issue stays failed; `vio run next` moves on.
 4. When it returns no issue, stop the loop. If `vio health` is amber or red, or an audit is due,
-   suggest `vibe-audit`.
+   suggest `vibe-audit`. Only red (code signals) holds back feature issues; document signals never stop the run.
 5. Report the issues done, failed and waiting on a question.""")
 
 S["vibe-answer"] = ("Use when a VibeItOut prototype has questions waiting (issues at needs-clarification) or the developer answers one: records the answer and re-queues the issue.",
@@ -78,12 +78,15 @@ S["vibe-answer"] = ("Use when a VibeItOut prototype has questions waiting (issue
 5. Report what was re-queued and what still waits.""")
 
 S["vibe-audit"] = ("Use when a VibeItOut prototype's audit is due, its health is amber or red, before graduation, or on request: runs the auditors and queues refactors.",
-f"""1. `vio-policy need vibe-audit delegation`. {COST}
+f"""1. `vio-policy need vibe-flow vibe-audit delegation`. {COST} The code is the truth: the audit brings the
+   documents in line with it.
 2. `vio health`; keep its JSON for the auditors.
 3. Delegate in parallel, each with the health JSON: `definition-auditor`, `design-auditor` (only when
-   the docs worktree has `design/`), `specification-auditor`, `code-auditor`, `site-auditor`. Each commits its own fixes with `vio commit` and files issues.
-4. `vio health --mark-audit`.
-5. Report per auditor: fixed, queued (refactor and spec-sync issues), questions for the developer.""")
+   the docs worktree has `design/`), `specification-auditor`, `code-auditor`, `site-auditor`. Each commits
+   its own fixes with `vio commit … --docs <its paths>` (never another auditor's) and files issues.
+4. `vio-docs suspects` should now be empty (each auditor ran `repin --all` for its tier); `vio health --mark-audit`.
+5. Answer the auditors' questions yourself where the code or the documents settle them. Report per
+   auditor: fixed, queued (refactor and bug issues), and only the product-intent questions for the developer.""")
 
 S["vibe-status"] = ("Use when the developer asks how a VibeItOut prototype stands: queue, run state, questions, health, versions, and what changed since they last looked.",
 """1. `vio run status` — run state, queue counts, questions, versions, issues since the last audit.

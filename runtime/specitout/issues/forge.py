@@ -15,8 +15,9 @@ state reason) travel in metadata comments instead (R-ISSUE-024; see `sync.py`). 
 issues carry them in the body block too; that is read as their value until a metadata
 comment overrides it.
 
-Tokens are read from the environment variable NAMED in .specitout/sdd.json; the token
-itself is never stored anywhere.
+Tokens are read from the environment variable NAMED in .specitout/sdd.json, then the global
+config, then the forge's own CLI (`gh auth token`, `gt auth token`: the account git and the CLI
+already use); the token itself is never stored in the project.
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
+import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -99,11 +102,33 @@ class ForgeClient:
     def auth_header(self) -> dict:
         raise NotImplementedError
 
+    def cli_token_command(self) -> list[str] | None:
+        """The forge CLI command that prints the signed-in account's token for this host."""
+        return None
+
+    def cli_token(self) -> str | None:
+        """The token of the account the forge's CLI is signed in to, asked for only when nothing else gave one.
+        SPECITOUT_NO_CLI_TOKEN=1 turns it off (tests, or a deliberate token-only setup)."""
+        if os.environ.get("SPECITOUT_NO_CLI_TOKEN"):
+            return None
+        cmd = self.cli_token_command()
+        if not cmd or not shutil.which(cmd[0]):
+            return None
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        tok = r.stdout.strip()
+        return tok if r.returncode == 0 and tok and "\n" not in tok else None
+
     # ── transport ──────────────────────────────────────────────────────────
     def request(self, method: str, path: str, payload=None, query: dict | None = None):
         if not self.token:
+            self.token = self.cli_token()
+        if not self.token:
+            cli = (self.cli_token_command() or ["the forge CLI"])[0]
             raise IssueError(
-                f"{self.kind}: no API token. Either set {self.token_env}, or store it once with "
+                f"{self.kind}: no API token. Sign in with `{cli} auth login`, set {self.token_env}, or store it once with "
                 f"`sio config --set-token {self.kind}=<token>` (written to "
                 "~/.claude/specitout.json, mode 0600 — never to the project's sdd.json, "
                 "which is committed).")
@@ -228,6 +253,11 @@ class GitHub(ForgeClient):
     def default_token_env(self):
         return "GITHUB_TOKEN"
 
+    def cli_token_command(self):
+        u = urllib.parse.urlparse(self.api_base)
+        host = "github.com" if u.hostname in ("api.github.com", None) else u.hostname
+        return ["gh", "auth", "token", "--hostname", host]
+
     def auth_header(self):
         return {"Authorization": f"Bearer {self.token}", "X-GitHub-Api-Version": "2022-11-28"}
 
@@ -283,6 +313,10 @@ class Gitea(ForgeClient):
 
     def default_token_env(self):
         return "GITEA_TOKEN"
+
+    def cli_token_command(self):
+        instance = re.sub(r"/api/v1/?$", "", self.api_base)
+        return ["gt", "auth", "token", "--host", instance]
 
     def auth_header(self):
         return {"Authorization": f"token {self.token}"}

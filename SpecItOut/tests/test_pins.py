@@ -142,6 +142,41 @@ r = docs(spec, "check", ok=False)
 expect("an upstream citation that does not resolve fails the check", "cites F-9, which is not in the upstream" in r.stdout + r.stderr,
        (r.stdout + r.stderr)[-600:])
 
+# -- within one tier: repin settles a citation without a record; constrains/constrained_by is one link ----------
+shutil.rmtree(item_file(spec, "R-GEN-001").parent)
+docs(spec, "release", "--tier", "design", "--bump", "patch", "--summary", "settle the scenario's pending design change")
+for rid, meta in (("R-GEN-002", ""), ("R-GEN-003", "\nrequires: [R-GEN-002]"),
+                  ("R-GEN-004", "\nconstrains: [R-GEN-005]"), ("R-GEN-005", "\nconstrained_by: [R-GEN-004]"),
+                  ("R-GEN-006", "\nconstrains: [R-GEN-007]"), ("R-GEN-007", "")):
+    docs(spec, "new", rid, "--tier", "spec", "--title", rid)
+    set_body(item_file(spec, rid), "C1: it holds", meta)
+docs(spec, "release", "--tier", "spec", "--bump", "minor", "--summary", "requirements")
+revise(spec, "R-GEN-002", "C1: it holds", "C1: it holds firmly")
+revise(spec, "R-GEN-005", "C1: it holds", "C1: it holds firmly")
+revise(spec, "R-GEN-006", "C1: it holds", "C1: it holds firmly")
+r = docs(spec, "release", "--bump", "patch", "--summary", "revisions")
+expect("release without --tier takes the one tier with pending content", r.stdout.strip().startswith("spec "), r.stdout)
+got = sorted((x["item"], x["key"], x["cites"]) for x in suspects(spec, "spec")["suspects"])
+expect("same tier: the citer is suspect; a changed constrained item never makes its constraint suspect; a one-sided "
+       "constrains is checked on the constrained item",
+       got == [("R-GEN-003", "requires", "R-GEN-002"), ("R-GEN-007", "constrained_by", "R-GEN-006")], got)
+r = docs(spec, "repin", "R-GEN-003")
+expect("repin works within a tier", "spec@" in r.stdout and not list(item_file(spec, "R-GEN-003").parent.glob("CR-*.md")), r.stdout)
+got = [x["item"] for x in suspects(spec, "spec")["suspects"]]
+expect("repin within the tier clears that suspect and writes no record", got == ["R-GEN-007"], got)
+r = docs(spec, "repin", "--all", "--tier", "spec")
+expect("repin --all settles the rest at once", json.loads(r.stdout)["repinned"] == ["R-GEN-007"]
+       and suspects(spec, "spec")["suspects"] == [], r.stdout)
+revise(spec, "R-GEN-004", "C1: it holds", "C1: it holds firmly")
+revise(spec, "UC-GEN-01", "S1: types a title", "S1: types a short title")
+r = docs(spec, "release", "--bump", "patch", "--summary", "two tiers", ok=False)
+expect("release refuses to guess between tiers with pending content", r.returncode and "--pending" in r.stderr + r.stdout, r.stderr)
+r = docs(spec, "release", "--pending", "--bump", "patch", "--summary", "two tiers")
+expect("release --pending releases each tier with pending content",
+       sorted(ln.split()[0] for ln in r.stdout.split("\n") if ln.strip()) == ["design", "spec"], r.stdout)
+got = [(x["item"], x["cites"]) for x in suspects(spec, "spec")["suspects"]]
+expect("the two-sided constraint raises one suspect, on the constrained item", got == [("R-GEN-005", "R-GEN-004")], got)
+
 # -- federated: the design reads the definition from its repository ----------------------------------------------
 base = init("federated", "f")
 des, dfn = base / "Acme-Design", base / "Acme-Definition"

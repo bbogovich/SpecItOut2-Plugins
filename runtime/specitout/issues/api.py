@@ -407,16 +407,26 @@ def create(ctx: Context, *, project=None, title: str, issue_type: str, body: str
                            "pages it concerns: pass --spec-ref (R-ISSUE-008). Only a bug may be "
                            "filed without one; the reviewer adds it during diagnosis.")
     lifecycle_given = [lab for lab in labels if lab in m.LIFECYCLE]
-    if lifecycle_given:
-        raise m.IssueError(f"lifecycle label(s) {lifecycle_given} cannot be set at creation: the client "
-                           "chooses the starting label from the actor — 'triage' for a human, "
-                           "'under-review' for an agent, except an agent's implementation bug "
-                           "('triage') and an issue filed with an implemented-by link "
-                           "('implemented'). Change it afterwards with `sio issues label <id> --set`")
+    if len(lifecycle_given) > 1:
+        raise m.IssueError(f"one lifecycle label at most at creation, not {lifecycle_given}")
     links = m.validate_links(links)
     _check_anchor_site(p, anchor)
     start = m.starting_label(actor, issue_type, p.kind_for(issue_type), links)
-    labels = [start] + [lab for lab in labels if lab != start]
+    if lifecycle_given and lifecycle_given[0] != start:
+        # Filed already complete (an agent's well-defined issue at `ready`): the move from the starting label,
+        # made at creation, under the same rules as `issues label --set`. It saves a review pass that has
+        # nothing left to decide.
+        want = lifecycle_given[0]
+        try:
+            m.validate_lifecycle_for_kind(want, p.kind_for(issue_type))
+            m.check_lifecycle_transition(start, want, actor, p.kind_for(issue_type), links)
+        except m.IssueError as err:
+            raise m.IssueError(f"{want!r} cannot be set at creation: {err}") from None
+        if want == "ready" and not body.strip():
+            raise m.IssueError("'ready' at creation needs a well-defined issue: give it a body (what to do, "
+                               "and how to tell it is done)")
+        start = want
+    labels = [start] + [lab for lab in labels if lab not in m.LIFECYCLE]
     _check_topical(p, m.topical(labels))
     priority = m.validate_priority(priority)
     depends_on = m.validate_depends_on(depends_on, project_name=p.name)

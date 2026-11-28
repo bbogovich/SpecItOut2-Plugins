@@ -33,9 +33,18 @@ class TestStartState(LocalBase):
         self.feature(actor="agent:claude")
         self.assertIn("labels: [under-review]", (self.wt() / "issue-00001.md").read_text())
 
-    def test_a_lifecycle_label_still_cannot_be_chosen_at_creation(self):
+    def test_an_agent_files_a_well_defined_issue_at_ready(self):
+        out = self.feature(labels=["ready"], actor="agent:claude", body="Do X. Done when Y.")
+        self.assertEqual(out["created"]["lifecycle"], "ready")
+        self.assertIn("labels: [ready]", (self.wt() / "issue-00001.md").read_text())
+
+    def test_ready_at_creation_needs_a_body(self):
+        with self.assertRaisesRegex(IssueError, "well-defined"):
+            self.feature(labels=["ready"], actor="agent:claude", body="")
+
+    def test_a_human_only_label_still_cannot_be_chosen_at_creation(self):
         with self.assertRaisesRegex(IssueError, "cannot be set at creation"):
-            self.feature(labels=["ready"], actor="agent:claude")
+            self.feature(labels=["approved"], actor="agent:claude")
 
     def test_under_review_is_reachable_in_an_implementation_project(self):
         self.feature(actor="human:brian")

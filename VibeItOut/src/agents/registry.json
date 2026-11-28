@@ -66,7 +66,7 @@
   },
   {
    "name": "definition-auditor",
-   "description": "Audits a VibeItOut prototype's definition: merges duplicate features, sharpens vague acceptance criteria, adds missing requires, and lists questions for the developer. Delegated by vibe-audit.",
+   "description": "Audits a VibeItOut prototype's definition: merges duplicate features, makes vague acceptance criteria measurable from what is built, adds missing requires, and asks the developer only about product intent. Delegated by vibe-audit.",
    "role": "auditor",
    "input": "health JSON",
    "model": "sonnet",
@@ -122,7 +122,7 @@
   },
   {
    "name": "specification-auditor",
-   "description": "Audits a VibeItOut prototype's specification for completeness and precision against the code: fixes clauses and missing test cases, queues spec-sync issues where code and specification disagree. Delegated by vibe-audit.",
+   "description": "Audits a VibeItOut prototype's specification for completeness and precision against the code: corrects clauses to the code as built, backfills test cases and settles suspect citations in one release. Delegated by vibe-audit.",
    "role": "auditor",
    "input": "health JSON",
    "model": "sonnet",

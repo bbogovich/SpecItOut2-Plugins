@@ -47,7 +47,7 @@ NO_UI_KINDS = ("library", "cli", "service")
 HEALTH_DEFAULTS = {
     "audit_every": 10, "churn_window": 40, "churn_hot_share": 0.25, "churn_hot_min": 5,
     "large_file_lines": 800, "large_red": 3, "dup_window": 6, "dup_amber": 5, "dup_red": 20,
-    "todo_amber": 25, "todo_red": 75, "test_ratio_min": 0.25, "suspects_amber": 1, "suspects_red": 10,
+    "todo_amber": 25, "todo_red": 75, "test_ratio_min": 0.25, "suspects_amber": 1,
     "unstable_changes": 5, "large_file_limits": {}, "untested_amber": 1,
 }
 CODE_EXT = {".py", ".swift", ".js", ".mjs", ".ts", ".tsx", ".jsx", ".c", ".h", ".cpp", ".hpp", ".cc", ".m", ".mm",
@@ -182,7 +182,37 @@ def find_proto(start: Path | None = None) -> Proto:
 
 
 def dirty(cwd: Path) -> list[str]:
-    return [ln for ln in git(cwd, "status", "--porcelain", "--untracked-files=all").splitlines() if ln.strip()]
+    # not git(): it strips the output, and with it the first line's leading status column
+    out = run(["git", "status", "--porcelain", "--untracked-files=all"], cwd).stdout
+    return [ln for ln in out.splitlines() if ln.strip()]
+
+
+# Never swept into an issue commit: session settings, the cost log, the run state.
+NEVER_STAGED = (".claude/", ".specitout/costs.jsonl", ".specitout/run.json")
+
+
+def dirty_path(ln: str) -> str:
+    rel = ln[3:]
+    return rel.split(" -> ", 1)[1] if " -> " in rel else rel
+
+
+def selected(lines: list[str], paths: list[str] | None) -> list[str]:
+    """The dirty paths an issue commit takes: under one of `paths` when given (a file or folder, relative to the
+    worktree), else all of them; never NEVER_STAGED."""
+    out = []
+    for ln in lines:
+        rel = dirty_path(ln).strip('"')
+        if rel.startswith(NEVER_STAGED):
+            continue
+        if paths and not any(rel == q or rel.startswith(q.rstrip("/") + "/") for q in paths):
+            continue
+        out.append(rel)
+    return out
+
+
+def stage(cwd: Path, rels: list[str]) -> None:
+    for i in range(0, len(rels), 200):
+        git(cwd, "add", "-A", "--", *rels[i:i + 200])
 
 
 @contextlib.contextmanager
@@ -575,15 +605,18 @@ def cmd_commit(a) -> dict:
         raise Refusal("the prototype is frozen; nothing more is committed here")
     if not proto.docs.exists():
         raise Refusal(f"the docs worktree {proto.docs} is missing — `git worktree add {proto.docs} docs` in {proto.main}")
+    code_paths = [rel_to(proto.main, q) for q in a.code or []]
+    doc_paths = [rel_to(proto.docs, q) for q in a.docs or []]
     with commit_lock(proto):
-        code = [ln for ln in dirty(proto.main) if not ln[3:].startswith(".specitout/run.json")]
-        if any(DOC_PATH.match(ln[3:]) for ln in code):
+        code = selected(dirty(proto.main), code_paths)
+        if any(DOC_PATH.match(rel) for rel in code):
             raise Refusal("documentation tiers were written under main: " + ", ".join(
-                ln[3:] for ln in code if DOC_PATH.match(ln[3:])) + f" — they belong in {proto.docs}")
+                rel for rel in code if DOC_PATH.match(rel)) + f" — they belong in {proto.docs}")
         b = docs_tool(proto.docs, "build")
         if b.returncode:
             raise Refusal(f"vio-docs build failed in the docs worktree: {(b.stderr or b.stdout).strip()[-500:]}")
-        doc = dirty(proto.docs)
+        # named document paths take the compiled site with them (the build just rewrote it)
+        doc = selected(dirty(proto.docs), doc_paths + ["docs", "mkdocs.yml"] if doc_paths else None)
         if code and not doc and not a.no_doc_change:
             raise Refusal("code changed but no document did. Update the as-built records, the implementation pages "
                           "or the ledger — or pass --no-doc-change \"<reason>\"")
@@ -601,7 +634,7 @@ def cmd_commit(a) -> dict:
             out["issue_client"] = f"spec refs not read: {err}"
         docs_sha = None
         if doc:
-            git(proto.docs, "add", "-A")
+            stage(proto.docs, doc)
             git(proto.docs, "commit", "-q", "-m", f"{subject}\n\nIssue: #{a.issue}"
                 + "".join(f"\nSpec-Ref: {r}" for r in refs))
             docs_sha = git(proto.docs, "rev-parse", "HEAD")
@@ -612,11 +645,26 @@ def cmd_commit(a) -> dict:
                 trailers.append(f"No-Doc-Change: {a.no_doc_change}")
             if a.refactor:
                 trailers.append("Refactor: yes")
-            git(proto.main, "add", "-A")
+            stage(proto.main, code)
             git(proto.main, "commit", "-q", "-m", f"{subject}\n\n" + "\n".join(trailers))
             out["code_commit"] = git(proto.main, "rev-parse", "HEAD")
         out["versions"] = proto.versions()
+        left = [dirty_path(ln) for w in (proto.main, proto.docs) for ln in dirty(w)
+                if not dirty_path(ln).startswith(NEVER_STAGED)]
+        if left:
+            out["left_uncommitted"] = left[:20]
         return out
+
+
+def rel_to(root: Path, q: str) -> str:
+    """A --code/--docs path as the worktree's git sees it: absolute paths under the worktree, or relative ones."""
+    p = Path(q)
+    if p.is_absolute():
+        try:
+            return p.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            raise Refusal(f"{q} is not inside {root}")
+    return p.as_posix()
 
 
 # ---------------------------------------------------------------------------
@@ -751,7 +799,7 @@ def cmd_health(a) -> dict:
         advice.append(text)
 
     if sa >= 2 * cfg["audit_every"]:
-        flag(red, f"audit overdue ({sa} issues since the last)")
+        flag(amber, f"audit overdue ({sa} issues since the last)")
     elif sa >= cfg["audit_every"]:
         flag(amber, f"audit due ({sa} issues)")
     if hot:
@@ -770,10 +818,11 @@ def cmd_health(a) -> dict:
         flag(amber, f"{todo} TODO/FIXME markers")
     if len(src) >= 5 and (test_info["ratio"] or 0) < cfg["test_ratio_min"]:
         flag(amber, f"few test files ({len(tests)} for {len(src)} source files)")
-    if suspects is not None and suspects >= cfg["suspects_red"]:
-        flag(red, f"{suspects} suspect citations")
-    elif suspects:
-        flag(amber, f"{suspects} suspect citation(s): the specification auditor re-reads them")
+    # Document signals are information in a prototype (vibe-flow: the code is the truth; the documents are brought
+    # in line with it at the audit). They are amber at most and never stop the queue.
+    if suspects:
+        flag(amber, f"{suspects} suspect citation(s): documents behind the code; the next audit settles them "
+                    "(vio-docs repin --all after review)")
     if len(untested) >= cfg["untested_amber"]:
         flag(amber, f"{len(untested)} requirement(s) without test cases: backfill TC-n files")
     if unstable:
@@ -1046,6 +1095,11 @@ def parser() -> Parser:
     s.add_argument("issue", type=int); s.add_argument("--summary", required=True)
     s.add_argument("--no-doc-change", metavar="REASON"); s.add_argument("--spec-ref", action="append")
     s.add_argument("--refactor", action="store_true")
+    s.add_argument("--code", action="append", metavar="PATH",
+                   help="commit only these code paths (files or folders); repeatable. Default: every changed file")
+    s.add_argument("--docs", action="append", metavar="PATH",
+                   help="commit only these document paths (item folders, pages); repeatable. The compiled site "
+                        "goes with them. Default: every changed file")
     s = sub.add_parser("health", help="decay signals; green, amber or red")
     s.add_argument("--run-tests", action="store_true"); s.add_argument("--mark-audit", action="store_true")
     s = sub.add_parser("graduate", help="readiness, freeze, SpecItOut repositories")

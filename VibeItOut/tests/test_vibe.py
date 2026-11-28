@@ -180,6 +180,38 @@ class VibeFlow(unittest.TestCase):
         self.assertIn("No-Doc-Change: typo", body)
         self.assertIn("Refactor: yes", body)
 
+    def test_06b_commit_takes_only_the_named_paths(self):
+        settings = self.repo / ".claude" / "settings.json"
+        before = settings.read_text()
+        settings.write_text(before.rstrip("\n") + "\n\n")                  # a session's settings edit
+        (self.repo / "src" / "acme" / "other.py").write_text("# someone else's work\n")
+        with open(self.repo / "src" / "acme" / "cli.py", "a") as f:
+            f.write("\n# mine\n")
+        page = self.docs / "implementation" / "narrative" / "index.md"
+        with open(page, "a") as f:
+            f.write("\nMine.\n")
+        other_doc = self.docs / "implementation" / "narrative" / "architecture" / "index.md"
+        with open(other_doc, "a") as f:
+            f.write("\nAnother auditor's edit.\n")
+        _, d = self.sio("commit", "1", "--summary", "Mine only", "--code", "src/acme/cli.py",
+                        "--docs", "implementation/narrative/index.md")
+        code_files = self.git(self.repo, "show", "--name-only", "--format=", "HEAD").split()
+        doc_files = self.git(self.docs, "show", "--name-only", "--format=", "HEAD").split()
+        self.assertEqual(code_files, ["src/acme/cli.py"])
+        self.assertIn("implementation/narrative/index.md", doc_files)
+        self.assertNotIn("implementation/narrative/architecture/index.md", doc_files)
+        left = d.get("left_uncommitted") or []
+        self.assertIn("src/acme/other.py", left)
+        self.assertNotIn(".claude/settings.json", left)
+        # without paths it takes the rest, but never the session's settings
+        _, d = self.sio("commit", "1", "--summary", "The rest")
+        self.assertNotIn(".claude/settings.json", self.git(self.repo, "show", "--name-only", "--format=", "HEAD").split())
+        status = subprocess.run(["git", "status", "--porcelain"], cwd=self.repo, env=self.env,
+                                capture_output=True, text=True).stdout.splitlines()
+        self.assertIn(" M .claude/settings.json", status)
+        settings.write_text(before)
+        self.assertEqual(self.git(self.repo, "status", "--porcelain"), "")
+
     def test_07_commit_refuses_failing_check(self):
         bad = self.docs / "definition" / "features" / "F-1"
         bad.mkdir(parents=True)

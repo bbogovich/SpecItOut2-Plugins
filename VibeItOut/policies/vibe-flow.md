@@ -3,6 +3,23 @@
 A prototype runs **prompt → define → design → specify → queue → build → documents as built**. No step
 waits for an approval. Design is skipped when the prototype has no design tier (no UI). Clarification still exists, and automatic floors stand where the gates were.
 
+## Which way things flow
+
+A prompt sets **intent**: vibe-change defines, designs and specifies it, and the queue builds it. Once
+built, **the code is the truth**: the definition, design and specification describe it and are brought in
+line with it — by the implementer as built, and in bulk at each audit. This is rapid prototyping with
+periodic cleanup, not a specification the code must satisfy.
+
+- No agent treats a clause as a gate on code it describes, except the `TC-n` tests the issue is building.
+- Where code and a document disagree, correct the document, unless a prompt said otherwise; then the
+  code is wrong, and that is a `bug` issue citing the prompt.
+- Measurable criteria, wording and structure are taken from what is built (the code, its tests, `shared/`
+  packs and config), never asked. The developer is asked only about product intent the code cannot show.
+- Document bookkeeping (suspect citations, unstable items, untested requirements) is information. It
+  never blocks an issue or the queue; the audit settles it (vibe-audit).
+- An issue planned from documents (an `ING-n` stage, a test-case backfill) builds or verifies what is
+  missing. Where existing code already does it differently, the code stands and the document is corrected.
+
 ## Where things are
 
 - Code: `main`. Documents: the `docs` branch, checked out as the worktree named in `.specitout/sdd.json`
@@ -37,16 +54,19 @@ waits for an approval. Design is skipped when the prototype has no design tier (
 1. Context: `vio context <id>`, then the vault for the area.
 2. Tests first, from the cited test cases (TC-n), failing.
 3. Code until they pass.
-4. As built: where the code differs from a clause, draft the item, correct it and record it
-   (`--kind revision|correction --summary "as built: …"`). An item written after its code carries
-   `reverse_engineered: true`, and gets its `TC-n` files in the same issue, naming the tests that verify it.
+4. As built: where the code differs from a clause, draft the item, correct it and record it, one record
+   per item per issue (`--kind revision|correction --summary "as built (#n): …"`). Never add re-check
+   notes, comments or records to the items that cite it: the suspects that follow are the audit's. An
+   item written after its code carries `reverse_engineered: true`, and gets its `TC-n` files in the same
+   issue, naming the tests that verify it.
 5. Discovered behaviour (an error case, a default, a limit) becomes clauses or a requirement citing its feature.
    A built screen that differs from its design item is recorded the same way, as built: its elements,
    states and interactions corrected, and a screenshot of the running build as its `mockup.png` with
    callouts, unless the item already has a mockup that still matches.
 6. Implementation site: update the pages of the modules touched (add new pages to `site.yml`), then
    `vio-docs ledger record <R-ID> --summary … --pages … --issue <id>` per requirement implemented.
-7. `vio-docs release --bump patch` per tier changed; `vio commit <id> --summary …`.
+7. `vio-docs release --bump patch --tier <tier>` per tier changed (or `--pending` for each);
+   `vio commit <id> --summary … --code <paths> --docs <item folders>`.
 8. The floors, then `vio issues finish <id> --run <run> --result done` and
    `vio issues close <id> --reason completed --run <run>`. A failed floor: comment the reason, finish `failed`.
 
@@ -54,7 +74,8 @@ waits for an approval. Design is skipped when the prototype has no design tier (
 
 Nobody approves, so an issue is done only when all of these hold:
 - the project's tests pass (`implementation.test` in the manifest), including the issue's test cases;
-- `vio-docs check` passes on every tier, and no requirement or design item the issue cites is drafted or suspect;
+- `vio-docs check` passes on every tier, and no item the issue cites is left drafted (suspect citations are
+  information, never a floor);
 - `vio commit` made the linked commits;
 - a bug cites the requirement it violated, or the one it added.
 
@@ -66,6 +87,11 @@ code with the trailers `Issue: #n`, `Docs: <docs sha>` and `Spec-Ref:` (the issu
 `--no-doc-change "<reason>"` — for changes no document describes (a typo, a build file). `--refactor`
 marks a refactor. One lock covers both worktrees' indexes.
 
+It commits only what it is told: `--code PATH` and `--docs PATH` (repeatable; files or folders, the
+compiled site goes with the documents). Without them it takes every changed file. `.claude/`,
+`.specitout/costs.jsonl` and `.specitout/run.json` are never committed, and files it left behind are
+listed in `left_uncommitted`. When other sessions or auditors work at the same time, always name the paths.
+
 ## Clarification
 
 When neither the documents nor the vault settle a decision, never guess. Comment the question with its
@@ -74,6 +100,7 @@ move on. Its dependents wait as `blocked`; `vibe-answer` re-queues it.
 
 ## Labels in a prototype
 
-An agent-filed issue opens at `under-review`; set it `ready` at once — there is no gate. `approved`,
+An agent files a complete issue (what to do, how to tell it is done, its spec refs) straight at `ready`
+with `vio issues create … --label ready`; there is no gate. `approved`,
 `in-review`, `implemented` and `verified` are not used: done is a finished entry, a closed issue and
 its trailers in git. A refactor is a `feature` issue with the `refactor` label.

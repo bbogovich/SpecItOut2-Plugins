@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0-proposal.38 — 2026-11-27
+- **Suspects within a tier settle without a cascade.** `sio-docs repin <ID>` now also pins the item to its own tier's current version, so a reviewed same-tier citation (`requires`, `constrained_by` …) clears without a change record, and nothing citing the item becomes suspect in turn. `repin --all [--tier T]` re-baselines every suspect citer at once.
+- **`constrains` and `constrained_by` are one link.** Only the constrained item can be suspect: a change to it never makes its constraint suspect, and a pair declared on both sides raises one suspect, not two. A `constrains` declared on one side only is checked on the constrained item.
+- **`sio-docs release` no longer guesses the tier.** Without `--tier`, it releases the only tier, or the only tier with pending content; with several pending it refuses and names them. `--pending` releases each tier with pending content (`sio change apply` uses it).
+- **`sio change start` in a prototype** drafts in the docs worktree and opens no change branch. The change commands find the project from a prototype's docs worktree too. A failed draft is reported, not shown as "already drafted".
+- **Agents may file a complete issue at `ready`** (`issues create --label ready`, with a body). The move from the starting label is checked like `issues label --set`; `approved` is still never set at creation.
+- **The forge token falls back to the signed-in CLI** (`gh auth token`, `gt auth token`) after the `tokenEnv` variable and `sio config --set-token`. `SPECITOUT_NO_CLI_TOKEN=1` turns the fallback off.
+
 ## 2.0.0-proposal.37 — 2026-11-27
 - **Area-coded feature IDs.** Features are `F-AREA-n` (`F-SYNC-3`), the code from the new `definition/areas.md` (init writes it with `GEN`), as requirements and design items already are. `sio-docs new` and `check` refuse an area code missing from a tier's `areas.md`.
 - **`sio-docs rename OLD NEW [--text]`** gives an item a new ID. It is an editorial change record (`renamed: OLD`) that adds OLD to `aliases`, so other tiers' citations of OLD still resolve, and it raises no suspect. It rewrites the tier's front-matter citations through editorial records. Mentions in clause, prose and narrative text are listed for review, since they may be examples of the ID format; `--text` rewrites them as well. `check` fails a citation of an old ID inside the tier itself.

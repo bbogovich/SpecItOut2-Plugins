@@ -1500,9 +1500,39 @@ def cmd_rename(root: Path, a) -> None:
     print(json.dumps(out, indent=1))
 
 
+def has_pending(t: Tier) -> bool:
+    return any(it.meta.get("version") == "pending" or any(m.get("version") == "pending" for _, m, _ in it.crs)
+               for it in t.items.values())
+
+
+def release_tiers(root: Path, a) -> list[str]:
+    """Which tier(s) a release names: `--tier`; `--pending`, every tier with pending content; neither, the only
+    tier, or the only tier with pending content. Never a guess between several."""
+    names = list(load_project(root)["tiers"])
+    if a.tier:
+        if a.tier not in names:
+            raise SystemExit(f"release: no tier {a.tier} (tiers: {', '.join(names)})")
+        return [a.tier]
+    if len(names) == 1:
+        return names
+    pend = [n for n in names if has_pending(load_tier(root, n))]
+    if a.pending:
+        if not pend:
+            raise SystemExit("release --pending: no tier has pending content")
+        return pend
+    if len(pend) == 1:
+        return pend
+    raise SystemExit("release: several tiers here (" + ", ".join(names) + "); "
+                     + (f"pending content in {', '.join(pend)}: name one with --tier, or --pending for each"
+                        if pend else "none has pending content: name one with --tier"))
+
+
 def cmd_release(root: Path, a) -> None:
-    proj = load_project(root)
-    tname = a.tier or next(iter(proj["tiers"]))
+    for name in release_tiers(root, a):
+        release_tier(root, name, a)
+
+
+def release_tier(root: Path, tname: str, a) -> None:
     t = load_tier(root, tname)
     sets = load_changesets(t)
     cur = max(sets, key=vkey) if sets else "0.0.0"
@@ -1539,7 +1569,7 @@ def cmd_release(root: Path, a) -> None:
     (t.src / "changes").mkdir(exist_ok=True)
     (t.src / "changes" / f"{v}.md").write_text(dump_fm(meta) + "\n" + a.summary + "\n")
     (t.src / "VERSION").write_text(v + "\n")
-    print(v)
+    print(v if getattr(a, "tier", None) or len(load_project(root)["tiers"]) == 1 else f"{tname} {v}")
 
 
 def agent_view(it: Item) -> str:
@@ -1650,12 +1680,30 @@ def suspects_of(t: Tier, ups: list[Tier] | None = None) -> tuple[list[dict], lis
     ups = upstream_tiers(t) if ups is None else ups
     up_items = upstream_index(ups)[1]
     out, unpinned = [], []
+
+    def seen_at(it: Item) -> str:
+        """The version the item was last written or reviewed at: its last change, or a later pin of its own tier
+        (`repin` within the tier: reviewed, nothing to change)."""
+        own = pins_of(it).get(t.name)
+        mine = last_change(it)
+        return own if own and vkey(own) > vkey(mine) else mine
+
     for it in sorted(t.items.values(), key=lambda i: i.id):
-        mine, pins = last_change(it), pins_of(it)
+        mine, pins = seen_at(it), pins_of(it)
         for k in CITES:
             for ref in it.meta.get(k) or []:
                 base, clause, parts = split_ref(ref)
                 tgt = t.items.get(base)
+                if k == "constrains":
+                    # One edge with `constrained_by`: the constrained item depends on the constraint, never the
+                    # reverse. Declared on both sides, the `constrained_by` side carries it; on this side only,
+                    # the constrained item is checked as if it said `constrained_by`.
+                    if tgt and it.id not in (tgt.meta.get("constrained_by") or []) \
+                            and vkey(last_change(it)) > vkey(seen_at(tgt)) and it.meta.get("version") != "pending":
+                        out.append({"item": tgt.id, "at": seen_at(tgt), "key": "constrained_by", "cites": it.id,
+                                    "target": it.id, "tier": t.name, "changed": last_change(it), "parts": [],
+                                    "implied": True})
+                    continue
                 if tgt:
                     if vkey(last_change(tgt)) > vkey(mine) and tgt.meta.get("version") != "pending":
                         out.append({"item": it.id, "at": mine, "key": k, "cites": str(ref), "target": tgt.id,
@@ -1738,18 +1786,42 @@ def cmd_locate(root: Path, a) -> None:
                       for s, n, i, t, w, c in scored[:a.limit]], indent=1))
 
 
-def cmd_repin(root: Path, a) -> None:
-    """A suspect reviewed and found to need no change: pin the item to the upstream tiers' current versions.
-    No change record (pins are derived); say why on the issue."""
-    t, it = find_item(root, a.id)
-    ups = upstream_tiers(t)
-    if not ups:
-        raise SystemExit(f"{a.id}: its tier {t.name} has no upstream tier")
-    keep = {k: v for k, v in pins_of(it).items() if a.tier and k != a.tier}
-    new = {**{u.name: tier_version(u) for u in ups if not a.tier or u.name == a.tier}, **keep}
+def repin_item(t: Tier, it: Item, ups: list[Tier], only: str | None = None) -> list[str]:
+    """Pin the item to the current versions of the upstream tiers and of its own tier (`only`: just that tier)."""
+    targets = {u.name: tier_version(u) for u in ups}
+    targets[t.name] = tier_version(t)
+    if only and only not in targets:
+        raise SystemExit(f"{it.id}: {only} is neither its tier ({t.name}) nor upstream of it")
+    new = dict(pins_of(it))
+    new.update({k: v for k, v in targets.items() if not only or k == only})
     it.meta["pins"] = [f"{k}@{v}" for k, v in sorted(new.items())]
     write_state(it.folder, it.primary, it.state)
-    print(json.dumps({"item": it.id, "pins": it.meta["pins"]}))
+    return it.meta["pins"]
+
+
+def cmd_repin(root: Path, a) -> None:
+    """A suspect reviewed and found to need no change: pin the item to the current versions of its own tier
+    (citations within the tier) and the upstream tiers. No change record (pins are derived), so nothing downstream
+    becomes suspect; say why on the issue. `--all` settles every suspect of the tier(s) at once (a re-baseline,
+    after the citers were reviewed)."""
+    if a.all:
+        if a.id:
+            raise SystemExit("repin: give an ID or --all, not both")
+        names = [a.tier] if a.tier else list(load_project(root)["tiers"])
+        done = []
+        for name in names:
+            t = load_tier(root, name)
+            ups = upstream_tiers(t)
+            found, _ = suspects_of(t, ups)
+            for iid in sorted({s["item"] for s in found}):
+                repin_item(t, t.items[iid], ups)
+                done.append(iid)
+        print(json.dumps({"repinned": done, "count": len(done)}))
+        return
+    if not a.id:
+        raise SystemExit("repin: give an item ID, or --all")
+    t, it = find_item(root, a.id)
+    print(json.dumps({"item": it.id, "pins": repin_item(t, it, upstream_tiers(t), a.tier)}))
 
 
 def cmd_order(root: Path, a) -> None:
@@ -1961,7 +2033,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("draft"); s.add_argument("id")
     s = sub.add_parser("lens"); s.add_argument("id")
     s = sub.add_parser("suspects"); s.add_argument("--tier"); s.add_argument("--json", action="store_true")
-    s = sub.add_parser("repin"); s.add_argument("id"); s.add_argument("--tier", help="only this upstream tier")
+    s = sub.add_parser("repin"); s.add_argument("id", nargs="?"); s.add_argument("--tier", help="only this tier (the item's own or an upstream one); with --all, only this tier's items"); s.add_argument("--all", action="store_true", help="repin every item with a suspect citation")
     s = sub.add_parser("locate"); s.add_argument("text"); s.add_argument("--tier"); s.add_argument("--limit", type=int, default=8)
     s = sub.add_parser("order"); s.add_argument("ids", nargs="*"); s.add_argument("--tier")
     s = sub.add_parser("ledger"); s.add_argument("op", choices=["record", "status", "diff", "page"]); s.add_argument("ids", nargs="*")
@@ -1971,7 +2043,7 @@ def main(argv=None) -> int:
     s = sub.add_parser("promote"); s.add_argument("id"); s.add_argument("--summary", required=True); s.add_argument("--issue")
     s = sub.add_parser("rename"); s.add_argument("old"); s.add_argument("new"); s.add_argument("--summary"); s.add_argument("--text", action="store_true"); s.add_argument("--issue"); s.add_argument("--date")
     s = sub.add_parser("record"); s.add_argument("id"); s.add_argument("--kind", required=True, choices=["additive", "revision", "correction", "clarification", "editorial", "retire"]); s.add_argument("--summary", required=True); s.add_argument("--issue"); s.add_argument("--date")
-    s = sub.add_parser("release"); s.add_argument("--bump", required=True, choices=["major", "minor", "patch"]); s.add_argument("--summary", required=True); s.add_argument("--issues"); s.add_argument("--date"); s.add_argument("--tier")
+    s = sub.add_parser("release"); s.add_argument("--bump", required=True, choices=["major", "minor", "patch"]); s.add_argument("--summary", required=True); s.add_argument("--issues"); s.add_argument("--date"); s.add_argument("--tier"); s.add_argument("--pending", action="store_true", help="release every tier with pending content")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
     if a.cmd == "build":

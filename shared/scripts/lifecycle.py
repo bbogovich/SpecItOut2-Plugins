@@ -76,6 +76,13 @@ def find_project(start: Path | None = None) -> Path:
     for d in [p, *p.parents]:
         if (d / ".specitout" / "sdd.json").exists():
             return d
+        if (d / ".specitout" / "docs.json").exists():
+            # a prototype's docs worktree: the project is the main worktree of the same repository
+            r = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=d,
+                               capture_output=True, text=True)
+            main = Path(r.stdout.strip()).parent if r.returncode == 0 and r.stdout.strip() else None
+            if main and (main / ".specitout" / "sdd.json").exists():
+                return main
     raise SystemExit("not inside a SpecItOut project (no .specitout/sdd.json); run the sdd-init skill")
 
 
@@ -454,21 +461,38 @@ def tier_roots(proj: Path) -> list[Path]:
     return [Path(t["repository"]) for t in env(proj)["tiers"].values() if (Path(t["repository"]) / ".specitout/docs.json").exists()] or [proj]
 
 
+def docs_root(proj: Path) -> Path:
+    """Where the project's documents are: the project, or (a prototype) its docs worktree."""
+    return tier_roots(proj)[0]
+
+
+def is_prototype(proj: Path) -> bool:
+    return "prototype" in env(proj)["kind"]
+
+
 def drafts(proj: Path) -> list[Path]:
     return sorted(p.parent for p in proj.rglob(".draft") if p.is_dir() and "docs" not in p.parts)
 
 
 def cmd_change(a) -> None:
-    proj = find_project()
+    code = find_project()
+    proj = docs_root(code)           # the documents: the project itself, or a prototype's docs worktree
     if a.op == "start":
-        br = f"change/{a.issue}"
-        cur = run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=proj).strip()
-        if cur != br:
-            exists = run(["git", "branch", "--list", br], cwd=proj).strip()
-            run(["git", "checkout", "-q", br] if exists else ["git", "checkout", "-q", "-b", br], cwd=proj)
-        out = {"branch": br, "drafts": [], "new": []}
+        if is_prototype(code):
+            # a prototype commits on main and docs directly (vio commit); no change branch in either worktree
+            out = {"branch": None, "docs": str(proj), "drafts": [], "new": []}
+        else:
+            br = f"change/{a.issue}"
+            cur = run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=proj).strip()
+            if cur != br:
+                exists = run(["git", "branch", "--list", br], cwd=proj).strip()
+                run(["git", "checkout", "-q", br] if exists else ["git", "checkout", "-q", "-b", br], cwd=proj)
+            out = {"branch": br, "drafts": [], "new": []}
         for iid in a.ids:
-            out["drafts"].append(docs(proj, "draft", iid, check=False).strip() or f"{iid}: already drafted")
+            r = subprocess.run([*TT, "--root", str(proj), "draft", iid], capture_output=True, text=True)
+            if r.returncode:
+                raise SystemExit(f"draft {iid} failed: {(r.stderr or r.stdout).strip()}")
+            out["drafts"].append(r.stdout.strip() or f"{iid}: already drafted")
         for spec in a.new or []:
             iid, rest = spec.split("=", 1)
             coll, page, slot, title = (rest.split(":", 3) + ["", "", "", ""])[:4]
@@ -507,7 +531,7 @@ def cmd_change(a) -> None:
         res["ok"] = not res["open_drafts"] and all("FAIL" not in ln for ln in res["check"])
         print(json.dumps(res, indent=1))
     elif a.op == "apply":
-        e = env(proj)
+        e = env(code)
         if drafts(proj):
             raise SystemExit("open drafts remain — record or discard them first (sio change validate)")
         rv = e.get("review") or {}
@@ -515,11 +539,12 @@ def cmd_change(a) -> None:
         # the `prototype` preset and kind are VibeItOut's (no gates in a prototype)
         policy = rv.get("specify", rv.get("default", "auto" if rv.get("preset") in ("full-automatic", "prototype") else "required"))
         if policy not in ("none", "auto") and "prototype" not in e["kind"]:
-            shown = sio("issues", "show", str(a.issue), "--project", str(proj))
+            shown = sio("issues", "show", str(a.issue), "--project", str(code))
             labels = (shown.get("issue") or shown).get("labels") or []
             if "approved" not in labels:
                 raise SystemExit(f"#{a.issue} is not approved — a person applies `approved`; nothing released")
-        ver = docs(proj, "release", "--bump", a.bump, "--summary", a.summary, "--issues", f"#{a.issue}").strip()
+        ver = " · ".join(docs(proj, "release", "--pending", "--bump", a.bump, "--summary", a.summary,
+                              "--issues", f"#{a.issue}").split("\n")).strip(" ·")
         docs(proj, "build")
         chk = docs(proj, "check", check=False)
         if "FAIL" in chk:
@@ -537,8 +562,8 @@ def cmd_change(a) -> None:
                 run(["git", "tag", "-f", br.replace("/", "-")], cwd=proj)
                 run(["git", "branch", "-q", "-d", br], cwd=proj)
             result["git"] = "committed and merged"
-        sio("issues", "label", str(a.issue), "--set", "applied", "--project", str(proj), check=False)
-        sio("issues", "close", str(a.issue), "--reason", "completed", "--project", str(proj), check=False)
+        sio("issues", "label", str(a.issue), "--set", "applied", "--project", str(code), check=False)
+        sio("issues", "close", str(a.issue), "--reason", "completed", "--project", str(code), check=False)
         result["next"] = "hand off downstream: sio handoff --to <downstream project>"
         print(json.dumps(result, indent=1))
 
