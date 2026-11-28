@@ -10,6 +10,8 @@ Tables (in the index database, beside the full-text and graph tables):
   note_vectors(path, vec)                 the normalised mean of a note's chunk vectors (near-copy
                                           checks and the curator's similar pairs)
   meta: embed_model, embed_dim            a change re-embeds every chunk on the next index
+  meta: vector_thresholds                 {"model", "floor", "weak", …}: the calibrated vector floor and
+                                          weak-match level for this index (see thresholds())
 """
 from __future__ import annotations
 
@@ -49,8 +51,57 @@ DUPLICATE_AT = 0.97
 LINK_OR_SUPERSEDE_AT = 0.90   # below the refusal: named as "link or supersede" rather than merely similar
 SIMILAR_PAIRS = (0.90, 0.97)  # R-VAULT-047
 RRF_K = 60                   # R-VAULT-045
-WEAK_MATCH = float(os.environ.get("VG_WEAK_AT") or 0.70)       # below this best-chunk similarity a match is reported as weak (calibrated in eval)
-VECTOR_FLOOR = float(os.environ.get("VG_VECTOR_FLOOR") or 0.60)  # vector hits below this never seed (calibrated in eval)
+WEAK_MATCH = 0.70     # below this best-chunk similarity a match is reported as weak (bge-small, calibrated in eval)
+VECTOR_FLOOR = 0.60   # vector hits below this never seed (bge-small, calibrated in eval)
+THRESHOLDS_META = "vector_thresholds"
+
+
+def thresholds(db=None, cfg: dict | None = None) -> dict:
+    """The vector floor and weak-match level in effect, and where each came from (`source`, per value).
+
+    Both depend on the embedding model and on what the index chunks (enrichment key chunks raise every
+    similarity), so a calibration belongs to the index, not to one global number. Order, last wins:
+    the bge-small defaults; the calibration in the index meta (`vector_thresholds`, used only while the
+    index holds the model it names); `embedder.vectorFloor` / `embedder.weakAt` in the configuration;
+    VG_VECTOR_FLOOR / VG_WEAK_AT."""
+    out = {"floor": VECTOR_FLOOR, "weak": WEAK_MATCH}
+    source = {"floor": "default", "weak": "default"}
+    stored = stored_thresholds(db) if db is not None else None
+    if stored:
+        out.update(floor=float(stored["floor"]), weak=float(stored["weak"]))
+        source = {"floor": "index", "weak": "index"}
+    e = (cfg or {}).get("embedder") or {}
+    for key, conf, env in (("floor", "vectorFloor", "VG_VECTOR_FLOOR"), ("weak", "weakAt", "VG_WEAK_AT")):
+        if e.get(conf) is not None:
+            out[key], source[key] = float(e[conf]), "config"
+        if os.environ.get(env):
+            out[key], source[key] = float(os.environ[env]), "environment"
+    out["source"] = source
+    return out
+
+
+def stored_thresholds(db) -> dict | None:
+    """The index's calibration, or None when it has none, it is malformed, or it names another model."""
+    from .db import get_meta
+    try:
+        raw = get_meta(db, THRESHOLDS_META)
+        if not raw:
+            return None
+        t = json.loads(raw)
+        if t.get("model") != get_meta(db, "embed_model"):
+            return None
+        float(t["floor"]), float(t["weak"])
+        return t
+    except Exception:   # malformed, or a store without the meta table: the defaults apply
+        return None
+
+
+def store_thresholds(db, model: str, floor: float, weak: float, **extra) -> dict:
+    """Record a calibration for this index (runtime/eval/calibrate_thresholds.py --write)."""
+    from .db import set_meta
+    t = {"model": model, "floor": round(float(floor), 3), "weak": round(float(weak), 3), **extra}
+    set_meta(db, THRESHOLDS_META, json.dumps(t, sort_keys=True))
+    return t
 
 
 # ── chunking ──────────────────────────────────────────────────────────────────
@@ -529,7 +580,7 @@ def _pending(db) -> int:
     return db.get("SELECT COUNT(*) AS c FROM chunks WHERE vec IS NULL")["c"]
 
 
-def status(db, embedder: Embedder) -> dict:
+def status(db, embedder: Embedder, cfg: dict | None = None) -> dict:
     from .db import get_meta
     total = db.get("SELECT COUNT(*) AS c FROM chunks")["c"]
     pending = _pending(db)
@@ -540,6 +591,7 @@ def status(db, embedder: Embedder) -> dict:
         "reason": embedder.reason,
         "command": embedder.conf["command"], "model_dir": embedder.conf["model"],
         "index_model": get_meta(db, "embed_model"), "index_dim": get_meta(db, "embed_dim"),
+        "thresholds": thresholds(db, cfg),
         "notes": notes, "notes_chunked": chunked, "notes_with_vector":
             db.get("SELECT COUNT(*) AS c FROM note_vectors")["c"],
         "chunks": total, "chunks_embedded": total - pending, "chunks_pending": pending,

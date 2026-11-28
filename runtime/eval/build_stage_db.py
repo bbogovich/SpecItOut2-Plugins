@@ -73,6 +73,8 @@ def main():
             dst.execute("INSERT INTO note_vectors (path, vec) VALUES (?, ?)", (p, V.mean_unit(vs)))
         dst.execute("UPDATE meta SET value = ? WHERE key = 'embed_model'", (model,))
         dst.execute("UPDATE meta SET value = ? WHERE key = 'embed_dim'", (str(dim or ""),))
+        # New chunks: a calibration copied from the base describes other similarities (calibrate_thresholds.py --write)
+        dst.execute("DELETE FROM meta WHERE key = ?", (V.THRESHOLDS_META,))
         fts = 0
         if a.enrich_fts and a.enrich:
             for p, in dst.execute("SELECT path FROM nodes").fetchall():

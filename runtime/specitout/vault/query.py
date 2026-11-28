@@ -208,11 +208,13 @@ def search(db, term, opts=None):
 def search_signal(db, term, opts, result):
     """VP-21: `search` is what agents run to check "is this already recorded?", so it must say when its
     answer is probably not there. When the all-terms pass found nothing and the any-term fallback filled
-    the answer, the best chunk similarity decides (the hybrid rule, VP-3): below WEAK_MATCH it is flagged
-    weak. The `retrieval` block also puts best_similarity and weak_match into the query log."""
+    the answer, the best chunk similarity decides (the hybrid rule, VP-3): below the weak-match level
+    (vectors.thresholds) it is flagged weak. The `retrieval` block also puts best_similarity and
+    weak_match into the query log."""
     if not isinstance(result, dict) or "error" in result:
         return result
-    from .vectors import WEAK_MATCH
+    from .vectors import thresholds
+    WEAK_MATCH = thresholds(db, _cfg_of(opts))["weak"]
     info = {"mode": "full-text", "note": f"full text {result.get('ranking', 'bm25')}, {result.get('match_mode')}"}
     if result.get("results") and result.get("match_mode") == "any term":
         vec, why = _vector_list(db, term, opts)
@@ -1045,7 +1047,9 @@ def _hybrid_seeds(db, term, opts, n_seeds):
 
 
 def _hybrid_seeds_one(db, term, opts, n_seeds):
-    from .vectors import RRF_K, VECTOR_FLOOR, WEAK_MATCH
+    from .vectors import RRF_K, thresholds
+    levels = thresholds(db, _cfg_of(opts))   # per index and model; see vectors.thresholds
+    VECTOR_FLOOR, WEAK_MATCH = levels["floor"], levels["weak"]
     fts = search(db, term, {**opts, "limit": max(FUSE_DEPTH, n_seeds)})
     if "error" in fts:
         return fts, None
