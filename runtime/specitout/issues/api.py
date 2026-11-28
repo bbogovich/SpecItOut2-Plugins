@@ -421,7 +421,8 @@ def create(ctx: Context, *, project=None, title: str, issue_type: str, body: str
             m.validate_lifecycle_for_kind(want, p.kind_for(issue_type))
             m.check_lifecycle_transition(start, want, actor, p.kind_for(issue_type), links)
         except m.IssueError as err:
-            raise m.IssueError(f"{want!r} cannot be set at creation: {err}") from None
+            raise m.IssueError(f"{want!r} cannot be set at creation: {err}. The client chooses the starting label "
+                               f"from the actor ({start!r} here); an agent may file a complete issue at 'ready'") from None
         if want == "ready" and not body.strip():
             raise m.IssueError("'ready' at creation needs a well-defined issue: give it a body (what to do, "
                                "and how to tell it is done)")

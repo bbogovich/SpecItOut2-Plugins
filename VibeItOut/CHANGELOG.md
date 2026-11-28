@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-proposal.36 — 2026-11-27
+- A lifecycle label refused at creation again says how the starting label is chosen (from the actor), and that an agent may file a complete issue at `ready`.
+
 ## 0.1.0-proposal.35 — 2026-11-27
 - **Suspects within a tier settle without a cascade.** `vio-docs repin <ID>` now also pins the item to its own tier's current version, so a reviewed same-tier citation (`requires`, `constrained_by` …) clears without a change record, and nothing citing the item becomes suspect in turn. `repin --all [--tier T]` re-baselines every suspect citer at once.
 - **`constrains` and `constrained_by` are one link.** Only the constrained item can be suspect: a change to it never makes its constraint suspect, and a pair declared on both sides raises one suspect, not two. A `constrains` declared on one side only is checked on the constrained item.

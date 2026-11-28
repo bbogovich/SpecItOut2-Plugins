@@ -53,7 +53,7 @@ class TestStartingLabel(LocalBase):
 
     def test_the_creation_refusal_says_how_the_start_is_chosen(self):
         with self.assertRaises(IssueError) as err:
-            self.feature(labels=["ready"])
+            self.feature(labels=["approved"])
         self.assertNotIn("new issues start at 'triage'", str(err.exception))
         self.assertIn("actor", str(err.exception))
 
