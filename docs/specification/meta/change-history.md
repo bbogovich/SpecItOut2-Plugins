@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.2.0 | 2026-11-29 | `ARCH.DOCS`, `ARCH.ISSUE`, `ARCH.LIFE`, `ARCH.PLUG`, `ARCH.REF`, `ARCH.VAULT`, `ARCH.VIBE`, `DOCS.1`, `ISSUE.1`, `LIFE.1`, `PLUG.1`, `REF.1`, `VAULT.1`, `VIBE.1` | First content: requirements with test cases, architecture elements, stored entities and decisions for every area, reverse-engineered from the code and migrated from the earlier specification where still accurate |
 | 0.1.0 | 2026-01-01 | `index.md`, `meta/change-history.md` | Initialized. |
 
 ## Revision history

@@ -8,7 +8,102 @@ page_id: IMPL.VIBE
 
 # VibeItOut prototyping
 
-TODO: how the code realizes this area.
+Realizes **A-VIBE-1** – **A-VIBE-5**, stores **M-VIBE-1** – **M-VIBE-3**; requirements R-VIBE-001 – R-VIBE-024.
+
+## Modules
+
+| Path | Responsibility |
+|---|---|
+| `VibeItOut/bin/vio` | Shell dispatcher (A-VIBE-2, R-VIBE-022): `run`, `commit`, `health`, `graduate`, `init --layout prototype` → `scripts/vibe.py`; other `init`, `env`, `context`, `change`, `handoff`, `reconcile`, `source` → `scripts/lifecycle.py`; `templates` → `scripts/templates.py`; anything else → `scripts/issues.py` (the issue client). |
+| `VibeItOut/scripts/vibe.py` | All VibeItOut commands and both hook handlers (A-VIBE-1). Standard library only; shells out to git, `lib/sio_docs.py` and `bin/vio issues …`. |
+| `VibeItOut/hooks/vibe-hooks.json` | SessionStart and PreToolUse registrations (A-VIBE-3), referenced from `.claude-plugin/plugin.json`. |
+| `VibeItOut/src/skills.py` | The eight skill texts; writes `skills/<name>/SKILL.md` (A-VIBE-4). |
+| `VibeItOut/src/agents/` | `registry.json` (name, model, tools, policies, never-list) and `bodies/<name>.md`; compiled into `agents/<name>.md` by `scripts/build_vibeitout.py`. |
+| `VibeItOut/policies/` | `vibe-flow.md`, `vibe-queue.md`, `vibe-audit.md`, `graduation.md` and `registry.json` with their guard triggers (A-VIBE-5). |
+
+## Key functions in `scripts/vibe.py`
+
+| Symbol | Role |
+|---|---|
+| `Proto`, `find_proto` | The prototype: manifest (M-VIBE-2), docs worktree, run state (M-VIBE-1), item tiers, health config. Found from the current folder upward, or from another worktree through `git rev-parse --git-common-dir` (R-VIBE-023.C5). |
+| `Refusal`, `Usage`, `emit`, `main` | One JSON document per call; refusal → exit 1, usage → exit 2 (R-VIBE-023). |
+| `run`, `git`, `ident`, `docs_tool`, `client` | Subprocess helpers: git with a fallback identity (R-VIBE-002.C7), `vio-docs`, and the issue client parsed as JSON. |
+| `cmd_init`, `ns_impl`, `tier_template`, `vio_text`, `docs_config`, `site_yml`, `merged_settings`, `on_github`, `source_record` | Initialization and adoption (R-VIBE-001 – R-VIBE-006). `vio_text` rewrites `sio…` command names in shared templates to `vio…`. |
+| `cmd_run`, `run_next`, `dispatch`, `deps_done`, `queue_summary` | Run control (R-VIBE-007 – R-VIBE-009). |
+| `cmd_commit`, `selected`, `stage`, `commit_lock`, `rel_to`, `issue_refs`, `NEVER_STAGED`, `DOC_PATH` | Linked commits (R-VIBE-010 – R-VIBE-013). |
+| `cmd_health`, `commits`, `since_audit`, `text_lines`, `duplicates`, `HEALTH_DEFAULTS`, `CODE_EXT`, `TEST_RE` | Health (R-VIBE-014 – R-VIBE-016). |
+| `cmd_graduate`, `readiness`, `freeze_tags`, `tag_exists` | Graduation (R-VIBE-017 – R-VIBE-019). |
+| `hook` | `session-start` line and `pre-tool` guard (R-VIBE-020, R-VIBE-021). |
+
+## Data flow: one issue
+
+```mermaid
+sequenceDiagram
+  participant R as vibe-run
+  participant V as vio (scripts/vibe.py)
+  participant I as issue client
+  participant P as prototype-implementer
+  participant G as git (main + docs)
+  R->>V: vio run play
+  V->>I: issues dispatch --run
+  R->>V: vio run next
+  V->>I: issues queue / show (dependencies)
+  V-->>R: issue n
+  R->>P: issue n, run id
+  P->>V: vio commit n --code … --docs …
+  V->>G: lock; vio-docs build + check
+  V->>G: docs commit (Issue, Spec-Ref)
+  V->>G: code commit (Issue, Docs, Spec-Ref)
+  P->>I: issues finish / close
+```
+
+## Configuration
+
+- `.specitout/sdd.json` on main (M-VIBE-2): `docs.worktree` and `docs.branch` locate the documents;
+  `docs.tiers` decides whether a design tier exists; `health.thresholds` (`"defaults"` or an object) and
+  top-level `health` keys override `HEALTH_DEFAULTS`; `implementation.test` is the command
+  `vio health --run-tests` and `vio graduate --check --run-tests` run.
+- Environment: `SPECITOUT_ACTOR` (the dispatch actor, default `agent:vibe-run`); `SPECITOUT_PYTHON` (the
+  interpreter `bin/_py.sh` picks).
+
+## Files written
+
+| File | By | When |
+|---|---|---|
+| `.specitout/sdd.json`, `CLAUDE.md`, `.claude/settings.json`, `.gitignore` (main) | `cmd_init` | `--apply` |
+| tier templates, `site.yml`, `.specitout/docs.json`, `.gitignore`, `.github/workflows/pages.yml`, `definition/sources/SRC-1.md` (docs worktree) | `cmd_init` | `--apply` |
+| `.specitout/run.json` (untracked) | `cmd_run`, `cmd_health --mark-audit`, `cmd_graduate --freeze` | each state change |
+| `<git common dir>/vibeitout-commit.lock` | `commit_lock` | during `vio commit` |
+| tags `proto-v<def>`, `-docs`, `-issues` | `cmd_graduate --freeze --apply` | once |
+| new repositories' `sdd.json` (`references`, `graduated_from`, `review`), `.claude/settings.json`, `definition/sources/SRC-1…4.md` | `cmd_graduate --to --apply` | once |
+
+## Error handling
+
+Every check that can refuse runs before the first write or commit; a refused call prints
+`{"error": …}` and exits 1. argparse errors go through `Parser.error` to exit 2. A copied script's
+`SystemExit("message")` (from `lifecycle.impl_plan`) becomes a refusal. The hooks catch every exception,
+print it to standard error and exit 0.
+
+## Tests
+
+`VibeItOut/tests/test_vibe.py` runs the commands end to end in a scratch directory with `HOME` redirected:
+`VibeFlow` (init → issues → run control → commit → health → graduation), `DesignTier` (a prototype with a
+design tier, the guard, design coverage, SRC-4) and `AdoptExisting` (`--existing`). It needs git 2.42 or
+later (`git worktree add --orphan`); the steps needing the bundled issue client are skipped when it does not
+run. `VibeItOut/scripts/build_vibeitout.py` checks the generated skills and agents and smoke-tests `bin/`.
+
+## Known debt
+
+- `vio graduate --freeze` tags the branch named `main`; an adopted repository whose code branch has another
+  name (as `AdoptExisting` uses, `trunk`) has no `main` to tag.
+- `vio init --apply` does not roll back: a failure after the first commit (for example a failing
+  `vio-docs build`) leaves a partly initialized repository.
+- `suspects_amber` is in `HEALTH_DEFAULTS` but unused: any suspect is amber.
+- `vio run next` appends to `history` without the 20-entry trim that play, pause and stop apply.
+- The worktree guard denies hand edits to the docs worktree's `requirements.txt` and `.github/workflows/`,
+  which only `vio init` and `vio-docs build` then write.
+- No automated tests yet for the commit lock, the session-start line, `vio run next`'s no-issue
+  reasons, or the freeze refusals.
 
 ## Revision history
 

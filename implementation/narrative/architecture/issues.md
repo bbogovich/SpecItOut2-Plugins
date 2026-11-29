@@ -8,7 +8,122 @@ page_id: IMPL.ISSUE
 
 # Issue client
 
-TODO: how the code realizes this area.
+Realizes **A-ISSUE-1** to **A-ISSUE-13** and the entities **M-ISSUE-1** to **M-ISSUE-6**; implements
+R-ISSUE-001 – R-ISSUE-031 (see the specification page *Issue client*). Decisions: ADR-ISSUE-1 to ADR-ISSUE-5.
+
+## Modules
+
+| Module | Element | Responsibility |
+|---|---|---|
+| `runtime/specitout/sio.py` | A-ISSUE-1 | argparse tree (`_Parser.error` raises `UsageError`), `run(argv) -> (code, dict)`, `main` emits one JSON document |
+| `runtime/specitout/issues/api.py` | A-ISSUE-2 | every operation; `Context` (config, one SQLite connection, `project()`, `store()`) |
+| `runtime/specitout/issues/model.py` | A-ISSUE-3 | vocabulary and rules; `IssueError` |
+| `runtime/specitout/issues/store.py` | A-ISSUE-4 | `LocalStore`: files, `locked()` (fcntl), `_atomic_write`, one commit per write |
+| `runtime/specitout/issues/gitops.py` | A-ISSUE-4 | `ensure_branch` (plumbing orphan), `ensure_worktree`, `commit` |
+| `runtime/specitout/issues/frontmatter.py` | A-ISSUE-4 | `split`, `parse` (values + raw lines), `render`; `_Unparsed` keeps unknown values verbatim |
+| `runtime/specitout/issues/index.py` | A-ISSUE-5 | schema, `ADDED_COLUMNS` migration, `reindex_project`, `query`, sync status |
+| `runtime/specitout/issues/project.py` | A-ISSUE-6 | `resolve`, `Project.kinds`, remote parsing, forge decision |
+| `runtime/specitout/issues/workqueue.py` | A-ISSUE-7 | queue vocabulary, gates, run ids, staleness, ordering |
+| `runtime/specitout/issues/forge.py` | A-ISSUE-8 | `GitHub`, `Gitea` over `urllib`; token lookup; hidden block |
+| `runtime/specitout/issues/sync.py` | A-ISSUE-9 | three-way reconcile, gates on forge changes, metadata comments |
+| `runtime/specitout/issues/migrate.py` | A-ISSUE-10 | `forge_status`, `migrate`, `create_repo` |
+| `runtime/specitout/issues/commits.py` | A-ISSUE-11 | `History`, `contradiction` |
+| `runtime/specitout/issues/server.py` | A-ISSUE-12 | `ThreadingHTTPServer` on 127.0.0.1, security checks, routing |
+| `VibeItOut/scripts/issues.py` | A-ISSUE-13 | patches `project.resolve` (prototype → implementation), then `sio.main()` |
+
+The policy agents follow is `shared/policies/issues-client.md` (`vio-policy need issues-client`).
+
+## Key functions
+
+| Function | Notes |
+|---|---|
+| `api.create` | validates actor, title, type for kind; `migrate.require_decided`; spec refs (R-ISSUE-008.C2); `starting_label`, then an optional move to a given label; on a forge `client.create_issue` first, then the file with a baseline and `mark_written`, then `_push_issue` |
+| `api._mutate_local` | the write template: lock → read → `sync.prepare_write` → change → `modified`/`modified-by` → `mark_written` → commit → `_reindex_one` → optional `after` (outcome finish) → unlock → push |
+| `api._queue_guard` | R-ISSUE-017.C1; called by `label`, `edit`, `close`, `reopen` |
+| `api._finish_on_outcome` | R-ISSUE-018.C5, under the label write's lock |
+| `api._settle` | R-ISSUE-018.C8, on `queue` and `resume` |
+| `api.comment` | new comment file; then `feedback-provided` as a second commit (R-ISSUE-011) |
+| `api._push_issue` | after a write on a forge project: `sync_lock(timeout=5)`, `get_issue`, `sync_issues` for that one issue; never raises |
+| `model.check_lifecycle_transition` | human-only `approved`, implementation `approved` only from `in-review`, `implemented` needs a link, after-approval labels for agents |
+| `workqueue.run_is_alive` | `os.kill(pid, 0)`: gone → False, permission error → True, no pid → None |
+| `sync.reconcile` | phase A per issue: adopt (no baseline) or compare each of `SYNC_FIELDS` against the baseline; candidates go through `gate` |
+| `sync.execute` / `sync.record` | phases B and C: PATCH, labels, one metadata comment, unpushed comments; then move the baseline and stamp `forge-id` |
+| `migrate._resume_point` | how many forge numbers this migration already used, or the refusal |
+| `commits.History.__init__` | one `git log --exclude=issues --branches --exclude=*/issues --remotes --tags` |
+
+## Data flow
+
+```mermaid
+flowchart LR
+  CLI["sio / vio (A-ISSUE-1, A-ISSUE-13)"] --> API["issue operations (A-ISSUE-2)"]
+  HTTP["HTTP server (A-ISSUE-12)"] --> API
+  API --> MODEL["rules (A-ISSUE-3)"]
+  API -->|"lock, write, commit"| STORE["issues branch worktree (A-ISSUE-4)"]
+  API -->|"reindex one issue"| IDX[("issues.sqlite (A-ISSUE-5)")]
+  API -->|"push after write"| SYNC["sync engine (A-ISSUE-9)"]
+  SYNC --> FORGE["GitHub / Gitea REST (A-ISSUE-8)"]
+  SYNC --> STORE
+  API -->|"reads"| IDX
+  API --> COMMITS["commit indicator (A-ISSUE-11)"] --> GIT[("project git history")]
+```
+
+A read never touches the network: it is answered from the index (R-ISSUE-023). A write on a forge project
+commits locally, then pushes that one issue; a failed push leaves `pending` on the issue file
+(R-ISSUE-026).
+
+## Configuration
+
+- `~/.claude/specitout.json` (`runtime/specitout/config.py`): `issues.port` (4722), `issues.db`
+  (`~/.claude/specitout/issues.sqlite`), `issues.worktrees` (`~/.claude/specitout/worktrees`),
+  `tokens.github|gitea`, `forges.gitea`.
+- `.specitout/sdd.json`: `kind`, `project`, `forge`, `owner`, `repo`, `forgeChoice`, `labels`,
+  `github`/`gitea` (`apiBase`, `tokenEnv`, `agentAccounts`) (M-ISSUE-5).
+- Environment: `SPECITOUT_ACTOR`, `SPECITOUT_RUN`, `SPECITOUT_LOCK_TIMEOUT` (10 s), `SPECITOUT_NO_CLI_TOKEN`,
+  `SIO_PRETTY`, `GITHUB_TOKEN`/`GITEA_TOKEN` (or the `tokenEnv` name).
+
+## Files written
+
+| Where | What |
+|---|---|
+| `issues` branch: `issues/issue-NNNNN.md`, `issues/issue-NNNNN-CC.md` | issues and comments (M-ISSUE-1, M-ISSUE-2) |
+| `issues` branch: `queue.md`, `notes/note-NNNNN.md` | the work queue, page notes (M-ISSUE-3, M-ISSUE-4) |
+| `<worktrees>/<slug>-<hash>`, `.lock`, `.sync.lock` | the worktree and its two locks |
+| `issues.db` | the index |
+| `.specitout/sdd.json` | only by `forge --decline`, `migrate --apply`, `forge --create` (forge keys only) |
+| `~/.claude/specitout.json` | only by `sio config --set-token` (mode 0600) |
+
+## Error handling
+
+`IssueError` is a refusal (exit 1, HTTP 422); `UsageError` an argument error (exit 2); any other exception
+exits 1 with `TypeName: message` (HTTP 500 `internal error`). After a committed write, index and push
+failures are reported on standard error or in `sync`, never as the command's failure (ADR-ISSUE-2).
+Cancellation and settle-on-read comment after committing the queue, and report comment failures instead of
+raising.
+
+## Tests
+
+`runtime/tests/test_issues_local.py` (store, enforcement, CLI contract), `test_issues_spec14.py` (kinds,
+labels, feedback, anchors, notes), `test_issues_spec22.py` (starting labels, `approved`, `implemented`),
+`test_issues_spec124.py` (unsupported backend, settle on read, commit indicator, notes on implementation
+sites), `test_issues_priority.py`, `test_issues_tiers.py`, `test_issues_queue.py`, `test_issues_planned.py`,
+`test_issues_forge.py` (GitHub and Gitea against a stub forge), `test_issues_sync.py`,
+`test_issues_migrate.py`, `test_issues_server.py`; the shim through `vio` in
+`VibeItOut/tests/test_vibe.py` (`test_03_issues_and_run_control`).
+
+## Known debt
+
+- The forge clients and sync are exercised only against a stub forge (`UNVERIFIED AGAINST REAL SERVERS` in
+  `forge.py` and `sync.py`); there is no rate-limit or `Retry-After` handling beyond a 1 s pause between
+  migration creations on GitHub.
+- `under-review` is still the agent's starting label and a review outcome, although
+  `shared/policies/issues-client.md` lists it as retired.
+- `workqueue.ACTION_OUTCOMES` and `LATER` carry a `verify` action that `ACTIONS` does not offer.
+- The HTTP API's `POST /issues` and `PATCH /issues/{n}` do not pass `priority` or `depends_on`, and
+  `GET /issues` ignores the `priority` and `sync` filters the CLI has.
+- `api.queue_finish` checks `--outcome` against `--result done` twice.
+- Code comments cite requirement numbers of the earlier specification; the numbers kept here match where
+  the subject is the same; R-ISSUE-020 and R-ISSUE-022 (cited in comments) are folded into R-ISSUE-008 and
+  R-ISSUE-001, and R-ISSUE-019 (cited in `workqueue.py`) is the management app's.
 
 ## Revision history
 

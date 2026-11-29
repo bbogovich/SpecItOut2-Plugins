@@ -8,7 +8,147 @@ page_id: IMPL.VAULT
 
 # SIO-Vault knowledge vault
 
-TODO: how the code realizes this area.
+Realizes **A-VAULT-1 – A-VAULT-8** and the entities **M-VAULT-1 – M-VAULT-6**; implements
+R-VAULT-001 – R-VAULT-030. Python sources are in `runtime/specitout/vault/` (package `specitout.vault`,
+standard library only); the plugin's own files are in `SIO-Vault/`.
+
+## Modules
+
+| Module | Element | Responsibility |
+|---|---|---|
+| `cli.py`, `__main__.py` | A-VAULT-1 | Flag parsing, write-flag refusal, command dispatch, query ids, events after output |
+| `config.py` (in `runtime/specitout/`) | A-VAULT-1 | Configuration resolution shared with `sio` (R-VAULT-029) |
+| `indexer.py` | A-VAULT-2 | Walk, parse, upsert nodes, edges, tags, keywords, projects, issues, full text; chunks via `vectors` |
+| `frontmatter.py`, `semantics.py`, `jscompat.py` | A-VAULT-2 | Front-matter subset of YAML, wikilinks, tags; the closed vocabulary; JS-compatible JSON, rounding and collation |
+| `db.py`, `pgstore.py`, `pgwire.py` | A-VAULT-2 | SQLite schema and migrations; PostgreSQL translation, full text and vectors; the protocol-3 client |
+| `query.py`, `brief.py`, `inspection.py` | A-VAULT-3 | Search, hybrid seeds, expansion, path, route, read, inventories, stats, doctor, session check; `--brief`; tree, schema, sql |
+| `capture.py`, `edit.py`, `meta.py`, `organize.py`, `staleness.py`, `projects.py` | A-VAULT-4 | Every write: capture, links, edit, meta, move, delete, merge, relink, inbox, terms, superseding, projects |
+| `vectors.py`, `enrich.py`, `enrich_prompt.md` | A-VAULT-5 | Chunks, the embedder client, thresholds, near-copy check, similar pairs, reranker; enrichment keys |
+| `querylog.py`, `telemetry.py`, `curation.py`, `proposals.py` | A-VAULT-6 | Query transactions and feedback; daily event log and publishing; the curation report; the proposals ledger |
+| `server.py`, `watch.py` | A-VAULT-8 | `serve` (loopback HTTP) and `watch` (polling re-index) |
+| `SIO-Vault/scripts/vault_hook.py`, `hooks/hooks.json`, `policies/`, `skills/`, `agents/`, `bin/` | A-VAULT-7 | Session hooks, policies, skills, agents, launchers |
+| `SIO-Vault/native/vg-embed/main.swift`, `native/vg-embed-py/vg_embed.py`, `scripts/setup_embedder.sh` | A-VAULT-5 | The optional embedders and their installer |
+| `SIO-Vault/templates/vault-postgres/` | A-VAULT-2 | Docker template for the PostgreSQL store |
+
+## Key symbols
+
+| Symbol | Where | Notes |
+|---|---|---|
+| `main(argv) -> int` | `cli.py` | `emit` sets exit 2 for an `error` result; `emit_query` adds `queryId`, records the transaction, prints (shaped by `brief_context`), then publishes the event |
+| `unknown_write_flag(command, flags)` | `cli.py` | `WRITE_FLAGS` per write command; R-VAULT-003.C7 |
+| `load_config(overrides)` | `config.py` | precedence flags → env → file → defaults; `store`, `exclude` normalisation |
+| `index_vault(cfg, full, paths, embedder, backfill)` | `indexer.py` | one transaction per note; whole-vault pass removes vanished notes and runs the vector catch-up |
+| `resolve_link(target, source, name_index)` | `indexer.py` | relative, path, suffix, file name, longest shared folder prefix (R-VAULT-004.C7) |
+| `RELATIONS`, `LEGACY_RELS`, `is_hub` | `semantics.py` | closed vocabulary with weight, inverse, group; hub rule (R-VAULT-008.C1) |
+| `_Scope` | `query.py` | exclusions, daily logs, keyword scope, hubs skipped (reported in `hubs_skipped`) |
+| `search` / `_search_pass` | `query.py` | bm25 AND then OR (or coverage), tag rows, exact file name, score factors (R-VAULT-007) |
+| `_hybrid_seeds_one` | `query.py` | full-text list (50) + vector list (300 hits, floor) fused by RRF k = 60; weak match; reranker |
+| `neighborhood` | `query.py` | best-first expansion, hop decay 0.6, `relates-to` cap 0.5, `--skip` (R-VAULT-009) |
+| `context` | `query.py` | recency branch for handoff questions, else hybrid seeds; expansion depth 1, limit 10; `next` |
+| `route` | `query.py` | Dijkstra on `−ln(weight × decay)`, `ROUTE_MIN_LINK` 0.6, `ROUTE_MIN_STRENGTH` 0.02 |
+| `read_note` | `query.py` | `[VAULT-START …]` fencing, `--section`, `--raw` hash |
+| `capture_note` | `capture.py` | routing, links check, near-copy check, write, backlinks, supersede, reindex, warnings |
+| `check_link_targets`, `_check_relates_to` | `capture.py` | R-VAULT-017.C1–C2, before any write |
+| `edit_note` | `edit.py` | hash check, link validation of added links only, near-copy check |
+| `meta_note`, `_set_field` | `meta.py` | in-place rewrite of one front-matter field |
+| `move_note`, `delete_note`, `merge_notes`, `retarget_text` | `organize.py` | dry run unless `apply`; `.trash/<stamp>/` |
+| `mark_superseded`, `backfill` | `staleness.py` | `status:` line rewrite only |
+| `Embedder` | `vectors.py` | one `vg-embed` process per invocation; JSON lines `texts` / `search` / `pairs` / `rerank` |
+| `thresholds(db, cfg)` | `vectors.py` | model profile → index calibration → config → environment |
+| `write_check` | `vectors.py` | refuse at `duplicate`, `nearCopy` and `similar` suggestions (R-VAULT-019) |
+| `enrich.run`, `spawn_auto` | `enrich.py` | loopback check, lock, thread pool, append key file, reindex |
+| `querylog.record`, `feedback`, `record_read` | `querylog.py` | `~/.specitout/vault-log.sqlite` (M-VAULT-5) |
+| `publish_event` | `telemetry.py` | `O_APPEND` line + non-daemon thread POST, 250 ms |
+| `curation_report` | `curation.py` | aggregates `viaPath` / `viaRel`, hubs, zero and any-term queries |
+
+## Data flow
+
+```mermaid
+flowchart LR
+  subgraph Session
+    H[vault_hook.py session-start] -->|stats, vectors status| CLI
+    A[agent] -->|context / capture / feedback| CLI[sio-vault cli.py]
+  end
+  CLI -->|reads| Q[query.py]
+  CLI -->|writes| W[capture / edit / meta / organize]
+  W -->|reindex paths| IX[indexer.py]
+  IX --> DB[(index: SQLite or PostgreSQL)]
+  IX --> V[vectors.py]
+  V <-->|JSON lines| E[vg-embed process]
+  Q --> DB
+  Q --> V
+  W --> V
+  CLI -->|queryId, results| QL[(vault-log.sqlite)]
+  CLI -->|query / note_created| EV[logs/vault-YYYY-MM-DD.jsonl]
+  EV --> CU[curation.py]
+  CLI -.->|POST /events| APP[desktop app :4721]
+  N[(vault Markdown notes)] --> IX
+  W --> N
+  EN[enrich.py] -->|loopback chat API| LM[local model]
+  EN --> KF[(index-keys.jsonl)]
+  KF --> IX
+```
+
+A `context` call: `cli.main` loads the configuration and store → `query.context` → `_hybrid_seeds_one`
+(`search` for the full-text list, `_vector_list` through the embedder for the vector list, RRF, optional
+`_rerank`) → `neighborhood` from the seeds → `emit_query` records the transaction, prints the answer (or its
+brief form) and publishes the event. A `capture`: `capture_note` validates links and keywords, routes the
+note, runs `write_check`, writes the file, adds backlinks, marks superseded notes, calls `index_vault` for the
+touched paths, then the CLI records the capture and starts `enrich --auto` detached.
+
+## Configuration
+
+`~/.claude/specitout.json` (R-VAULT-029): `vault`, `db`, `port`, `store`, `readOnlyPrefixes`, `exclude`,
+`ignoreDirs`, `memoryDir`, `dailyDir`, `inboxDir`, `projectsDir`, `maxFtsBytes`, `logs`, `monitor`, `logDb`,
+`analysisDir`, `embedder` (`command`, `model`, `enabled`, `vectorFloor`, `weakAt`, `queryPrefix`),
+`reranker`, `enrichment` (`file`, `url`, `models`, `workers`, `auto`, `allowRemote`), `chunking.prefix`,
+`contextFormat`, `ranking`, `fusion`, `weakMatch`, `phraseFirst`, `entityLinking`. Environment switches are
+listed in `sio-vault help` (`VG_*`); the experiments (`VG_FUSION`, `VG_WEAK`, `VG_PHRASE_FIRST`, `VG_RERANK`,
+`VG_FTS_RANKING`, `VG_PG_*`) stay off by default until measured.
+
+## Files written
+
+| File | Writer |
+|---|---|
+| notes under the vault (never under `readOnlyPrefixes`) | write path |
+| `<vault>/.trash/<YYYYMMDD-HHMMSS>/…` | `delete`, `merge --apply` |
+| `~/.specitout/vault-graph.sqlite` (or the PostgreSQL database) | indexer, vectors |
+| `<index>-keys.jsonl` | `enrich` |
+| `~/.specitout/vault-log.sqlite` | query log |
+| `~/.claude/specitout/logs/vault-YYYY-MM-DD.jsonl` | telemetry |
+| `~/.specitout/analysis/proposals.jsonl` | proposals |
+| `~/.specitout/vectors-sync.lock`, `~/.specitout/enrich.lock` | session hook, `enrich` |
+| `~/.claude/specitout.json` | `config --init` only |
+
+## Error handling
+
+Every failure in a command becomes `{"error": …}` with exit 2 (`emit_error`); `CaptureError` carries the
+write path's refusals. Indexing catches per note (`WARN` on stderr). Telemetry, the query log, the near-copy
+check and the enrichment spawn swallow their own failures so a command never fails because of them. An
+unavailable embedder is a reason string, never an exception to the caller. The hooks catch everything and exit
+0. The PostgreSQL store raises one `Vault store unavailable` message naming the fix.
+
+## Tests
+
+`runtime/tests/test_vault_*.py` and `runtime/tests/test_vectors.py`, on the fixture in
+`runtime/tests/vaultfixture.py` (a synthetic vault, a throwaway index and `VG_LOG_DB`). The vector and
+PostgreSQL cases skip when no embedder or store is installed. Each requirement's `TC-n` names its tests; the
+hooks, the HTTP server's statuses and the watcher have none.
+
+## Known debt
+
+- `sio-vault serve` passes no configuration into the query options, so `/context` runs full-text only (no
+  vector list, no project alias resolution) and assigns no `queryId` (R-VAULT-028).
+- `sio-vault serve` and `sio-vault config` return the whole effective configuration, including the `tokens`
+  object (forge API tokens) when one is set.
+- The watcher runs a whole-vault pass only when a batch indexed and skipped nothing, so a deletion batched with
+  an edit leaves the deleted note in the index until the next full pass (noted in
+  `test_vault_indexer.py`).
+- Hints and the `next` command still spell `vg`, the legacy alias.
+- `templates/vault-postgres/README.md` says `vector(384)`; the dimension follows the model (768 for
+  arctic-embed-m).
+- Code comments cite R-VAULT-0nn numbers of the earlier specification (SRC-17), which this specification
+  renumbered; the prose of each requirement names the earlier number it carries.
 
 ## Revision history
 

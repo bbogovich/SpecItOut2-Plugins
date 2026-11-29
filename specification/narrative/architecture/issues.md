@@ -8,7 +8,13 @@ page_id: ARCH.ISSUE
 
 # Architecture: Issue client
 
-TODO: the modules, stored entities and decisions of this area.
+The issue client is a standard-library Python package, `runtime/specitout/issues/`, with two front ends — the
+`sio` command line (A-ISSUE-1) and a loopback HTTP server (A-ISSUE-12) — over one set of operations
+(A-ISSUE-2). Those operations use a pure rules module (A-ISSUE-3), the branch store (A-ISSUE-4), a
+rebuildable SQLite index (A-ISSUE-5), project resolution (A-ISSUE-6), the queue logic (A-ISSUE-7), and, for
+forge projects, the REST clients (A-ISSUE-8), the two-way sync engine (A-ISSUE-9) and forge choice and
+migration (A-ISSUE-10). The commit indicator (A-ISSUE-11) reads git. VibeItOut runs the same client through
+a shim (A-ISSUE-13).
 
 <!-- slot: elements -->
 

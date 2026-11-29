@@ -8,7 +8,10 @@ page_id: REF.1
 
 # Book references (sio-ref)
 
-TODO: what this page specifies.
+What `sio-ref` does: building the reference index from the library folder (R-REF-001), reading EPUB and PDF
+books into sections (R-REF-002), searching sections (R-REF-003), browsing and reading them, with the policy
+passage that tells agents when to (R-REF-004), and the output contract, statistics and optional summaries
+(R-REF-005). Its single module is A-REF-1 on the [architecture page](architecture/references.md).
 
 <!-- slot: reqs -->
 

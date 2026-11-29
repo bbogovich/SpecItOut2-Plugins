@@ -8,7 +8,10 @@ page_id: PLUG.1
 
 # Plugin packaging and shared infrastructure
 
-TODO: what this page specifies.
+The build and release of the plugins (`build.py` and each plugin's build step), the launchers and the setup
+check, the client's output contract, the policy guard (`sio-policy`), delegation (`sio-delegate`), cost
+recording (`sio-cost`) and the OpenCode installer. In VibeItOut every `sio…` command named here is `vio…`
+(R-PLUG-003). The modules are on the architecture page (ARCH.PLUG).
 
 <!-- slot: reqs -->
 

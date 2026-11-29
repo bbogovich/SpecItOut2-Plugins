@@ -1,0 +1,22 @@
+---
+id: R-VAULT-010
+title: Handoff questions, brief answers and alternative phrasings
+status: active
+version: 0.2.0
+rev: 0
+page: VAULT.1
+slot: reqs
+order: 10
+source: [F-VAULT-3]
+constrained_by: [A-VAULT-3]
+requires: [R-VAULT-009]
+reverse_engineered: true
+hash: ba38706e2b92
+---
+
+C1: A query that names a handoff (`handoff`, `re-entry`, `left off`, `leave off`, `last session`, `previous session`, `where did we`, `where were we`, `pick up where`) MUST, in `search` and in a hybrid `context`, match its subject (the query without its handoff words, plus the `--project` ids) against every note including daily logs, and return the matches newest first: those updated in the last 45 days before older ones, and within a day the daily log first.
+C2: Such an answer MUST carry `recency` (the subject and the order) and, in `context`, `retrieval.mode` `recency`.
+C3: `context --brief` (or `VG_BRIEF=1`, or `contextFormat: "brief"` in the configuration) MUST print only `queryId`, `query`, `retrieval` (mode, best similarity, weak match), `matches` (path, title, type, a status other than active, confidence, section, similarity, and a summary of at most 220 characters unless it restates the title), `linked` (path, title, `via` as `<relation> from <note>`, a summary of at most 140 characters), `hubs_skipped`, `hint` and `next`.
+C4: The query log MUST record the full context answer whether or not `--brief` shaped what was printed.
+C5: `context --also "A | B"` MUST seed from the question and up to three alternative phrasings, fused by reciprocal rank, and MUST report the answer as weak only when every phrasing is weak.
+C6: `--entity-links` (or `VG_ENTITY=1`, or `entityLinking` in the configuration) MUST add to the fusion, as a third list, the notes whose short title (at most four words, at least two of them content words of six or more letters in all) the query contains word for word.

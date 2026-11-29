@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.2.0 | 2026-11-29 | `FEAT.DOCS`, `FEAT.ISSUE`, `FEAT.LIFE`, `FEAT.PLUG`, `FEAT.REF`, `FEAT.VAULT`, `FEAT.VIBE` | First content: the plugins' features, reverse-engineered from the code and migrated from the earlier definition where still accurate |
 | 0.1.0 | 2026-01-01 | `index.md`, `meta/change-history.md` | Initialized. |
 
 ## Revision history

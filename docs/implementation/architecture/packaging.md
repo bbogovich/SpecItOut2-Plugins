@@ -8,7 +8,124 @@ page_id: IMPL.PLUG
 
 # Plugin packaging and shared infrastructure
 
-TODO: how the code realizes this area.
+Realizes **A-PLUG-1** – **A-PLUG-8**, stores **M-PLUG-1** – **M-PLUG-5**; requirements R-PLUG-001 –
+R-PLUG-023; decisions ADR-PLUG-1 – ADR-PLUG-5.
+
+## Modules
+
+| Path | Responsibility |
+|---|---|
+| `build.sh`, `build.py` | The release builder (A-PLUG-1, R-PLUG-001 – R-PLUG-007): stage, rename, merge registries, run build steps and tests, strip, validate, release, write the marketplace. |
+| `SpecItOut/scripts/build_plugin.py` | SpecItOut build step (A-PLUG-2, R-PLUG-008): agents from `src/agents/`, skills from `src/skills.py`, runtime bundle, skill checks, policy audit, smoke test. |
+| `VibeItOut/scripts/build_vibeitout.py` | VibeItOut build step (R-PLUG-009): runtime bundle with `vio` messages, agents and skills, word budgets, policy audit, smoke test. |
+| `SIO-Vault/scripts/build_sio_vault.py` | SIO-Vault build step (R-PLUG-010): the vault part of the runtime only, no `sio-policy` references, smoke test of the vault commands and hook. |
+| `*/.claude-plugin/plugin.json`, `marketplace.json` | Manifests (M-PLUG-1) and the marketplace template (M-PLUG-3). |
+| `shared/bin/_py.sh`, `shared/bin/sio-*`, `SpecItOut/bin/sio`, `SpecItOut/bin/sio-opencode`, `SIO-Vault/bin/sio-vault-opencode` | Launchers (A-PLUG-3, R-PLUG-011). |
+| `SpecItOut/scripts/route.sh`, `SpecItOut/scripts/check_setup.sh` | Routing by project kind (R-PLUG-012) and the setup check (R-PLUG-013). |
+| `shared/scripts/policy.py`, `shared/hooks/hooks.json`, `*/policies/registry.json` | Policy guard (A-PLUG-4, R-PLUG-015 – R-PLUG-019) and its registries (M-PLUG-2). |
+| `shared/scripts/delegate.py` | Delegation runner (A-PLUG-5, R-PLUG-020, R-PLUG-021). |
+| `shared/scripts/cost.py` | Cost recorder (A-PLUG-6, R-PLUG-022). |
+| `runtime/specitout/hosts/opencode.py` | OpenCode installer (A-PLUG-7, R-PLUG-023). |
+| `runtime/specitout/sio.py` | Client command line (A-PLUG-8, R-PLUG-014). |
+| `shared/policies/agent-contract.md`, `delegation.md`, `dependencies.md` | The policies this area maintains: rules every agent run keeps, model allocation and delegation, third-party dependencies. |
+
+## Build data flow
+
+```mermaid
+flowchart LR
+  T["tests/test_*.py"] --> S
+  SRC["SpecItOut/, VibeItOut/, SIO-Vault/"] --> S["assemble into release/.staging/PLUGIN"]
+  SH["shared/"] -->|specitout, vibeitout; renamed for vibeitout| S
+  S --> B["scripts/build_*.py --runtime runtime/"]
+  RT["runtime/specitout"] --> B
+  B --> PT["staged tests/"]
+  PT --> ST["strip, claude plugin validate --strict"]
+  ST --> SAME{"release/PLUGIN/VERSION exists?"}
+  SAME -->|identical| KEEP[unchanged]
+  SAME -->|different| FAIL[fail: bump the version]
+  SAME -->|no| MOVE[move stage]
+  KEEP --> CUR["current links to VERSION"]
+  MOVE --> CUR
+  CUR --> MP["release/.claude-plugin/marketplace.json"]
+```
+
+## Key symbols
+
+| Symbol | Where | Notes |
+|---|---|---|
+| `PLUGINS`, `COMMANDS` | `build.py` | plugin id → (folder, takes shared/, build script); command prefix per plugin (`vio` for VibeItOut). |
+| `CMD_NAME`, `rename_commands(rel, data, prefix)` | `build.py` | the command-name pattern (R-PLUG-003); `bin/sio*` paths renamed; `templates/` and non-UTF-8 untouched. |
+| `assemble(plugin, src, use_shared, out, shared)` | `build.py` | copies own files, then shared files (renamed), refuses a path in both, writes the merged registry. |
+| `merge_registry(own, shared, plugin)` | `build.py` | adds `origin`, applies `extend`, refuses clashes (R-PLUG-004). |
+| `strip(out)`, `same_tree(a, b)`, `main()` | `build.py` | R-PLUG-005; byte and exec-bit comparison (R-PLUG-006); the sequence of R-PLUG-001. |
+| `gen_agents(version)`, `check_skills()` | both build steps | agent generation from `src/agents/registry.json`, `bodies/`, `shared/`; skill checks (80 lines in SpecItOut, word budgets in VibeItOut). |
+| `bundle_runtime`, `smoke` | `build_vibeitout.py` | runtime copy without `mcp`, `vio` message rewrite; launcher smoke test. |
+| `bundle`, `verify`, `smoke` | `build_sio_vault.py` | `RUNTIME_FILES` and `RUNTIME_TREES`; `sio-policy` check; vault command smoke test. |
+| `decide(ev)`, `normalize(ev)` | `policy.py` | host-neutral guard decision; tool-name aliases `TOOL_ALIASES`, path keys `PATH_KEYS`. |
+| `NEED_RE`, `store()`, `ctx_dir()`, `mark()`, `loaded()` | `policy.py` | `policy need|show` matcher; marks under `policy-sessions/<session>/<agent>/`. |
+| `generated_prefixes`, `item_folder`, `is_pending_new`, `LEDGER`, `HISTORY`, `PROFILE_EXEMPT` | `policy.py` | the edit refusals of R-PLUG-017. |
+| `session_start`, `start_text`, `reset`, `post_tool`, `audit` | `policy.py` | R-PLUG-018, R-PLUG-019. |
+| `FUNCTIONS`, `DEFAULTS`, `RESUME`, `CONTRACT`, `PEER` | `delegate.py` | function table, harness command templates, the result contract, the peer-review stance. |
+| `mode_of`, `build_argv`, `execute`, `read_result` | `delegate.py` | mode selection; argv with `{model}`, `{prompt}`, `{allowed}`, `{session}`; one run and its cost line. |
+| `current_transcript`, `read_events`, `segments`, `tally`, `usd`, `costs_path` | `cost.py` | transcript discovery, per-request usage, splitting at marks, pricing, costs file location. |
+| `convert_agent`, `Installer.plugin_link/agents/config_entries` | `opencode.py` | R-PLUG-023. |
+| `_Parser`, `run(argv)`, `main(argv)` | `sio.py` | usage errors as exceptions; one JSON document per call (R-PLUG-014). |
+
+## Configuration
+
+- `~/.claude/specitout.json`: `delegation.<function>` (`harness`, `model`, `mode`), `models.<agent>`,
+  `harnesses.<name>.command`, `pricing.<model>` (dollars per million tokens), `tokens` (written by
+  `sio config --set-token`, mode 0600).
+- `.specitout/sdd.json`: `kind` (routing, R-PLUG-012), `implementation.profiles` (guard, R-PLUG-017.C6).
+- `.specitout/docs.json`: `docs` and each tier's `docs_prefix` (generated paths), `ledger.costs` (costs file).
+- Environment: `SPECITOUT_PYTHON`, `SPECITOUT_SRC` (launchers); `SPECITOUT_DATA`, `CLAUDE_PLUGIN_DATA`,
+  `CLAUDE_ENV_FILE` (guard); `SPECITOUT_VIBEITOUT_ROOT`, `SIO_ROUTE_PRINT` (routing); `SPECITOUT_EXAMPLES`
+  (tests); `OPENCODE_CONFIG_DIR`; `SIO_PRETTY`.
+
+## Files written
+
+`release/` (M-PLUG-3); per project `.specitout/delegations/<id>/` (M-PLUG-4), `.specitout/.gitignore`,
+`.specitout/costs.jsonl` or the ledger's costs file (M-PLUG-5) and its `index.md`; the guard's marks under
+`~/.cache/specitout/policy-sessions/` (or the plugin data folder); `~/.local/bin/sio*` wrappers and the managed
+block of the host's global instructions file (only with `check_setup.sh --repair`); OpenCode's `plugins/`,
+`agents/` and `opencode.json`.
+
+## Error handling
+
+The release builder collects failures and releases nothing until every plugin passes (R-PLUG-001.C7,
+R-PLUG-006.C4). The policy hooks catch every exception and allow the call (R-PLUG-018.C7). The client turns
+every error into JSON (R-PLUG-014). The delegation runner records failures in `status.json` rather than
+raising (R-PLUG-021.C4, C5).
+
+## Tests
+
+| Test | Covers |
+|---|---|
+| `tests/test_build.py` | `assemble`, `merge_registry`, `strip`, `same_tree` on scratch folders (R-PLUG-002, R-PLUG-004 – R-PLUG-006). Run by `build.py` before staging. |
+| `SpecItOut/tests/test_policy_guard.py` | hooks, host-neutral commands, other hosts' tool names, edit refusals, profiles (R-PLUG-015 – R-PLUG-018). Needs the example specification (`SPECITOUT_EXAMPLES`). |
+| `SpecItOut/tests/test_delegate.py` | modes, model lookup, a background run through needs-input to done with a stand-in harness (R-PLUG-020, R-PLUG-021). |
+| `SpecItOut/tests/test_launchers.py` | every staged launcher through a symlink, `route.sh`, `check_setup.sh --repair` (R-PLUG-011 – R-PLUG-013). Runs only in the build's staging folder, where the plugins are siblings. |
+| `runtime/tests/test_opencode_host.py` | agent conversion, global and project installs, hand-written agents (R-PLUG-023). |
+| `runtime/tests/test_issues_local.py` (`TestCliContract`) | JSON on stdout for success, errors and usage (R-PLUG-014). |
+
+The plugin tests run against the staged plugin during `./build.sh`; `runtime/tests` is run separately
+(`cd runtime/tests && python3 -m unittest discover -p 'test_*.py'`), not by the build.
+
+## Known debt
+
+- `build.py` checks `marketplace.json` for missing entries only after the new versions have been moved into
+  `release/`, so that failure leaves the releases in place without a marketplace update (R-PLUG-007.C3).
+- A subprocess exceeding the 900-second limit in `build.py` raises an uncaught `TimeoutExpired` instead of
+  being reported as a failure.
+- `rename_commands`, the release step and the cost recorder have no automated tests.
+- The SIO-Vault build step smoke-tests the developer's real vault, so a build on a machine without one fails.
+- `shared/bin/_py.sh` comments mention `scripts/build_plugin.sh` and `<repo>/python`, and
+  `shared/policies/registry.json`'s `_comment` mentions `sync_shared.py`; neither exists any more.
+- `policy.py` `session_start` holds a dead `if False: pass`.
+- `sio config` goes to `scripts/stages.py`, so the client's own `config --set-token` is reachable only through
+  `python -m specitout.sio config`.
+- VibeItOut has no OpenCode launcher (`vio-opencode`), and SpecItOut's OpenCode adapter header still names an
+  old `opencode/install.py`.
 
 ## Revision history
 

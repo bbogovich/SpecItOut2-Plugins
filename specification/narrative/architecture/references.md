@@ -8,7 +8,9 @@ page_id: ARCH.REF
 
 # Architecture: Book references (sio-ref)
 
-TODO: the modules, stored entities and decisions of this area.
+One module, A-REF-1: the `sio-ref` client in `runtime/specitout/ref/` with its PDF helper in
+`SIO-Vault/native/ref-pdf/`. It stores books and sections (M-REF-1) in its own SQLite index and runs no model
+while indexing (ADR-REF-1).
 
 <!-- slot: elements -->
 

@@ -8,7 +8,10 @@ page_id: ARCH.PLUG
 
 # Architecture: Plugin packaging and shared infrastructure
 
-TODO: the modules, stored entities and decisions of this area.
+Eight modules: the release builder and the per-plugin build steps produce the releases; the launchers, the
+policy guard, the delegation runner, the cost recorder, the OpenCode installer and the client command line
+ship inside them. The stored entities are the plugin manifest, the policy registry, the release folder, the
+delegation run folder and the cost record.
 
 <!-- slot: elements -->
 

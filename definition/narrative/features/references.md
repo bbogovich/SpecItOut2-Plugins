@@ -8,7 +8,10 @@ page_id: FEAT.REF
 
 # Features: Book references (sio-ref)
 
-TODO: what this area offers its users.
+`sio-ref` gives agents the developer's own book library as a reference: a model-free index of every EPUB and
+PDF, built from each book's table of contents (F-REF-1), and commands to search, browse and read the sections
+that answer a question, fenced as untrusted text and cited (F-REF-2). It ships with the SIO-Vault plugin and
+is asked for general techniques and concepts, while the vault holds what was worked out in the project.
 
 <!-- slot: features -->
 

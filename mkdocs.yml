@@ -34,6 +34,7 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_code_format
 
 nav:
+  - Home: index.md
   - Definition:
       - Home: definition/index.md
       - Features:
@@ -66,6 +67,7 @@ nav:
       - Change history: specification/meta/change-history.md
   - Implementation:
       - Home: implementation/index.md
+      - Requirements status: implementation/requirements-status.md
       - Architecture:
           - Overview: implementation/architecture/index.md
           - SIO-Vault knowledge vault: implementation/architecture/vault.md
