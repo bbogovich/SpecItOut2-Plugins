@@ -1,0 +1,65 @@
+{
+  "project": "SpecItOut Plugins",
+  "kind": "prototype",
+  "forge": "none",
+  "docs": {
+    "branch": "docs",
+    "worktree": "../Plugins.docs",
+    "tiers": [
+      "definition",
+      "specification",
+      "implementation"
+    ]
+  },
+  "tiers": {
+    "definition": {
+      "repository": "../Plugins.docs",
+      "source": "definition/",
+      "version": "definition/VERSION",
+      "docs": "docs/",
+      "docsPrefix": "definition/"
+    },
+    "specification": {
+      "repository": "../Plugins.docs",
+      "source": "specification/",
+      "version": "specification/VERSION",
+      "docs": "docs/",
+      "docsPrefix": "specification/"
+    },
+    "implementation": {
+      "repository": "."
+    }
+  },
+  "spec": "../Plugins.docs/docs/specification",
+  "review": {
+    "preset": "prototype"
+  },
+  "health": {
+    "audit_every": 10,
+    "thresholds": "defaults"
+  },
+  "labels": [
+    {
+      "name": "refactor",
+      "description": "Behaviour-preserving change, usually filed by an auditor"
+    }
+  ],
+  "implementation": {
+    "kind": "other",
+    "language": "python",
+    "platforms": [],
+    "framework": null,
+    "targets": [],
+    "dependencies": [],
+    "template": "generic",
+    "profiles": [
+      "impl-common"
+    ],
+    "build": "./build.sh",
+    "test": "./build.sh && (cd runtime/tests && python3 -m unittest discover -p 'test_*.py')",
+    "site": {
+      "branch": "docs",
+      "worktree": "../Plugins.docs"
+    }
+  }
+}

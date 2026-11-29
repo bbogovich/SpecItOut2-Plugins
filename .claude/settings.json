@@ -1,0 +1,19 @@
+{
+  "enabledPlugins": {
+    "vibeitout@specitout-plugins": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(./build.sh:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git status:*)",
+      "Bash(sio-vault:*)",
+      "Bash(vio-cost:*)",
+      "Bash(vio-docs:*)",
+      "Bash(vio-policy:*)",
+      "Bash(vio:*)"
+    ]
+  }
+}
