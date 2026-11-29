@@ -106,12 +106,30 @@ class TestLibrary(unittest.TestCase):
         with open(os.path.join(self.root, "Architecture", "queues.pdf"), "wb") as f:
             f.write(b"%PDF-1.4 not used")
         make_epub(os.path.join(self.root, "Fiction", "novel.epub"), " (fiction)")
+        cfg = os.path.join(self.tmp.name, "specitout.json")      # `ref` settings come from the configuration
+        with open(cfg, "w") as f:
+            json.dump({"ref": {"exclude": ["Fiction"]}}, f)
+        self.saved_cfg = os.environ.get("VG_CONFIG")
+        os.environ["VG_CONFIG"] = cfg
         self.db = L.open_db(os.path.join(self.tmp.name, "ref.sqlite"))
         self.res = L.build(self.db, self.root)
 
     def tearDown(self):
         self.db.close()
         self.tmp.cleanup()
+        if self.saved_cfg is None:
+            os.environ.pop("VG_CONFIG", None)
+        else:
+            os.environ["VG_CONFIG"] = self.saved_cfg
+
+    def test_build_without_a_library_folder_says_where_to_set_it(self):
+        with open(os.environ["VG_CONFIG"], "w") as f:
+            json.dump({}, f)
+        db = L.open_db(os.path.join(self.tmp.name, "empty.sqlite"))
+        try:
+            self.assertIn("ref.root", L.build(db)["error"])
+        finally:
+            db.close()
 
     def test_build_prefers_epub_and_skips_excluded_folders(self):
         self.assertEqual((self.res["titles"], self.res["indexed"], self.res["failed"]), (1, 1, []))
@@ -135,7 +153,10 @@ class TestLibrary(unittest.TestCase):
         self.assertEqual(s["match_mode"], "all terms")
         self.assertEqual(s["results"][0]["id"], "queues/2")
         self.assertEqual(s["results"][0]["section"], "1. Backpressure > Load Shedding")
-        self.assertEqual(L.search(self.db, "jitter zeppelin")["match_mode"], "any term")
+        none = L.search(self.db, "jitter zeppelin")      # no all-terms match: nothing, and a hint
+        self.assertEqual((none["match_mode"], none["count"]), ("none", 0))
+        self.assertIn("catalog", none["hint"])
+        self.assertEqual(L.search(self.db, "jitter zeppelin", loose=True)["match_mode"], "any term")
         os.environ["SIO_REF_RANK"] = "v2"
         try:
             self.assertEqual(L.search(self.db, "jitter zeppelin")["match_mode"], "none")      # no one-term fallback

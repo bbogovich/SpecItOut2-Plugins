@@ -403,3 +403,21 @@ def note_pairs(db, lo, hi):
 
 def vec_param(blob):
     return None if blob is None else _vec_text(blob)
+
+
+def set_vector_dim(db, dim: int) -> None:
+    """Retype the vector columns for an embedding model of another dimension (0.13: bge-small 384 →
+    arctic-embed-m 768). Called by vectors.check_model after it has cleared every vector, so no value is
+    converted; the HNSW indexes are rebuilt on the new type."""
+    dim = int(dim)
+    row = db.get("SELECT format_type(atttypid, atttypmod) AS t FROM pg_attribute "
+                 "WHERE attrelid = 'chunks'::regclass AND attname = 'vec'")
+    if row and row["t"] == f"vector({dim})":
+        return
+    db.run("DROP INDEX IF EXISTS idx_chunks_hnsw")
+    db.run("DROP INDEX IF EXISTS idx_note_vectors_hnsw")
+    db.run("DELETE FROM note_vectors")
+    db.run(f"ALTER TABLE chunks ALTER COLUMN vec TYPE vector({dim}) USING NULL")
+    db.run(f"ALTER TABLE note_vectors ALTER COLUMN vec TYPE vector({dim}) USING NULL")
+    db.run("CREATE INDEX IF NOT EXISTS idx_chunks_hnsw ON chunks USING hnsw (vec vector_cosine_ops)")
+    db.run("CREATE INDEX IF NOT EXISTS idx_note_vectors_hnsw ON note_vectors USING hnsw (vec vector_cosine_ops)")

@@ -12,7 +12,8 @@ vault-capture), hooks and commands (sio-vault, vg, vault-policy) live here and n
 VibeItOut rely on it being enabled.
 
 Only the vault client's Python package is copied, from the repository's runtime/ (the single Python source):
-specitout/__init__.py, specitout/config.py, specitout/vault/ and specitout/hosts/ → lib/specitout.
+specitout/__init__.py, specitout/config.py, specitout/vault/, specitout/hosts/ and specitout/ref/ (the book
+reference client, sio-ref) → lib/specitout.
 
 1. Bundles those files from --runtime.
 2. Checks that no skill, agent or policy refers to sio-policy (SpecItOut's), and smoke-tests bin/ and the hook.
@@ -29,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNTIME_FILES = ["specitout/__init__.py", "specitout/config.py"]
-RUNTIME_TREES = ["specitout/vault", "specitout/hosts"]
+RUNTIME_TREES = ["specitout/vault", "specitout/hosts", "specitout/ref"]
 
 
 def walk(base: Path) -> list[Path]:
@@ -57,7 +58,7 @@ def verify() -> list[str]:
 
 def smoke() -> list[str]:
     errs = []
-    for cmd in (["bin/sio-vault", "stats"], ["bin/vg", "stats"]):
+    for cmd in (["bin/sio-vault", "stats"], ["bin/vg", "stats"], ["bin/sio-ref", "stats"]):
         r = subprocess.run([str(ROOT / cmd[0]), *cmd[1:]], capture_output=True, text=True, timeout=30)
         try:
             json.loads(r.stdout)

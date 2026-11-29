@@ -60,15 +60,36 @@ def vector_line() -> str:
         if not fresh:
             LOCK.parent.mkdir(parents=True, exist_ok=True)
             LOCK.write_text(str(os.getpid()))
-            subprocess.Popen([str(VAULT), "vectors", "sync", "--quiet"], stdin=subprocess.DEVNULL,
+            # the vector catch-up, then (0.13) keys for new and changed notes — only with a model the
+            # local server already has loaded, so a session never makes it load one
+            subprocess.Popen(["/bin/sh", "-c", '"$0" vectors sync --quiet; "$0" enrich --auto --quiet --limit 40',
+                              str(VAULT)], stdin=subprocess.DEVNULL,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             started = True
     except Exception:
         pass
     pending = st.get("chunks_pending") or 0
-    return (f"Vector retrieval: on ({st.get('chunks_embedded')} chunks"
+    model = os.path.basename(str(st.get("model_dir") or "").rstrip("/"))
+    line = (f"Vector retrieval: on ({st.get('chunks_embedded')} chunks, {model}"
             + (f", {pending} waiting" if pending else "") + ")"
             + ("; catch-up started in the background." if started else "."))
+    if st.get("upgrade"):
+        line += " Upgrade available: " + st["upgrade"] + "."
+    return line + keys_line()
+
+
+def keys_line() -> str:
+    """Enrichment keys (0.13): how many notes still lack current ones."""
+    try:
+        k = json.loads(subprocess.run([str(VAULT), "enrich", "status"], capture_output=True, text=True,
+                                      timeout=8).stdout)
+    except Exception:
+        return ""
+    if not isinstance(k, dict) or "notes" not in k:
+        return ""
+    todo = (k.get("missing") or 0) + (k.get("stale") or 0)
+    return (f" Enrichment keys: {k.get('current')}/{k.get('notes')} notes current"
+            + (f" ({todo} to generate: `sio-vault enrich`)" if todo else "") + ".")
 
 
 def state_text() -> str:

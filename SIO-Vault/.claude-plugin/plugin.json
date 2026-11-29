@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "sio-vault",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "SIO-Vault: the knowledge-vault graph for every session. Loads the vault retrieval and capture policies at session start, puts the vault client (sio-vault, alias vg) on the PATH, nudges uncaptured work at the end of a turn, and provides the vault-query, vault-capture and vault-maintain skills and the librarian, scribe and curator agents. The vault is the one named in ~/.claude/specitout.json. Enable globally; SpecItOut and VibeItOut are enabled per project.",
   "author": { "name": "DevTooling" },
   "license": "MIT",

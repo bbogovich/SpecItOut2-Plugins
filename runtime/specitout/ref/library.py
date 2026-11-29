@@ -14,9 +14,25 @@ import re
 import sqlite3
 import time
 
-DEFAULT_ROOT = "~/Library/Mobile Documents/com~apple~CloudDocs/Documents/Resources/Books"
 DEFAULT_DB = "~/.specitout/ref.sqlite"
-DEFAULT_EXCLUDE = ("Comics", "Fiction", "Art Instruction", "Woodworking")
+DEFAULT_EXCLUDE = ()
+
+
+def settings() -> dict:
+    """`ref` in the SpecItOut configuration (~/.claude/specitout.json, or VG_CONFIG):
+    {"root": <library folder>, "exclude": [<top-level folders to leave out>], "db": <index>}."""
+    p = os.path.expanduser(os.environ.get("VG_CONFIG") or "~/.claude/specitout.json")
+    try:
+        with open(p, encoding="utf-8") as fh:
+            r = json.load(fh).get("ref") or {}
+        return r if isinstance(r, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def configured_exclude() -> tuple:
+    ex = settings().get("exclude")
+    return tuple(ex) if isinstance(ex, list) else DEFAULT_EXCLUDE
 SCHEMA_VERSION = "1"
 
 SCHEMA = """
@@ -40,7 +56,7 @@ def tokens_of(text: str) -> int:
 
 
 def open_db(path: str | None = None, readonly: bool = False) -> sqlite3.Connection:
-    p = os.path.expanduser(path or os.environ.get("SIO_REF_DB") or DEFAULT_DB)
+    p = os.path.expanduser(path or os.environ.get("SIO_REF_DB") or settings().get("db") or DEFAULT_DB)
     if readonly:
         if not os.path.exists(p):
             raise FileNotFoundError(f"no reference index at {p}; run `sio-ref build`")
@@ -99,11 +115,18 @@ def _key(path: str, taken: set) -> str:
 
 # ── build ────────────────────────────────────────────────────────────────────
 
-def build(db, root: str | None = None, exclude=DEFAULT_EXCLUDE, only: str | None = None,
+def build(db, root: str | None = None, exclude=None, only: str | None = None,
           limit: int | None = None, force: bool = False, progress=None) -> dict:
     from .epub import read_epub
     from .pdf import read_pdf
-    root = os.path.expanduser(root or get_meta(db, "root") or os.environ.get("SIO_REF_ROOT") or DEFAULT_ROOT)
+    root = root or os.environ.get("SIO_REF_ROOT") or settings().get("root") or get_meta(db, "root")
+    if not root:
+        return {"error": "no library folder: set ref.root in ~/.claude/specitout.json, or pass --root"}
+    root = os.path.expanduser(root)
+    if not os.path.isdir(root):
+        return {"error": f"library folder not found: {root}"}
+    if exclude is None:
+        exclude = configured_exclude()
     t0 = time.time()
     items = discover(root, exclude)
     if only:
@@ -242,7 +265,10 @@ def book_ref(db, ref: str):
     return rows[0] if rows else None
 
 
-def search(db, q: str, book: str | None = None, category: str | None = None, limit: int = 10) -> dict:
+def search(db, q: str, book: str | None = None, category: str | None = None, limit: int = 10,
+           loose: bool = False) -> dict:
+    """Sections matching every term; with none, a loose any-term list only when `loose` is set — measured on
+    120 project-work queries (2026-11-28), 70 fell back to any term and none of those answered."""
     t0 = time.perf_counter()
     where, args = "", []
     if book:
@@ -272,6 +298,8 @@ def search(db, q: str, book: str | None = None, category: str | None = None, lim
         if rows:
             mode = names[m]
             break
+    if mode == "any term" and not loose:
+        rows = []
     scored = [(-r["score"], r) for r in rows]
     if rank != "v1" and rows:
         # a section in a book about the subject beats the same words in passing elsewhere
@@ -297,10 +325,14 @@ def search(db, q: str, book: str | None = None, category: str | None = None, lim
     for r in results:
         if r["id"].split("/")[0] not in [b["key"] for b in books]:
             books.append({"key": r["id"].split("/")[0], "title": r["book"]})
+    hint = ("Read a section: sio-ref read <id> (add --children for its subsections); a book's contents: "
+            "sio-ref toc <key>.")
+    if not results:
+        hint = ("No section has every term: the library probably does not cover this in these words. Try fewer "
+                "or other terms, or `sio-ref catalog \"<subject>\"` and a book's `toc`; `--loose` lists any-term "
+                "matches (rarely useful).")
     return {"query": q, "match_mode": mode if results else "none", "count": len(results), "results": results,
-            "books": books[:5], "ms": round((time.perf_counter() - t0) * 1000, 1),
-            "hint": "Read a section: sio-ref read <id> (add --children for its subsections); a book's contents: "
-                    "sio-ref toc <key>."}
+            "books": books[:5], "ms": round((time.perf_counter() - t0) * 1000, 1), "hint": hint}
 
 
 def catalog(db, q: str | None = None, category: str | None = None, limit: int = 40) -> dict:

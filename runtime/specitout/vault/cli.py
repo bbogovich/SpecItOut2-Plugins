@@ -122,6 +122,12 @@ MAINTENANCE
   vectors status|build|sync Chunk vectors (R-VAULT-043): status; build = embed the whole vault
                             (--reembed discards existing vectors); sync = catch up with notes changed
                             outside the client and embed chunks still without a vector
+  enrich [status] [--limit N] [--path P …] [--workers N] [--model M] [--auto]
+                            Enrichment keys (0.13): a local model (LM Studio) writes questions, queries
+                            and aliases per note into the index's key file; they are indexed as extra
+                            chunks and full-text terms. status = notes with current/stale/missing keys.
+                            --auto uses only an already-loaded model (run after captures and at session
+                            start). Read-only areas and daily logs are never sent; loopback servers only
   watch                     Reindex continuously as notes change
   serve                     HTTP API for the desktop app
   stats | doctor            Graph health (doctor also lists inbox notes without a project)
@@ -137,9 +143,13 @@ RETRIEVAL SIGNALS AND SWITCHES
   search/context results carry terms_matched (of `terms`); weak_match is set when no result covers
   more than one term of a several-term query (VP-9), and in hybrid when the best chunk similarity is
   below the weak-match level and no full-text match covers every term (VP-3).
-  Vector floor 0.60 and weak-match level 0.70 are bge-small's; an index can carry its own calibration
+  Vector floor and weak-match level are per model (arctic-embed-m 0.256 / 0.397 with key chunks, 0.245 /
+  0.367 without; bge-small 0.60 / 0.70); an index can carry its own calibration
   (runtime/eval/calibrate_thresholds.py --write), used while it holds that model. VG_VECTOR_FLOOR /
   VG_WEAK_AT [embedder.vectorFloor / embedder.weakAt] override both; `vectors status` shows the source.
+  Model: snowflake-arctic-embed-m-v1.5 once installed (setup_embedder.sh), else bge-small-en-v1.5;
+  [embedder.model] picks a model directory, VG_QUERY_PREFIX [embedder.queryPrefix] the query instruction.
+  Keys: VG_ENRICH=<file>|off [enrichment.file], default <index>-keys.jsonl beside the index.
   Experiments (environment, or the config key in brackets), measured with runtime/eval first:
   VG_FUSION=weighted [fusion]       hybrid lists weighted by their own confidence (VP-8)
   VG_WEAK=similarity [weakMatch]    the old weak_match rule (similarity alone)
@@ -459,6 +469,38 @@ def _num_or_none(flags, key):
         return None
 
 
+def _enrich_command(cfg, op, flags):
+    """vg enrich status | enrich [--limit N] [--path P …] [--workers N] [--model M] [--auto] [--quiet]."""
+    import sys as _sys
+    from . import enrich as E
+    from .db import open_db
+    if op == "status":
+        db = open_db(cfg["db"], readonly=True, create=False)
+        try:
+            return E.status(db, cfg)
+        finally:
+            db.close()
+    if isinstance(op, str):
+        raise ValueError(f"Unknown enrich operation: {op} (status, or no operation to generate)")
+    paths = flags.get("path")
+    paths = [p for p in (paths if isinstance(paths, list) else [paths]) if isinstance(p, str) and p] or None
+    quiet = truthy(flags.get("quiet"))
+    auto = truthy(flags.get("auto"))
+
+    def progress(i, n):
+        if not quiet and (i % 10 == 0 or i == n):
+            print(f"  {i}/{n} notes", file=_sys.stderr, flush=True)
+    try:
+        return E.run(cfg, paths=paths, limit=int(_num_flag(flags, "limit") or 0),
+                     workers=int(_num_flag(flags, "workers") or 0) or None,
+                     model=_flag(flags, "model") if isinstance(_flag(flags, "model"), str) else None,
+                     auto=auto, progress=progress)
+    except E.EnrichError as err:
+        if auto:   # a detached run after a capture: nothing loaded is not a failure
+            return {"skipped": str(err)}
+        return {"error": str(err)}
+
+
 def _vectors_command(cfg, op, flags):
     """vg vectors status | build [--reembed] | sync — the vector half of the index (R-VAULT-043).
     build: chunk and embed the whole vault (the initial load; --reembed discards existing vectors).
@@ -609,6 +651,8 @@ def main(argv=None) -> int:
             if cmd != "log" and result.get("status") == "created":
                 from .querylog import record_capture
                 record_capture(cfg, cmd, result.get("path") or "")   # VP-20
+                from .enrich import spawn_auto
+                spawn_auto(cfg, [result.get("path") or ""])           # 0.13: keys for the new note, detached
             publish_event(cfg, note_created_event(cmd, result))
 
         joined = " ".join(args)
@@ -784,6 +828,8 @@ def main(argv=None) -> int:
                     emit(PR.listing(cfg, opt("status"), opt("area")))
             elif command == "vectors":
                 emit(_vectors_command(cfg, a0, flags))
+            elif command == "enrich":
+                emit(_enrich_command(cfg, a0, flags))
             elif command in ("move", "delete", "merge", "relink", "supersessions", "inbox", "terms"):
                 emit(_organize_command(cfg, command, flags, list(args)))
             elif command == "superseded":

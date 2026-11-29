@@ -44,6 +44,10 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
     from .db import get_meta
     if not paths and get_meta(db, "keywordsFromTags") != "2":
         full = True
+    # 0.13: turning enrichment keys on (or pointing at another key file) re-chunks every note once.
+    keys_now = vectors._CHUNK["keys_path"] if vectors._CHUNK.get("keys") else ""
+    if not paths and (get_meta(db, vectors.KEYS_META) or "") != keys_now:
+        full = True
     vec_sum = {"embedded": 0, "pending_written": 0}
 
     if paths:
@@ -239,6 +243,8 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
         set_meta(db, "last_full_index", now_iso())
         if not paths:
             set_meta(db, "keywordsFromTags", "2")
+    if not paths:
+        vectors.record_keys(db)
     result = {**summary, "elapsed_ms": now_ms() - started, "vault": vault, "db": cfg["db"]}
     db.close()
     return result

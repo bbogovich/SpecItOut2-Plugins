@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.13.0 — 2026-11-29
+From the 2026-11-28 efficacy analysis: every client version re-measured on one frozen index and 233 real
+logged queries plus 120 project-work queries (runtime/eval/project_eval.py). Adopted: x2 (answer in the top 3
+on real queries 72.5 → 77.7, nDCG@5 0.603 → 0.645, precision@3 60.1 → 64.6, all significant; tokens unchanged).
+- **Embedding model: snowflake-arctic-embed-m-v1.5** (Apache-2.0, 768 dimensions) replaces bge-small-en-v1.5.
+  `scripts/setup_embedder.sh` fetches it (pinned revision, SHA-256 checked; `--model bge-small` for the old one).
+  The client uses it once installed and keeps bge-small until then (`vectors status` says `upgrade`). The model
+  change re-embeds every chunk on the next index (`sio-vault vectors build`, ~11 min for 2,600 notes on an M1
+  Max). Queries carry arctic's instruction prefix. Postgres stores retype their vector columns.
+- **Per-model levels.** The retrieval floor and weak-match level, the capture near-copy levels and the
+  curator's similar-pairs band are per model (`MODELS` in vectors.py): arctic 0.256 / 0.397 with key chunks
+  (0.245 / 0.367 without), calibrated by percentile match against bge-small; the index's own calibration and
+  the configuration still override them.
+- **Enrichment keys (doc2query).** `sio-vault enrich` has a local model write a summary, 3–5 questions, 3
+  queries and up to 8 aliases per note into `<index>-keys.jsonl` (resumable by content hash; read-only areas,
+  daily logs and hubs are never sent; loopback servers only unless `enrichment.allowRemote`). The indexer adds
+  them as extra chunks and full-text terms; key chunks are left out of note vectors, so near-copy checks
+  compare like for like. A capture starts a detached `enrich --auto` for the new note and session start runs
+  one after the vector catch-up; `--auto` only uses a model the server has already loaded. Turning keys on
+  re-chunks every note once. `enrich status` and the session-start line report notes without current keys.
+- **sio-ref**, the book reference client, ships with SIO-Vault: one FTS5 row per table-of-contents section of
+  every EPUB (NCX or nav) and PDF (outline via the PDFKit helper `scripts/setup_ref.sh`; 8-page windows
+  without one). `search`, `toc`, `read` (paged, wrapped in REF-START/REF-END), `catalog`, `build`
+  (incremental). Library folder from `ref.root` in the configuration. A search with no section matching every
+  term returns nothing and a hint (`--loose` for the old any-term list: 0 of 70 such fallbacks answered).
+  Measured: vault + books answer 25% of reference-type questions against 12% for either alone.
+- Policy: a **Book references** passage sends general technique, pattern and algorithm questions to `sio-ref`
+  by question kind (weak_match does not predict when the books help).
+- Experiments kept behind switches (measured, not adopted): `context --also` rephrasings (lower top-match
+  quality), chunk prefixes `lead` / `summary` (no gain), sio-ref `SIO_REF_RANK=v2` (no gain).
+
 ## 0.12.0 — 2026-11-25
 From the accepted proposals of the 2026-11-16 and 2026-11-25 analyses (ledger VP-7 … VP-25).
 - **Correct absences (VP-20).** `feedback <id> --absent` reports a lookup that found nothing because the vault

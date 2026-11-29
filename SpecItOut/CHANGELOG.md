@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.0-proposal.40 — 2026-11-29
+- Bundled runtime follows SIO-Vault 0.13.0 (arctic-embed-m vectors, enrichment keys, the sio-ref package); no change to this plugin's own commands.
+
 ## 2.0.0-proposal.39 — 2026-11-27
 - A lifecycle label refused at creation again says how the starting label is chosen (from the actor), and that an agent may file a complete issue at `ready`.
 

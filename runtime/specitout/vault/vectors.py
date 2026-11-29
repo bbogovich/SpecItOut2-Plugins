@@ -41,12 +41,12 @@ CHUNK_SCHEMA = """
   );
 """
 
-DEFAULT_MODEL = "bge-small-en-v1.5"
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 FENCE = re.compile(r"^\s*(```|~~~)")
 # R-VAULT-046, VP-5: refused at 0.97. At 0.95, 5 of 20 legitimate follow-ups (a note's first sections plus
 # new material) were refused; at 0.97, 3 of 20. Every real duplicate (20 of 20) still comes back as a
-# link-or-supersede suggestion (capture_eval.py, 2026-11-15).
+# link-or-supersede suggestion (capture_eval.py, 2026-11-15). These are bge-small's levels; MODELS has each
+# model's own.
 DUPLICATE_AT = 0.97
 LINK_OR_SUPERSEDE_AT = 0.90   # below the refusal: named as "link or supersede" rather than merely similar
 SIMILAR_PAIRS = (0.90, 0.97)  # R-VAULT-047
@@ -54,6 +54,55 @@ RRF_K = 60                   # R-VAULT-045
 WEAK_MATCH = 0.70     # below this best-chunk similarity a match is reported as weak (bge-small, calibrated in eval)
 VECTOR_FLOOR = 0.60   # vector hits below this never seed (bge-small, calibrated in eval)
 THRESHOLDS_META = "vector_thresholds"
+KEYS_META = "chunk_keys"      # the enrichment file the index's key chunks came from ("" = none)
+KEY_HEADING = "⁣keys"    # heading stored on enrichment key chunks; reported as "" (read from the top)
+
+# Per-model levels. A cosine similarity means something different under each model (arctic's scores sit
+# far lower than bge-small's), so every level that compares one is per model:
+#   floor / weak            retrieval: vector hits below `floor` never seed; best chunk below `weak` is weak
+#   floorKeys / weakKeys    the same with enrichment key chunks in the index (they raise every similarity)
+#   duplicate / nearCopy /  capture: refuse / name as "link or supersede" / suggest as link candidate
+#   suggest
+#   pairs                   the curator's similar-unlinked band
+#   queryPrefix             instruction put before a query (asymmetric models)
+# bge-small: calibrated 2026-11-15 (eval/run_eval.py, capture_eval.py). arctic: retrieval levels by
+# calibrate_thresholds.py (percentile match against bge-small) on the 2,595-note index, 2026-11-26 / -28;
+# capture levels by rank match on note pairs (eval/calibrate_capture_levels.py: the 21 / 1,122 / 5,728 pairs
+# bge-small puts at >= 0.97 / 0.90 / 0.85) on the 2,659-note index, 2026-11-29, checked with capture_eval.py
+# --levels: follow-up drafts refused 3/20 (bge-small 4/20), new topics 0/16 flagged, real near-duplicates
+# 20/20 named as near copies (both models).
+MODELS = {
+    "bge-small-en-v1.5": {
+        "floor": 0.60, "weak": 0.70, "duplicate": DUPLICATE_AT, "nearCopy": LINK_OR_SUPERSEDE_AT,
+        "suggest": 0.85, "pairs": SIMILAR_PAIRS, "queryPrefix": ""},
+    "snowflake-arctic-embed-m-v1.5": {
+        "floor": 0.245, "weak": 0.367, "floorKeys": 0.256, "weakKeys": 0.397,
+        "duplicate": 0.944, "nearCopy": 0.809, "suggest": 0.714, "pairs": (0.809, 0.944),
+        "queryPrefix": "Represent this sentence for searching relevant passages: "},
+}
+DEFAULT_MODEL = "snowflake-arctic-embed-m-v1.5"   # SIO-Vault 0.13: x2 in the 2026-11-28 efficacy analysis
+FALLBACK_MODEL = "bge-small-en-v1.5"              # used while only the 0.12 model is installed
+
+
+def model_profile(model: str | None) -> dict:
+    """MODELS[model], or bge-small's for a model without measured levels."""
+    return MODELS.get(model or "", MODELS[FALLBACK_MODEL])
+
+
+def _index_model(db) -> str | None:
+    from .db import get_meta
+    try:
+        return get_meta(db, "embed_model")
+    except Exception:
+        return None
+
+
+def _index_has_keys(db) -> bool:
+    from .db import get_meta
+    try:
+        return bool(get_meta(db, KEYS_META))
+    except Exception:
+        return False
 
 
 def thresholds(db=None, cfg: dict | None = None) -> dict:
@@ -61,10 +110,13 @@ def thresholds(db=None, cfg: dict | None = None) -> dict:
 
     Both depend on the embedding model and on what the index chunks (enrichment key chunks raise every
     similarity), so a calibration belongs to the index, not to one global number. Order, last wins:
-    the bge-small defaults; the calibration in the index meta (`vector_thresholds`, used only while the
-    index holds the model it names); `embedder.vectorFloor` / `embedder.weakAt` in the configuration;
-    VG_VECTOR_FLOOR / VG_WEAK_AT."""
-    out = {"floor": VECTOR_FLOOR, "weak": WEAK_MATCH}
+    the measured levels of the index's model (MODELS; the key-chunk pair when the index holds key chunks;
+    bge-small's for an unmeasured model or no index); the calibration in the index meta
+    (`vector_thresholds`, used only while the index holds the model it names); `embedder.vectorFloor` /
+    `embedder.weakAt` in the configuration; VG_VECTOR_FLOOR / VG_WEAK_AT."""
+    prof = model_profile(_index_model(db) if db is not None else None)
+    keyed = db is not None and _index_has_keys(db) and "floorKeys" in prof
+    out = {"floor": prof["floorKeys" if keyed else "floor"], "weak": prof["weakKeys" if keyed else "weak"]}
     source = {"floor": "default", "weak": "default"}
     stored = stored_thresholds(db) if db is not None else None
     if stored:
@@ -110,21 +162,57 @@ def store_thresholds(db, model: str, floor: float, weak: float, **extra) -> dict
 #   prefix "title"   — title + keywords (the 0.12 behaviour, default)
 #   prefix "lead"    — + the note's opening sentence and the parent-heading path (no LLM)
 #   prefix "summary" — + the one-sentence summary from the enrichment file (LLM, proposal 1)
-#   keys             — enrichment file (questions.jsonl): each question, and the queries + aliases, become
-#                      extra chunks (heading "", so a hit reads the note from the top) — doc2query/multivector
-_CHUNK: dict = {"prefix": "title", "keys": None, "keys_path": None}
+#   keys             — enrichment file (`sio-vault enrich`): each question, and the queries + aliases, become
+#                      extra chunks (KEY_HEADING, reported as "", so a hit reads the note from the top) and
+#                      extra full-text terms — doc2query/multivector. On by default from 0.13 (x2).
+_CHUNK: dict = {"prefix": "title", "keys": None, "keys_path": None, "keys_mtime": None}
+
+
+def keys_file(cfg: dict | None) -> str | None:
+    """The enrichment-key file for this index, or None when keys are off.
+
+    `enrichment.file` in the configuration (or VG_ENRICH); by default `<index>-keys.jsonl` beside the index
+    database, so keys belong to one vault's index and a test or scratch index never picks up another's.
+    "off" (or VG_ENRICH=off) disables keys."""
+    c = (cfg or {}).get("enrichment") or {}
+    legacy = ((cfg or {}).get("chunking") or {}).get("enrichment")
+    v = os.environ.get("VG_ENRICH")
+    if v is None:
+        v = c.get("file") if isinstance(c, dict) else None
+    if v is None:
+        v = legacy
+    if v is None:
+        db = (cfg or {}).get("db")
+        if not db or getattr(db, "startswith", None) is None or db.startswith(("postgres:", "postgresql:")):
+            return None
+        root, _ = os.path.splitext(os.path.expanduser(db))
+        v = root + "-keys.jsonl"
+    if str(v).lower() in ("", "off", "0", "false", "no", "none"):
+        return None
+    return os.path.expanduser(str(v))
 
 
 def configure_chunking(cfg: dict | None) -> dict:
-    """Chunk options from `chunking` in the configuration, or VG_CHUNK_PREFIX / VG_ENRICH."""
+    """Chunk options: `chunking.prefix` in the configuration or VG_CHUNK_PREFIX; keys from keys_file()."""
     c = dict((cfg or {}).get("chunking") or {})
     prefix = os.environ.get("VG_CHUNK_PREFIX") or c.get("prefix") or "title"
-    keys_path = os.environ.get("VG_ENRICH") or c.get("enrichment") or None
+    keys_path = keys_file(cfg)
     _CHUNK["prefix"] = prefix
-    if keys_path != _CHUNK["keys_path"]:
-        _CHUNK["keys_path"] = keys_path
+    try:
+        mtime = os.path.getmtime(keys_path) if keys_path else None
+    except OSError:
+        mtime = None
+    if keys_path != _CHUNK["keys_path"] or mtime != _CHUNK["keys_mtime"]:
+        _CHUNK["keys_path"], _CHUNK["keys_mtime"] = keys_path, mtime
         _CHUNK["keys"] = load_keys(keys_path) if keys_path else None
     return _CHUNK
+
+
+def record_keys(db) -> None:
+    """Note in the index meta whether its chunks carry enrichment keys (thresholds() picks the level pair)."""
+    from .db import set_meta
+    k = _CHUNK.get("keys")
+    set_meta(db, KEYS_META, _CHUNK["keys_path"] if k else "")
 
 
 def load_keys(path: str) -> dict:
@@ -220,10 +308,10 @@ def chunk_note(title: str, keywords: list, body: str, path: str | None = None) -
     if keys:
         base = title.strip()
         for q in keys.get("questions") or []:
-            out.append({"heading": "", "text": base + "\n" + q, "key": True})
+            out.append({"heading": KEY_HEADING, "text": base + "\n" + q, "key": True})
         extra = list(keys.get("queries") or []) + list(keys.get("aliases") or [])
         if extra:
-            out.append({"heading": "", "text": base + "\n" + "; ".join(extra), "key": True})
+            out.append({"heading": KEY_HEADING, "text": base + "\n" + "; ".join(extra), "key": True})
     for i, c in enumerate(out):
         c["idx"] = i
         c["hash"] = hashlib.sha1(c["text"].encode("utf-8", errors="surrogatepass")).hexdigest()[:16]
@@ -238,11 +326,14 @@ def keys_fts_text(path: str | None) -> str:
     return "\n".join([*(k.get("questions") or []), *(k.get("queries") or []), *(k.get("aliases") or [])])
 
 
-def query_prefix(cfg: dict | None) -> str:
-    """Instruction prefixed to the query before embedding (asymmetric models such as arctic-embed)."""
+def query_prefix(cfg: dict | None, model: str | None = None) -> str:
+    """Instruction prefixed to the query before embedding (asymmetric models such as arctic-embed):
+    VG_QUERY_PREFIX, else `embedder.queryPrefix`, else the model's own (MODELS)."""
     v = os.environ.get("VG_QUERY_PREFIX")
     if v is None:
-        v = ((cfg or {}).get("embedder") or {}).get("queryPrefix") or ""
+        v = ((cfg or {}).get("embedder") or {}).get("queryPrefix")
+    if v is None:
+        v = model_profile(model).get("queryPrefix") or ""
     return v
 
 
@@ -301,13 +392,24 @@ def embedder_config(cfg: dict) -> dict:
     e = dict(cfg.get("embedder") or {})
     home = os.path.expanduser("~/.specitout")
     e.setdefault("command", os.path.join(home, "bin", "vg-embed"))
-    e.setdefault("model", os.path.join(home, "models", DEFAULT_MODEL))
+    if "model" not in e:
+        # arctic once installed (scripts/setup_embedder.sh); until then the 0.12 model keeps working
+        models = os.path.join(home, "models")
+        pick = DEFAULT_MODEL
+        if not _model_installed(os.path.join(models, DEFAULT_MODEL)) and \
+                _model_installed(os.path.join(models, FALLBACK_MODEL)):
+            pick = FALLBACK_MODEL
+        e["model"] = os.path.join(models, pick)
     if os.environ.get("VG_EMBED_MODEL"):          # retrieval experiments: another model directory
         e["model"] = os.path.expanduser(os.environ["VG_EMBED_MODEL"])
     if os.environ.get("VG_EMBEDDER", "").lower() in ("off", "0", "false", "no"):
         e["enabled"] = False
     e.setdefault("enabled", True)
     return e
+
+
+def _model_installed(d: str) -> bool:
+    return os.path.isfile(os.path.join(d, "model.safetensors")) or os.path.isfile(os.path.join(d, "model.onnx"))
 
 
 class _held_open:
@@ -474,7 +576,9 @@ def write_chunks(db, path: str, chunks: list[dict], embedder: Embedder | None) -
 
 
 def _note_vector(db, path: str) -> None:
-    rows = db.all("SELECT vec FROM chunks WHERE path = ? ORDER BY idx", path)
+    """The note's mean vector, over its content chunks only: enrichment key chunks are left out so a
+    draft (which has no keys yet) compares with notes like for like in the near-copy check."""
+    rows = db.all("SELECT vec FROM chunks WHERE path = ? AND heading != ? ORDER BY idx", path, KEY_HEADING)
     if not rows or any(r["vec"] is None for r in rows):
         db.run("DELETE FROM note_vectors WHERE path = ?", path)
         return
@@ -503,6 +607,9 @@ def check_model(db, embedder: Embedder) -> bool:
     cleared = db.get("SELECT COUNT(*) AS c FROM chunks WHERE vec IS NOT NULL")["c"]
     db.run("UPDATE chunks SET vec = NULL")
     db.run("DELETE FROM note_vectors")
+    if _pg(db) and dim.isdigit():
+        from .pgstore import set_vector_dim
+        set_vector_dim(db, int(dim))
     set_meta(db, "embed_model", model)
     set_meta(db, "embed_dim", dim)
     return cleared > 0
@@ -592,10 +699,16 @@ def status(db, embedder: Embedder, cfg: dict | None = None) -> dict:
         "command": embedder.conf["command"], "model_dir": embedder.conf["model"],
         "index_model": get_meta(db, "embed_model"), "index_dim": get_meta(db, "embed_dim"),
         "thresholds": thresholds(db, cfg),
+        "keys": {"file": get_meta(db, KEYS_META) or None,
+                 "key_chunks": db.get("SELECT COUNT(*) AS c FROM chunks WHERE heading = ?", KEY_HEADING)["c"]},
+        **({"upgrade": f"{embedder.model} is the 0.12 model; install {DEFAULT_MODEL} with the SIO-Vault "
+                       "`scripts/setup_embedder.sh`, then `sio-vault vectors build`"}
+           if embedder.model == FALLBACK_MODEL and DEFAULT_MODEL != FALLBACK_MODEL
+           and "model" not in ((cfg or {}).get("embedder") or {}) else {}),
         "notes": notes, "notes_chunked": chunked, "notes_with_vector":
             db.get("SELECT COUNT(*) AS c FROM note_vectors")["c"],
         "chunks": total, "chunks_embedded": total - pending, "chunks_pending": pending,
-        "vector_bytes": (db.get("SELECT COUNT(vec) * 384 * 4 AS b FROM chunks")["b"] if _pg(db)
+        "vector_bytes": (db.get("SELECT COUNT(vec) AS c FROM chunks")["c"] * int(get_meta(db, "embed_dim") or 384) * 4 if _pg(db)
                          else db.get("SELECT COALESCE(SUM(LENGTH(vec)),0) AS b FROM chunks")["b"]),
         "store": getattr(db, "kind", "sqlite"),
     }
@@ -648,19 +761,24 @@ def similar_to_draft(cfg: dict, contents: str, exclude=(), k: int = 5, embedder:
             emb.close()
 
 
+def _configured_model(cfg: dict) -> str:
+    return os.path.basename(embedder_config(cfg)["model"].rstrip("/"))
+
+
 def write_check(cfg: dict, contents: str, exclude=(), allow_similar: bool = False) -> dict:
     """{"refuse": msg} for a near-copy, else {"similar": [...]} / {"similarity": "unavailable: …"}."""
     hits, reason = similar_to_draft(cfg, contents, exclude)
     if hits is None:
         return {"similarity": f"unchecked: {reason}"}
-    near = [h for h in hits if h["similarity"] >= DUPLICATE_AT]
+    prof = model_profile(_configured_model(cfg))
+    near = [h for h in hits if h["similarity"] >= prof["duplicate"]]
     if near and not allow_similar:
         h = near[0]
         return {"refuse": (f"Near-copy of an existing note: {h['path']} (similarity {h['similarity']:.3f} ≥ "
-                           f"{DUPLICATE_AT}). Nothing was written. Update or link that note instead, or pass "
+                           f"{prof['duplicate']}). Nothing was written. Update or link that note instead, or pass "
                            "--allow-similar if this is a deliberate sibling."), "similar": near}
-    out = {"similar": [h for h in hits if h["similarity"] >= SUGGEST_AT][:3]}
-    close = [h for h in hits if h["similarity"] >= LINK_OR_SUPERSEDE_AT]
+    out = {"similar": [h for h in hits if h["similarity"] >= prof["suggest"]][:3]}
+    close = [h for h in hits if h["similarity"] >= prof["nearCopy"]]
     if close:
         out["nearCopy"] = (f"{close[0]['path']} is very close (similarity {close[0]['similarity']:.3f}): if this note "
                            "restates it, supersede it (`--supersedes`) or update it instead; if it extends it, "
@@ -673,6 +791,7 @@ def similar_unlinked(cfg: dict, limit: int = 30) -> dict:
     merge, link or supersede. Read-only; never changes anything."""
     from .db import open_db
     emb = Embedder(cfg)
+    band = tuple(model_profile(emb.model)["pairs"])
     try:
         from .db import store_kind
         if store_kind() == "postgres":
@@ -680,13 +799,13 @@ def similar_unlinked(cfg: dict, limit: int = 30) -> dict:
             from .pgstore import note_pairs
             _db = _open(cfg["db"], readonly=True, create=False)
             try:
-                pairs = note_pairs(_db, *SIMILAR_PAIRS)
+                pairs = note_pairs(_db, *band)
             finally:
                 _db.close()
         elif not emb.available:
             return {"available": False, "reason": emb.reason}
         else:
-            pairs = emb.pairs(cfg["db"], *SIMILAR_PAIRS)
+            pairs = emb.pairs(cfg["db"], *band)
     except EmbedderUnavailable as err:
         return {"available": False, "reason": str(err)}
     finally:
@@ -704,5 +823,5 @@ def similar_unlinked(cfg: dict, limit: int = 30) -> dict:
                and p["a"] not in dailies and p["b"] not in dailies]
     finally:
         db.close()
-    return {"available": True, "range": list(SIMILAR_PAIRS), "count": len(out),
+    return {"available": True, "range": list(band), "count": len(out),
             "pairs": [{**p, "score": round(p["score"], 4)} for p in out[:limit]]}

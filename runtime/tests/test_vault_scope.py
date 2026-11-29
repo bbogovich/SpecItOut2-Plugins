@@ -198,8 +198,9 @@ class ServeParityTests(ScopeFixture):
 
 class CaptureRuleTests(ScopeFixture):
     def capture(self, link, title):
-        return capture_note(self.cfg, {"title": title, "type": "derived", "body": "b",
-                                       "links": [link], "backlink": False})
+        # each stub its own body: identical one-word stubs are near-copies of each other (arctic: 0.966)
+        return capture_note(self.cfg, {"title": title, "type": "derived", "body": f"Notes about {title}.",
+                                       "links": [link], "backlink": False, "allowSimilar": True})
 
     def test_strong_relates_to_refused(self):
         with self.assertRaises(CaptureError) as err:

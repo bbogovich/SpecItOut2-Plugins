@@ -18,7 +18,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pkg"); ap.add_argument("--base-pkg"); ap.add_argument("--base-db"); ap.add_argument("--absent")
     ap.add_argument("--store", default="sqlite"); ap.add_argument("--n", type=int, default=20)
+    ap.add_argument("--levels", default="0.97,0.90,0.85", help="refuse,nearCopy,suggest for this index's model (0.13)")
     a = ap.parse_args()
+    DUP, NEAR, SUG = (float(x) for x in a.levels.split(","))
     sys.path.insert(0, a.pkg)
     os.environ["VG_LOG_ENABLED"] = "0"
     if a.store == "postgres":
@@ -34,8 +36,8 @@ def main():
     def raw(p):
         with open(os.path.join(vault, p), encoding="utf-8", errors="replace") as fh: return fh.read()
     excluded = tuple((cfg.get("exclude") or {}).get("folders") or ())
-    pairs = [p for p in emb.pairs(cfg["db"], 0.90, 1.01) if not p["a"].startswith(excluded) and not p["b"].startswith(excluded)] \
-        if a.store == "sqlite" else __import__("specitout.vault.pgstore", fromlist=["x"]).note_pairs(db, 0.90, 1.01)
+    pairs = [p for p in emb.pairs(cfg["db"], NEAR, 1.01) if not p["a"].startswith(excluded) and not p["b"].startswith(excluded)] \
+        if a.store == "sqlite" else __import__("specitout.vault.pgstore", fromlist=["x"]).note_pairs(db, NEAR, 1.01)
     pairs = [p for p in pairs if not p["a"].startswith(excluded) and not p["b"].startswith(excluded)]
     rnd = random.Random(7)
     present = rnd.sample(pairs, min(a.n, len(pairs)))
@@ -93,7 +95,11 @@ print(json.dumps(res))''', a.base_pkg, a.base_db], input=json.dumps([o["title"] 
         rs = [(o, b) for o, b in zip(out, base_rows) if o["kind"] == kind]
         if not rs: continue
         o_ = [o for o, _ in rs]
-        s = {"n": len(o_), "refused_0.95": sum(1 for o in o_ if o["top_sim"] >= 0.95),
+        s = {"n": len(o_), "refused": sum(1 for o in o_ if o["top_sim"] >= DUP),
+             "near_copy_note": sum(1 for o in o_ if o["top_sim"] >= NEAR),
+             "suggested": sum(1 for o in o_ if o["top_sim"] >= SUG),
+             "expected_suggested": sum(1 for o in o_ if (o["expect_sim"] or 0) >= SUG),
+             "refused_0.95": sum(1 for o in o_ if o["top_sim"] >= 0.95),
              "refused_0.97": sum(1 for o in o_ if o["top_sim"] >= 0.97),
              "refused_0.95_same_title": sum(1 for o in o_ if o["top_sim"] >= 0.95 and same_title(o)),
              "refused_0.97_or_0.93_same_title": sum(1 for o in o_ if o["top_sim"] >= 0.97

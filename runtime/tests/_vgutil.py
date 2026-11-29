@@ -28,6 +28,8 @@ if not os.environ.get("VG_LOG_DB"):
     atexit.register(shutil.rmtree, _LOG_TMP, ignore_errors=True)
     os.environ["VG_LOG_DB"] = os.path.join(_LOG_TMP, "vault-log.sqlite")
 os.environ.setdefault("SPECITOUT_ACTOR", "test:suite")
+# 0.13: a capture starts a detached key-generation run; the suite never talks to a model server.
+os.environ.setdefault("VG_ENRICH_AUTO", "0")
 # Capture infers a note's project from the working directory (VP-7); the suite runs inside the
 # SpecItOut repository, so give it a neutral one. Tests of the inference set their own.
 if "VG_TEST_KEEP_PROJECT_DIR" not in os.environ:

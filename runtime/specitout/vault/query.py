@@ -935,17 +935,18 @@ def _vector_list(db, term, opts):
             from .pgstore import vector_hits
             exact = (cfg.get("store") or {}).get("vectorIndex") == "exact"
             from .vectors import query_prefix
-            resp = {"hits": vector_hits(db, emb.embed([query_prefix(cfg) + term])[0], k=300, paths=_eligible_paths(db, opts),
+            resp = {"hits": vector_hits(db, emb.embed([query_prefix(cfg, emb.model) + term])[0], k=300, paths=_eligible_paths(db, opts),
                                         exact=exact)}
         else:
             from .vectors import query_prefix
-            resp = emb.search(_db_file(db), query=query_prefix(cfg) + term, k=300, paths=_eligible_paths(db, opts))
+            resp = emb.search(_db_file(db), query=query_prefix(cfg, emb.model) + term, k=300, paths=_eligible_paths(db, opts))
     except EmbedderUnavailable as err:
         return None, f"full-text only: {err}"
+    from .vectors import KEY_HEADING
     best: dict = {}
     for h in resp["hits"]:
         if h["path"] not in best:
-            best[h["path"]] = (h["score"], h["heading"])
+            best[h["path"]] = (h["score"], "" if h["heading"] == KEY_HEADING else h["heading"])
     ranked = sorted(best.items(), key=lambda kv: -kv[1][0])
     return ranked, f"hybrid: full-text {fts_ranking(opts)} + chunk vectors, reciprocal rank fusion (k=60)"
 
