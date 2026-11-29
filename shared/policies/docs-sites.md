@@ -12,7 +12,7 @@ is compiled from Tier A; an implementation site is written by hand, during the w
 **Narrative pages** (`<tier>/narrative/`) are the reader's pages: front matter `title`, the tier's
 version key (`spec_version` / `def_version`), `status`, `updated`, and a permanent `page_id` (e.g.
 `ISSUE.4`, `OV.2`). `<!-- slot: x -->` places items, `<!-- diagram: er|components -->` generated
-diagrams, `<!-- changes -->` the change history. A page ends with `## Revision history`; rows for
+diagrams (`<!-- diagram: components page -->`: only the page's elements and what they use), `<!-- changes -->` the change history. A page ends with `## Revision history`; rows for
 narrative edits are written by hand, rows for item changes are generated. A page holds one topic and
 at most about twelve requirements; split it rather than grow it, keeping the first topic's page ID.
 

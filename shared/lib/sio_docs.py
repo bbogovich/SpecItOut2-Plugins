@@ -927,7 +927,7 @@ def render_changes_table(t: Tier, sets: dict, gen_pages: dict[str, set[str]]) ->
     return "\n".join(out)
 
 
-DIAGRAM = re.compile(r"^<!-- diagram: (er|components) -->$", re.M)
+DIAGRAM = re.compile(r"^<!-- diagram: (er|components)( page)? -->$", re.M)   # `page`: only this page's elements
 FIELD = re.compile(r"^([\w.]+): ([\w<>|()\[\].-]+)")
 CARD = {"0..1": "|o", "1": "||", "0..*": "o{", "1..*": "|{"}
 
@@ -936,8 +936,18 @@ def _node(i: str) -> str:
     return i.replace("-", "_")
 
 
-def diagram(t: Tier, kind: str) -> str:
-    """Mermaid generated from the items, so a diagram can never disagree with the model."""
+def mermaid_text(text: str, limit: int | None = None) -> str:
+    """Text safe inside a quoted Mermaid label: no backticks (a Markdown string to Mermaid) or double quotes,
+    cut at a word boundary."""
+    text = text.replace("`", "").replace('"', "'").strip()
+    if limit and len(text) > limit:
+        text = text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+    return text
+
+
+def diagram(t: Tier, kind: str, page: str | None = None) -> str:
+    """Mermaid generated from the items, so a diagram can never disagree with the model. With `page` (a narrative
+    page's path), a component diagram shows the elements placed on that page and the elements they use."""
     if kind == "er":
         out = ["```mermaid", "erDiagram"]
         ents = sorted((i for i in t.items.values() if i.kind == "model" and i.meta.get("level", "entity") == "entity"), key=lambda i: i.id)
@@ -961,13 +971,23 @@ def diagram(t: Tier, kind: str) -> str:
         return "\n".join(out + ["```"])
     out = ["```mermaid", "flowchart LR"]
     els = sorted((i for i in t.items.values() if i.kind == "architecture"), key=lambda i: i.id)
-    for e in els:
-        out.append(f'  {_node(e.id)}["{e.meta.get("title")}<br/><small>{e.id} · {e.meta.get("level", "")}</small>"]')
+    if page is not None:
+        ids = page_ids(t)
+        own = [e for e in els if resolve_page(t, e.meta.get("page"), ids) == page]
+        used = {m.group(1) for e in own for lab, txt in e.state.clauses if lab.startswith("U")
+                for m in [re.match(r"^uses (A-[A-Z]+-\d+)", txt)] if m}
+        nodes = [e for e in els if e in own or e.id in used]
+        els = own
+    else:
+        nodes = els
+    for e in nodes:
+        out.append(f'  {_node(e.id)}["{mermaid_text(str(e.meta.get("title")))}<br/><small>{e.id} · {e.meta.get("level", "")}</small>"]')
+    shown = {e.id for e in nodes}
     for e in els:
         for lab, txt in e.state.clauses:
             m = re.match(r"^uses (A-[A-Z]+-\d+)(?: — (.*))?", txt) if lab.startswith("U") else None
-            if m and m.group(1) in t.items:
-                label = (m.group(2) or "").split(";")[0][:40].replace('"', "'")
+            if m and m.group(1) in t.items and m.group(1) in shown:
+                label = mermaid_text((m.group(2) or "").split(";")[0], 40)
                 out.append(f'  {_node(e.id)} -->|"{label}"| {_node(m.group(1))}' if label else f"  {_node(e.id)} --> {_node(m.group(1))}")
     return "\n".join(out + ["```"])
 
@@ -1016,7 +1036,7 @@ def build_tier(t: Tier, out_docs: Path | None = None, at: str | None = None) -> 
             return joiner.join(render_item(t, it) for it in items)
 
         text = SLOT.sub(fill, text)
-        text = DIAGRAM.sub(lambda m: diagram(t, m.group(1)), text)
+        text = DIAGRAM.sub(lambda m: diagram(t, m.group(1), rel if m.group(2) else None), text)
         if CHANGES_SLOT in text:
             text = text.replace(CHANGES_SLOT, render_changes_table(t, sets, gen_pages))
             gen = {}   # the generated change history needs no rows about itself

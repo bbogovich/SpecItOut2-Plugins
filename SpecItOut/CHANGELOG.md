@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-proposal.43 — 2026-11-29
+- **Generated component diagrams render.** Labels taken from `uses` clauses and titles no longer carry backticks or double quotes (Mermaid read a backtick as a Markdown string and failed the whole diagram), and a long label is cut at a word with an ellipsis instead of mid-word.
+- **`<!-- diagram: components page -->`** draws only the elements placed on that page and the elements they use; `<!-- diagram: components -->` still draws the whole tier. Policy docs-sites names both.
+
 ## 2.0.0-proposal.42 — 2026-11-29
 - **`sio source add|ingest` works in a VibeItOut prototype.** It refused everywhere with "this repository holds no document tier", because a prototype's definition tier is on the docs worktree, not the main one; `source_dir` now accepts the manifest's `docs.worktree` (from either worktree).
 - A Zensical site's generated `requirements.txt` pins `pymdown-extensions>=10,<14`: Zensical 0.1.4 itself requires 13.x, and the former `<11` could not be installed.
