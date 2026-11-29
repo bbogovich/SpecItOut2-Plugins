@@ -470,5 +470,77 @@ class DesignTier(unittest.TestCase):
         self.assertIn("design_version", next(r for r in m["references"] if r["name"] == "Proto"))
 
 
+@unittest.skipUnless(have_git(), "git 2.42+ is required")
+class AdoptExisting(unittest.TestCase):
+    """`vio init --existing` adopts a repository that already has code: its files are kept, only the manifest,
+    CLAUDE.md (appended), settings (merged) and .gitignore are written, and the docs worktree goes beside it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="vibeitout-adopt-")).resolve()
+        (cls.tmp / "home").mkdir()
+        cls.env = {**os.environ, "HOME": str(cls.tmp / "home"), "SPECITOUT_ACTOR": "agent:test", "GIT_CONFIG_NOSYSTEM": "1",
+                   "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+        cls.env.pop("SPECITOUT_RUN", None)
+        cls.repo, cls.docs = cls.tmp / "Tools", cls.tmp / "Tools.docs"
+        cls.repo.mkdir()
+        files = {"README.md": "# Tools\n\nHand-written.\n", ".gitignore": "build/\n", "CLAUDE.md": "# Tools\n\nHouse rules.\n",
+                 ".claude/settings.json": json.dumps({"permissions": {"allow": ["Bash(make:*)"]}}),
+                 "src/tool.py": "print('hi')\n"}
+        for rel, text in files.items():
+            (cls.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (cls.repo / rel).write_text(text)
+        for cmd in (["init", "-q", "-b", "trunk"], ["add", "-A"], ["commit", "-q", "-m", "code"],
+                    ["remote", "add", "origin", "https://github.com/example/tools.git"]):
+            subprocess.run(["git", *cmd], cwd=cls.repo, env=cls.env, check=True, capture_output=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        if not os.environ.get("VIBE_KEEP"):
+            shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    sio = VibeFlow.sio
+    git = VibeFlow.git
+
+    def test_01_refuses_uncommitted_changes(self):
+        (self.repo / "scratch.txt").write_text("x")
+        try:
+            code, d = self.sio("init", "--name", "Tools", "--layout", "prototype", "--dir", str(self.repo), "--existing",
+                               "--impl-kind", "cli", "--apply", ok=False)
+            self.assertEqual(code, 1)
+            self.assertIn("uncommitted", d["error"])
+        finally:
+            (self.repo / "scratch.txt").unlink()
+
+    def test_02_adopt(self):
+        _, d = self.sio("init", "--name", "Tool Set", "--layout", "prototype", "--dir", str(self.repo), "--existing",
+                        "--impl-kind", "cli", "--test", "python3 -m unittest", "--apply")
+        self.assertEqual(d["docs_check"], "OK", d)
+        self.assertEqual(sorted(self.git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()),
+                         [".claude/settings.json", ".gitignore", ".specitout/sdd.json", "CLAUDE.md"])
+        self.assertEqual((self.repo / "README.md").read_text(), "# Tools\n\nHand-written.\n")
+        self.assertFalse((self.repo / "tests").exists())
+        md = (self.repo / "CLAUDE.md").read_text()
+        self.assertTrue(md.startswith("# Tools\n\nHouse rules.\n"), md)
+        self.assertIn("Code is on this branch (`trunk`)", md)
+        self.assertIn("`../Tools.docs`", md)
+        st = json.loads((self.repo / ".claude" / "settings.json").read_text())
+        self.assertTrue(st["enabledPlugins"]["vibeitout@specitout-plugins"])
+        self.assertIn("Bash(make:*)", st["permissions"]["allow"])
+        self.assertIn("Bash(vio:*)", st["permissions"]["allow"])
+        self.assertEqual((self.repo / ".gitignore").read_text(), "build/\n.specitout/run.json\n")
+        m = json.loads((self.repo / ".specitout" / "sdd.json").read_text())
+        self.assertEqual((m["kind"], m["docs"]["worktree"], m["implementation"]["test"]),
+                         ("prototype", "../Tools.docs", "python3 -m unittest"))
+        self.assertEqual(self.git(self.docs, "branch", "--show-current"), "docs")
+        self.assertTrue((self.docs / ".github" / "workflows" / "pages.yml").exists())   # origin is on GitHub
+        self.assertIn("zensical", (self.docs / "requirements.txt").read_text())
+
+    def test_03_refuses_a_second_adoption(self):
+        code, d = self.sio("init", "--name", "Tools", "--layout", "prototype", "--dir", str(self.repo), "--existing",
+                           "--impl-kind", "cli", "--apply", ok=False)
+        self.assertEqual(code, 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

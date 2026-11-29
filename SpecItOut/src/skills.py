@@ -269,11 +269,11 @@ S["sdd-issue-sync"] = ("Use when a forge-backed project has sync conflicts, refu
 3. Delegate conflicts needing judgement to `issue-sync-resolver`; a body or `approved` conflict goes to
    the developer.""")
 
-S["sdd-build"] = ("Use after any change to a definition or specification tree, before committing, or when asked to build, preview or check the site. Compiles Tier A into the MkDocs tree and verifies it.",
+S["sdd-build"] = ("Use after any change to a definition or specification tree, before committing, or when asked to build, preview or check the site. Compiles Tier A into the site tree (mkdocs.yml, built with Zensical) and verifies it.",
 """1. `sio-docs build` — regenerates `docs/`, `mkdocs.yml` and `primer/map.md`.
 2. `sio-docs check` — replay, hashes, slots, references, navigation, freshness. A failure is real: never edit
    `CR-*.md`, `base.md` or `docs/` to make it pass.
-3. Optional: `mkdocs build --strict`. A past version: `sio-docs build --at <v> --out <dir>`.""")
+3. Optional: `zensical build` (or `mkdocs build --strict` for a site kept on MkDocs). A past version: `sio-docs build --at <v> --out <dir>`.""")
 
 S["publish-pages"] = ("Use when asked to publish or refresh a project's documentation site, or after documentation changes have landed and the published site should catch up.",
 """1. `sio-policy need docs-sites`.

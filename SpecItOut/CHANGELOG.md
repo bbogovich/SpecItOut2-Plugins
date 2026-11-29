@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-proposal.41 — 2026-11-29
+- **A new item's first release keeps it replayable** (issue #3). Change records made while an item was still pending (`sio-docs new`, or `sio change start --new`, then `record`) are dropped by its first release, so it is new at that version. Before, the release changed `status` from draft to active, which no change record can carry: `check` failed with drift and a hash mismatch forever, and every commit was blocked.
+- **`sio-docs collapse <ID>`** repairs an item released that way by an older version. It refuses unless the history starts from the pending item, every record carries one version, and the files differ from the replay only in `status`. The drift failure in `check` names the command.
+- **Zensical is the default site generator** (policy docs-sites). A new site's `requirements.txt` names `zensical` (it reads the generated `mkdocs.yml`; Python 3.11+); `"generator": "mkdocs"` in `.specitout/docs.json` keeps MkDocs. The implementation-site template follows.
+- `publish_pages.sh` builds a site whose `requirements.txt` names Zensical with `zensical build` and pushes it to the pages branch as one commit; MkDocs sites still use `mkdocs gh-deploy`.
+
 ## 2.0.0-proposal.40 — 2026-11-29
 - Bundled runtime follows SIO-Vault 0.13.0 (arctic-embed-m vectors, enrichment keys, the sio-ref package); no change to this plugin's own commands.
 

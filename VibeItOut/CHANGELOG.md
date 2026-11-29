@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-proposal.38 — 2026-11-29
+- **A new item's first release keeps it replayable** (issue #3). Change records made while an item was still pending (`vio-docs new`, or `vio change start --new`, then `record`) are dropped by its first release, so it is new at that version. Before, the release changed `status` from draft to active, which no change record can carry: `check` failed with drift and a hash mismatch forever, and every commit was blocked.
+- **`vio-docs collapse <ID>`** repairs an item released that way by an older version. It refuses unless the history starts from the pending item, every record carries one version, and the files differ from the replay only in `status`. The drift failure in `check` names the command.
+- **Zensical is the default site generator** (policy docs-sites). A new site's `requirements.txt` names `zensical` (it reads the generated `mkdocs.yml`; Python 3.11+); `"generator": "mkdocs"` in `.specitout/docs.json` keeps MkDocs. The implementation-site template follows.
+- **`vio init --existing`** adopts a repository that already has code: `--dir` is the repository, which must be clean and have no `docs` branch. Only `.specitout/sdd.json`, `CLAUDE.md` (the VibeItOut section appended), `.claude/settings.json` (merged; refused if it enables SpecItOut) and `.gitignore` are written, on its current branch; no template files or scaffold. The docs worktree goes at `../<folder>.docs`. `--build` and `--test` set the manifest's commands.
+- `vio init` writes `.github/workflows/pages.yml` on the docs branch when the forge or origin is GitHub: a Zensical build published to GitHub Pages (Actions source).
+
 ## 0.1.0-proposal.37 — 2026-11-29
 - Bundled runtime follows SIO-Vault 0.13.0 (arctic-embed-m vectors, enrichment keys, the sio-ref package); no change to this plugin's own commands.
 

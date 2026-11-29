@@ -4,10 +4,12 @@ health and graduation.
 
     vio init --name N --layout prototype --dir D [--impl-kind K --lang L --platform P,.. --framework F
              --targets T,.. --deps a,b --template ID --bundle-prefix P --no-scaffold] [--forge F]
-             [--description TEXT | --description-file F] [--design auto|yes|no] [--apply]
+             [--description TEXT | --description-file F] [--design auto|yes|no] [--existing]
+             [--build CMD] [--test CMD] [--apply]
                       one repository: code on `main`, the documentation tiers (definition, design when the
                       product has a UI, specification, implementation) on an orphan `docs` branch checked
-                      out at ../N.docs, an orphan `issues` branch (dry run unless --apply)
+                      out at ../N.docs, an orphan `issues` branch (dry run unless --apply); --existing adopts the
+                      repository at D instead (its own files kept; docs at ../<folder>.docs)
     vio run play|pause|stop|status|next
                       run control in the untracked .specitout/run.json; status adds the queue's counts;
                       next: the issue the runner takes next (planned entries are dispatched to the run)
@@ -246,8 +248,8 @@ def commit_lock(proto: Proto, wait: float = 30.0):
 
 CLAUDE_MD = """# {name} — a VibeItOut prototype
 
-Code is on this branch (`main`). The documents ({tiers}) are on `docs`, checked out at
-`../{name}.docs`. Never edit them here, and never put code there.
+Code is on this branch (`{branch}`). The documents ({tiers}) are on `docs`, checked out at
+`../{docs}`. Never edit them here, and never put code there.
 
 - A request to build or change something: the `vibe-change` skill. It defines, designs, specifies and queues;
   the queue builds (`vibe-run`), one issue per clean session.
@@ -341,6 +343,58 @@ def site_yml(name: str, design: bool = False) -> str:
     return head.rstrip() + "\n\n" + "\n".join(nav) + "\n"
 
 
+PAGES_WORKFLOW = """# Publishes the documentation site (this docs branch) to GitHub Pages with Zensical (policy docs-sites).
+# Settings → Pages → Source: GitHub Actions.
+name: pages
+on:
+  push:
+    branches: [docs]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install -r requirements.txt
+      - run: zensical build --clean
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.deployment.outputs.page_url }}" }
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+"""
+
+
+def on_github(repo: Path, forge: str) -> bool:
+    if forge == "github":
+        return True
+    url = run(["git", "remote", "get-url", "origin"], repo, check=False).stdout.strip() if (repo / ".git").exists() else ""
+    return forge in ("none", "", None) and re.search(r"github\.com[:/]", url) is not None
+
+
+def merged_settings(old: str | None, allow: list[str]) -> str:
+    """An existing .claude/settings.json with VibeItOut enabled and the allow list extended; refuses SpecItOut."""
+    cfg = json.loads(old) if old else {}
+    plugins = cfg.setdefault("enabledPlugins", {})
+    if plugins.get("specitout@specitout-plugins"):
+        raise Refusal(".claude/settings.json enables specitout; a project has exactly one of SpecItOut and VibeItOut")
+    plugins["vibeitout@specitout-plugins"] = True
+    perms = cfg.setdefault("permissions", {})
+    perms["allow"] = sorted(set(perms.get("allow") or []) | set(allow))
+    return json.dumps(cfg, indent=2) + "\n"
+
+
 def source_record(n: int, title: str, text: str) -> str:
     return (f"---\nid: SRC-{n}\ntitle: {json.dumps(title)}\nrecorded: {dt.date.today().isoformat()}\n---\n\n"
             + "\n".join("> " + ln for ln in text.strip().splitlines()) + "\n")
@@ -350,7 +404,17 @@ def cmd_init(a) -> dict:
     if a.layout != "prototype":
         raise Usage("VibeItOut's init makes only --layout prototype; other layouts are SpecItOut's (lifecycle.py)")
     base = Path(a.dir).expanduser().resolve()
-    repo, docs = base / a.name, base / f"{a.name}.docs"
+    if a.existing:                     # adopt a repository that already has code: --dir is the repository itself
+        repo = base
+        docs = repo.parent / f"{repo.name}.docs"
+        if not (repo / ".git").exists():
+            raise Refusal(f"--existing: {repo} is not a git repository")
+        if dirty(repo):
+            raise Refusal(f"--existing: {repo} has uncommitted changes; commit or stash them first")
+        if run(["git", "rev-parse", "--verify", "--quiet", "refs/heads/docs"], repo, check=False).stdout.strip():
+            raise Refusal(f"--existing: {repo} already has a docs branch; nothing written")
+    else:
+        repo, docs = base / a.name, base / f"{a.name}.docs"
     if (repo / ".specitout" / "sdd.json").exists():
         raise Refusal(f"{repo} already holds a SpecItOut manifest — refusing; nothing written")
     if docs.exists() and any(docs.iterdir()):
@@ -363,9 +427,13 @@ def cmd_init(a) -> dict:
     except SystemExit as e:
         raise Refusal(str(e))
     block = imp["block"]
-    block["site"] = {"branch": "docs", "worktree": f"../{a.name}.docs"}
+    rel_docs = f"../{docs.name}"
+    block["site"] = {"branch": "docs", "worktree": rel_docs}
+    for k in ("build", "test"):
+        if getattr(a, k, None):
+            block[k] = getattr(a, k)
     build, test = block.get("build") or "—", block.get("test") or "—"
-    rel_docs = f"../{a.name}.docs"
+    branch = (run(["git", "branch", "--show-current"], repo, check=False).stdout.strip() or "main") if a.existing else "main"
     design = a.design == "yes" or (a.design == "auto" and a.impl_kind not in NO_UI_KINDS)
     tiers = ["definition"] + (["design"] if design else []) + ["specification", "implementation"]
     manifest = {
@@ -385,18 +453,21 @@ def cmd_init(a) -> dict:
         "labels": [{"name": "refactor", "description": "Behaviour-preserving change, usually filed by an auditor"}],
         "implementation": block,
     }
-    main_files = {rel: vio_text(text) for rel, text in imp["files"].items()}
-    main_files["CLAUDE.md"] = CLAUDE_MD.format(name=a.name, build=build, test=test, tiers=", ".join(
+    main_files = {} if a.existing else {rel: vio_text(text) for rel, text in imp["files"].items()}
+    section = CLAUDE_MD.format(name=a.name, build=build, test=test, branch=branch, docs=docs.name, tiers=", ".join(
         t if t != "implementation" else "the implementation site" for t in tiers))
+    old_md = (repo / "CLAUDE.md").read_text() if a.existing and (repo / "CLAUDE.md").exists() else ""
+    main_files["CLAUDE.md"] = (old_md.rstrip("\n") + "\n\n" + section) if old_md else section
     main_files[".specitout/sdd.json"] = json.dumps(manifest, indent=2) + "\n"
     allow = ["Bash(vio:*)", "Bash(vio-docs:*)", "Bash(vio-policy:*)", "Bash(sio-vault:*)", "Bash(vio-cost:*)",
              "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)"]
     for c in (block.get("build"), block.get("test")):
         if c:
             allow.append(f"Bash({c.split(' ')[0]}:*)")
-    main_files[".claude/settings.json"] = json.dumps(
-        {"enabledPlugins": {"vibeitout@specitout-plugins": True}, "permissions": {"allow": sorted(set(allow))}}, indent=2) + "\n"
-    gi = main_files.get(".gitignore", "")
+    old_settings = repo / ".claude" / "settings.json"
+    main_files[".claude/settings.json"] = merged_settings(
+        old_settings.read_text() if a.existing and old_settings.exists() else None, allow)
+    gi = main_files.get(".gitignore", (repo / ".gitignore").read_text() if a.existing and (repo / ".gitignore").exists() else "")
     if ".specitout/run.json" not in gi.splitlines():
         main_files[".gitignore"] = gi.rstrip("\n") + "\n.specitout/run.json\n"
     docs_files = {**tier_template("definition", a.name), **(tier_template("design", a.name) if design else {}),
@@ -405,11 +476,15 @@ def cmd_init(a) -> dict:
     docs_files["implementation/narrative/architecture/index.md"] = IMPL_ARCH
     docs_files["site.yml"] = site_yml(a.name, design)
     docs_files[".specitout/docs.json"] = json.dumps(docs_config(a.name, design), indent=2) + "\n"
-    docs_files[".gitignore"] = "site/\n.tt-check/\n.DS_Store\n"
+    docs_files[".gitignore"] = "site/\n.tt-check/\n.cache/\n.venv/\n.DS_Store\n"
+    if on_github(repo, a.forge):
+        docs_files[".github/workflows/pages.yml"] = PAGES_WORKFLOW
     desc = Path(a.description_file).read_text() if a.description_file else a.description
     if desc:
         docs_files["definition/sources/SRC-1.md"] = source_record(1, f"{a.name}: the developer's description", desc)
-    plan = {"repository": str(repo), "docs_worktree": str(docs), "branches": ["main", "docs (orphan)", "issues (orphan)"],
+    plan = {"repository": str(repo), "docs_worktree": str(docs), "branches": [branch, "docs (orphan)", "issues (orphan)"],
+            **({"existing": "adopted: only CLAUDE.md, .gitignore, .claude/settings.json and .specitout/sdd.json are written on "
+                f"{branch}; no template files, no scaffold"} if a.existing else {}),
             "tiers": tiers, "design": "yes" if design else f"no ({'--design no' if a.design == 'no' else f'a {a.impl_kind} has no UI'}; --design yes to add it)",
             "template": imp["template"], "profiles": block["profiles"], "scaffold": imp["scaffold"],
             "main": sorted(main_files), "docs": sorted(docs_files)}
@@ -420,7 +495,7 @@ def cmd_init(a) -> dict:
     if not (repo / ".git").exists():
         git(repo, "init", "-q", "-b", "main")
     ran = []
-    if not a.no_scaffold:
+    if not a.no_scaffold and not a.existing:
         for c in imp["scaffold"]:
             if shutil.which(c.split()[0]):
                 r = subprocess.run(c, shell=True, cwd=repo, capture_output=True, text=True)
@@ -431,8 +506,12 @@ def cmd_init(a) -> dict:
         p = repo / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text)
-    git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", f"Initialize {a.name}: a VibeItOut prototype ({imp['template']})")
+    if a.existing:
+        git(repo, "add", "--", *main_files)
+        git(repo, "commit", "-q", "-m", f"Adopt VibeItOut for {a.name}: manifest, CLAUDE.md, settings; documents on the docs branch")
+    else:
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", f"Initialize {a.name}: a VibeItOut prototype ({imp['template']})")
     git(repo, "worktree", "add", "-q", "--orphan", "-b", "docs", str(docs))
     for rel, text in docs_files.items():
         p = docs / rel
@@ -1089,6 +1168,11 @@ def parser() -> Parser:
     s.add_argument("--description"); s.add_argument("--description-file"); s.add_argument("--apply", action="store_true")
     s.add_argument("--design", choices=["auto", "yes", "no"], default="auto",
                    help="a design tier (P79); auto: yes unless --impl-kind is library, cli or service")
+    s.add_argument("--existing", action="store_true",
+                   help="adopt the existing repository at --dir: write only the manifest, CLAUDE.md (appended), "
+                        "settings (merged) and .gitignore on its current branch, and add the docs worktree beside it")
+    s.add_argument("--build", help="the build command (overrides the template's)")
+    s.add_argument("--test", help="the test command (overrides the template's)")
     s = sub.add_parser("run", help="run control: play, pause, stop, status")
     s.add_argument("op", choices=["play", "pause", "stop", "status", "next"])
     s = sub.add_parser("commit", help="the docs commit, then the linked code commit")

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Build the MkDocs site from the working tree and publish it to the forge's pages branch.
+# Build the documentation site from the working tree and publish it to the forge's pages branch:
+# with Zensical when requirements.txt names it (policy docs-sites), else with mkdocs gh-deploy.
 #
 #   scripts/publish-pages.sh [--if-changed] [extra mkdocs gh-deploy options]
 #
@@ -18,7 +19,8 @@
 # checkout; the same file on the remote default branch (the implementation repository keeps
 # its docs on a `docs` branch that has no sdd.json); the origin URL (github.com -> github).
 #
-# mkdocs is taken from $MKDOCS, then .venv/bin/mkdocs, then PATH.
+# zensical is taken from $ZENSICAL, then .venv/bin/zensical, then PATH; mkdocs from $MKDOCS, then
+# .venv/bin/mkdocs, then PATH.
 set -eu
 
 if_changed=0
@@ -72,6 +74,27 @@ if [ "$if_changed" = 1 ]; then
     echo "publish-pages: $branch is up to date (built from $deployed); nothing to publish"
     exit 0
   fi
+fi
+
+if grep -q '^zensical' requirements.txt; then
+  if [ -n "${ZENSICAL:-}" ]; then zensical="$ZENSICAL"
+  elif [ -x .venv/bin/zensical ]; then zensical=.venv/bin/zensical
+  elif command -v zensical >/dev/null 2>&1; then zensical=zensical
+  else
+    echo "publish-pages: zensical not found. Install it (Python 3.11+), e.g.:" >&2
+    echo "  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt" >&2
+    exit 2
+  fi
+  "$zensical" build --clean
+  touch site/.nojekyll
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  # The built site as one parentless commit, written through a private index (the working tree is untouched).
+  GIT_INDEX_FILE="$tmp/index" git --work-tree=site add -A .
+  tree="$(GIT_INDEX_FILE="$tmp/index" git write-tree)"
+  commit="$(git commit-tree "$tree" -m "Deployed $(git rev-parse --short HEAD) with Zensical")"
+  echo "publish-pages: forge=$forge, branch=$branch (Zensical)"
+  exec git push -f origin "$commit:refs/heads/$branch"
 fi
 
 if [ -n "${MKDOCS:-}" ]; then

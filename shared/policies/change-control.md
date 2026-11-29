@@ -14,6 +14,10 @@ scripted, so never do them by hand.
 6. **Apply** — `sio change apply <issue> --bump <b> --summary …` releases, builds, checks,
    commits, merges and tags the branch, then labels and closes the issue.
 
+**New items** have no history until their first release: that release drops the `base.md` and `CR-n.md`
+recorded while the item was pending, so it is new at that version. An item released with such records
+by an older tool fails `check` with drift; `sio-docs collapse <ID>` repairs it (never delete records by hand).
+
 **Record kinds**: `additive` (definition tiers only), `revision`, `correction`, `clarification`,
 `editorial`, `retire`. A record names its base hash and is refused on any other state; a draft
 whose item moved meanwhile is re-drafted on the new state, and goes back to review only if its own

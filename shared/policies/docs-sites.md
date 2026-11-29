@@ -1,10 +1,13 @@
 # Documentation sites
 
-Every repository publishes one MkDocs site. **Every MkDocs site has a `requirements.txt` beside its
-`mkdocs.yml`** naming exactly the Python packages that site needs (MkDocs, theme, plugins, Markdown
-extensions), with bounded versions; it is created with the site and updated whenever the config gains a theme,
-plugin or extension. `sio-docs build` writes a first one if it is missing; `publish-pages` refuses a site without it. A definition or specification site is compiled from Tier A;
-an implementation site is written by hand, during the work it documents.
+Every repository publishes one documentation site, built with **Zensical** (`zensical build`), which reads
+the `mkdocs.yml` that `sio-docs build` generates from `site.yml` (a project may keep MkDocs with
+`"generator": "mkdocs"` in `.specitout/docs.json`). **Every site has a `requirements.txt` beside its
+`mkdocs.yml`** naming exactly the Python packages that site needs (Zensical, Markdown extensions), with
+bounded versions; it is created with the site and updated whenever the config gains an extension or plugin
+(Zensical runs only its own plugin replacements, not arbitrary MkDocs plugins). `sio-docs build` writes a
+first one if it is missing; `publish-pages` refuses a site without it. A definition or specification site
+is compiled from Tier A; an implementation site is written by hand, during the work it documents.
 
 **Narrative pages** (`<tier>/narrative/`) are the reader's pages: front matter `title`, the tier's
 version key (`spec_version` / `def_version`), `status`, `updated`, and a permanent `page_id` (e.g.
@@ -21,7 +24,9 @@ page cites the `A-`/`M-` items it realizes and the requirements it implements, w
 diagrams, key symbols, API reference, debugging), the test catalogue (`IT-n`), status, deviations and
 release records. An implementation issue reaches `verified` only after a docs commit citing it.
 
-Publish with the `publish-pages` skill: built HTML goes to the forge's pages branch, never to `main`.
+Publish with the `publish-pages` skill: built HTML goes to the forge's pages branch, never to `main`. A
+VibeItOut prototype on GitHub publishes from its `docs` branch instead: `vio init` writes
+`.github/workflows/pages.yml` there (Zensical build, GitHub Pages with the Actions source).
 
 **The implementation ledger.** Each implemented requirement has a record in the implementation
 site, `ledger/<R-ID>.md`: the requirement version processed, the date, the status (in-progress,
