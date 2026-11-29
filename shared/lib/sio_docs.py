@@ -1131,8 +1131,8 @@ def write_site_requirements(root: Path, cfg: str, generator: str = "zensical") -
              "zensical>=0.1.4,<0.2" if zen else "mkdocs>=1.6,<2"]
     if not zen and re.search(r"^\s*name:\s*['\"]?material\b", cfg, re.M):
         lines.append("mkdocs-material>=9.5,<10")      # Zensical ships the Material theme
-    if "pymdownx" in cfg:
-        lines.append("pymdown-extensions>=10,<11")
+    if "pymdownx" in cfg:              # Zensical 0.1 itself requires pymdown-extensions 13
+        lines.append("pymdown-extensions>=10,<14" if zen else "pymdown-extensions>=10,<11")
     m = re.search(r"^plugins:\s*\n((?:[ \t]+.*\n?)*)", cfg, re.M)
     other = sorted({n for n in re.findall(r"^\s*-\s*([\w-]+)", m.group(1) if m else "", re.M)} - {"search", "blog", "tags", "social", "offline", "privacy"})
     lines += [f"# TODO: the package providing the `{n}` plugin" for n in other]

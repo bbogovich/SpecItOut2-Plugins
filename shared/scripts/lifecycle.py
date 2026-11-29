@@ -853,7 +853,11 @@ def iwork_assets(f: Path, d: Path, n: int, convert: bool) -> tuple[str, list[str
 
 def source_dir(proj: Path, tier: str | None) -> Path:
     """Where this repository keeps its sources: the named tier's, else the definition's, else the first tier held here."""
-    tiers = {k: v for k, v in env(proj)["tiers"].items() if v.get("source") and Path(v["repository"]).resolve() == proj.resolve()}
+    here = {proj.resolve()}
+    wt = (json.loads((proj / ".specitout" / "sdd.json").read_text()).get("docs") or {}).get("worktree")
+    if wt:                             # a prototype keeps its document tiers on the docs worktree (VibeItOut)
+        here.add((proj / wt).resolve())
+    tiers = {k: v for k, v in env(proj)["tiers"].items() if v.get("source") and Path(v["repository"]).resolve() in here}
     if tier and tier not in tiers:
         raise SystemExit(f"--tier {tier}: this repository holds {', '.join(tiers) or 'no document tier'}")
     if not tiers:

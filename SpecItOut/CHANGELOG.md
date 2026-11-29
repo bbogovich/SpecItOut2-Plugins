@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-proposal.42 — 2026-11-29
+- **`sio source add|ingest` works in a VibeItOut prototype.** It refused everywhere with "this repository holds no document tier", because a prototype's definition tier is on the docs worktree, not the main one; `source_dir` now accepts the manifest's `docs.worktree` (from either worktree).
+- A Zensical site's generated `requirements.txt` pins `pymdown-extensions>=10,<14`: Zensical 0.1.4 itself requires 13.x, and the former `<11` could not be installed.
+
 ## 2.0.0-proposal.41 — 2026-11-29
 - **A new item's first release keeps it replayable** (issue #3). Change records made while an item was still pending (`sio-docs new`, or `sio change start --new`, then `record`) are dropped by its first release, so it is new at that version. Before, the release changed `status` from draft to active, which no change record can carry: `check` failed with drift and a hash mismatch forever, and every commit was blocked.
 - **`sio-docs collapse <ID>`** repairs an item released that way by an older version. It refuses unless the history starts from the pending item, every record carries one version, and the files differ from the replay only in `status`. The drift failure in `check` names the command.

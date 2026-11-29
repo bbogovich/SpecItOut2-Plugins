@@ -534,7 +534,19 @@ class AdoptExisting(unittest.TestCase):
                          ("prototype", "../Tools.docs", "python3 -m unittest"))
         self.assertEqual(self.git(self.docs, "branch", "--show-current"), "docs")
         self.assertTrue((self.docs / ".github" / "workflows" / "pages.yml").exists())   # origin is on GitHub
-        self.assertIn("zensical", (self.docs / "requirements.txt").read_text())
+        req = (self.docs / "requirements.txt").read_text()
+        self.assertIn("zensical>=0.1.4,<0.2", req)
+        self.assertIn("pymdown-extensions>=10,<14", req)        # Zensical 0.1 requires pymdown-extensions 13
+        wf = (self.docs / ".github" / "workflows" / "pages.yml").read_text()
+        self.assertIn("zensical build --clean", wf)
+        self.assertIn('url=%s/">\\n', wf)                     # the root-page fallback keeps its escape
+
+    def test_02b_source_add_lands_on_the_docs_worktree(self):
+        for cwd in (self.repo, self.docs):
+            r = subprocess.run([SIO, "source", "add", "--title", "A prompt", "--text", "Make it so."], cwd=cwd, env=self.env,
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertTrue(json.loads(r.stdout)["path"].startswith(str(self.docs / "definition" / "sources")), r.stdout)
 
     def test_03_refuses_a_second_adoption(self):
         code, d = self.sio("init", "--name", "Tools", "--layout", "prototype", "--dir", str(self.repo), "--existing",
