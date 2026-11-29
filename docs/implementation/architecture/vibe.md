@@ -51,7 +51,7 @@ sequenceDiagram
   V-->>R: issue n
   R->>P: issue n, run id
   P->>V: vio commit n --code … --docs …
-  V->>G: lock; vio-docs build + check
+  V->>G: lock, vio-docs build + check
   V->>G: docs commit (Issue, Spec-Ref)
   V->>G: code commit (Issue, Docs, Spec-Ref)
   P->>I: issues finish / close

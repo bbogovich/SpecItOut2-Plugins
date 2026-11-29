@@ -62,8 +62,8 @@ flowchart LR
   narr[narrative pages<br/>slots · page_id] --> build
   build --> docs[docs/]
   site[site.yml] --> cfgout[build_site_config → mkdocs.yml, requirements.txt]
-  load --> check[check_tier: replay · hashes · refs · rebuild into .tt-check · nav]
-  load --> graph[upstream_tiers · suspects_of · repin]
+  load --> check["check_tier: replay · hashes · refs · rebuild into .tt-check · nav"]
+  load --> tiers["upstream_tiers · suspects_of · repin"]
   load --> ledger[cmd_ledger → ledger/R-ID.md<br/>M-DOCS-5]
   docs -. published .-> client[sio spec · sio docs page]
 ```

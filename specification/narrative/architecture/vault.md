@@ -15,7 +15,7 @@ recorded by the query log and telemetry (A-VAULT-6). The session integration (A-
 front of each Claude Code session; the HTTP server and watcher (A-VAULT-8) are the long-running processes.
 The diagram is generated from the elements' `uses` clauses.
 
-<!-- diagram: components -->
+<!-- diagram: components page -->
 
 <!-- slot: elements -->
 

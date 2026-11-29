@@ -17,42 +17,6 @@ The diagram is generated from the elements' `uses` clauses.
 
 ```mermaid
 flowchart LR
-  A_DOCS_1["Documents tool command line<br/><small>A-DOCS-1 · module</small>"]
-  A_DOCS_2["Item engine<br/><small>A-DOCS-2 · module</small>"]
-  A_DOCS_3["Site compiler and checker<br/><small>A-DOCS-3 · module</small>"]
-  A_DOCS_4["Tier graph<br/><small>A-DOCS-4 · module</small>"]
-  A_DOCS_5["Page-plan site<br/><small>A-DOCS-5 · module</small>"]
-  A_DOCS_6["Specification client<br/><small>A-DOCS-6 · module</small>"]
-  A_DOCS_7["Docs-page client<br/><small>A-DOCS-7 · module</small>"]
-  A_ISSUE_1["Issue command line<br/><small>A-ISSUE-1 · module</small>"]
-  A_ISSUE_10["Forge choice and migration<br/><small>A-ISSUE-10 · module</small>"]
-  A_ISSUE_11["Commit indicator<br/><small>A-ISSUE-11 · module</small>"]
-  A_ISSUE_12["Issue HTTP server<br/><small>A-ISSUE-12 · module</small>"]
-  A_ISSUE_13["Prototype issue shim<br/><small>A-ISSUE-13 · module</small>"]
-  A_ISSUE_2["Issue operations<br/><small>A-ISSUE-2 · module</small>"]
-  A_ISSUE_3["Issue model and rules<br/><small>A-ISSUE-3 · module</small>"]
-  A_ISSUE_4["Issues branch store<br/><small>A-ISSUE-4 · module</small>"]
-  A_ISSUE_5["Issue index<br/><small>A-ISSUE-5 · module</small>"]
-  A_ISSUE_6["Project resolver<br/><small>A-ISSUE-6 · module</small>"]
-  A_ISSUE_7["Work queue logic<br/><small>A-ISSUE-7 · module</small>"]
-  A_ISSUE_8["Forge clients<br/><small>A-ISSUE-8 · module</small>"]
-  A_ISSUE_9["Two-way sync engine<br/><small>A-ISSUE-9 · module</small>"]
-  A_LIFE_1["Lifecycle CLI<br/><small>A-LIFE-1 · module</small>"]
-  A_LIFE_2["Template engine and catalogue<br/><small>A-LIFE-2 · module</small>"]
-  A_LIFE_3["Stage steps<br/><small>A-LIFE-3 · module</small>"]
-  A_LIFE_4["Prototype reader<br/><small>A-LIFE-4 · module</small>"]
-  A_LIFE_5["Skill and agent sources<br/><small>A-LIFE-5 · module</small>"]
-  A_LIFE_6["Host integration and routing<br/><small>A-LIFE-6 · module</small>"]
-  A_LIFE_7["Pages publisher<br/><small>A-LIFE-7 · module</small>"]
-  A_PLUG_1["Release builder<br/><small>A-PLUG-1 · module</small>"]
-  A_PLUG_2["Plugin build steps<br/><small>A-PLUG-2 · module</small>"]
-  A_PLUG_3["Launchers<br/><small>A-PLUG-3 · module</small>"]
-  A_PLUG_4["Policy guard<br/><small>A-PLUG-4 · module</small>"]
-  A_PLUG_5["Delegation runner<br/><small>A-PLUG-5 · module</small>"]
-  A_PLUG_6["Cost recorder<br/><small>A-PLUG-6 · module</small>"]
-  A_PLUG_7["OpenCode installer<br/><small>A-PLUG-7 · module</small>"]
-  A_PLUG_8["Client command line<br/><small>A-PLUG-8 · module</small>"]
-  A_REF_1["sio-ref library client<br/><small>A-REF-1 · module</small>"]
   A_VAULT_1["sio-vault command-line client<br/><small>A-VAULT-1 · module</small>"]
   A_VAULT_2["Graph index and indexer<br/><small>A-VAULT-2 · module</small>"]
   A_VAULT_3["Query engine<br/><small>A-VAULT-3 · module</small>"]
@@ -61,75 +25,23 @@ flowchart LR
   A_VAULT_6["Query log, telemetry and curation<br/><small>A-VAULT-6 · module</small>"]
   A_VAULT_7["Session integration<br/><small>A-VAULT-7 · module</small>"]
   A_VAULT_8["HTTP server and watcher<br/><small>A-VAULT-8 · module</small>"]
-  A_VIBE_1["Prototype command module (scripts/vibe.py)<br/><small>A-VIBE-1 · module</small>"]
-  A_VIBE_2["vio dispatcher (bin/vio)<br/><small>A-VIBE-2 · module</small>"]
-  A_VIBE_3["VibeItOut hooks<br/><small>A-VIBE-3 · module</small>"]
-  A_VIBE_4["Skills and agents sources<br/><small>A-VIBE-4 · module</small>"]
-  A_VIBE_5["VibeItOut policies<br/><small>A-VIBE-5 · module</small>"]
-  A_DOCS_1 -->|"read, change and replay items"| A_DOCS_2
-  A_DOCS_1 -->|"build and check the site"| A_DOCS_3
-  A_DOCS_1 -->|"pins, suspects and prerequisite order"| A_DOCS_4
-  A_DOCS_3 -->|"item states, replay and states at a vers"| A_DOCS_2
-  A_DOCS_3 -->|"tiers built from page plans"| A_DOCS_5
-  A_DOCS_3 -->|"upstream items for citation checks"| A_DOCS_4
-  A_DOCS_4 -->|"load upstream tiers and replay items to "| A_DOCS_2
-  A_DOCS_5 -->|"the tier's items and their states"| A_DOCS_2
-  A_DOCS_7 -->|"front-matter and fenced-code parsing"| A_DOCS_6
-  A_ISSUE_1 -->|"every `issues` and `notes` command is on"| A_ISSUE_2
-  A_ISSUE_1 -->|"`issues forge` and `issues migrate`"| A_ISSUE_10
-  A_ISSUE_10 -->|"numbers taken, creation"| A_ISSUE_8
-  A_ISSUE_10 -->|"baselines and the sync after migration"| A_ISSUE_9
-  A_ISSUE_10 -->|"remote detection"| A_ISSUE_6
-  A_ISSUE_12 -->|"every route is one issue operation"| A_ISSUE_2
-  A_ISSUE_13 -->|"wraps `project.resolve`"| A_ISSUE_6
-  A_ISSUE_13 -->|"then runs `sio.main()`"| A_ISSUE_1
-  A_ISSUE_2 -->|"validation and the lifecycle rules"| A_ISSUE_3
-  A_ISSUE_2 -->|"reads and locked writes on the branch"| A_ISSUE_4
-  A_ISSUE_2 -->|"summaries and filters"| A_ISSUE_5
-  A_ISSUE_2 -->|"queue vocabulary, gates and derived stat"| A_ISSUE_7
-  A_ISSUE_2 -->|"pushing after a write, and two-way sync"| A_ISSUE_9
-  A_ISSUE_2 -->|"creation on the forge and label checks"| A_ISSUE_8
-  A_ISSUE_2 -->|"the commit indicator"| A_ISSUE_11
-  A_ISSUE_4 -->|"the queue file's key order"| A_ISSUE_7
-  A_ISSUE_6 -->|"`git rev-parse` and `git config` through"| A_ISSUE_4
-  A_ISSUE_9 -->|"forge reads and writes"| A_ISSUE_8
-  A_ISSUE_9 -->|"the rules a forge change must pass"| A_ISSUE_3
-  A_ISSUE_9 -->|"locked merges and commits"| A_ISSUE_4
-  A_LIFE_1 -->|"template matching, rendering and merging"| A_LIFE_2
-  A_LIFE_3 -->|"project discovery, `env` and `sio-docs` "| A_LIFE_1
-  A_LIFE_4 -->|"project discovery and `env`"| A_LIFE_1
-  A_PLUG_1 -->|"each plugin's build step, run inside its"| A_PLUG_2
-  A_PLUG_2 -->|"`scripts/policy.py audit` in the SpecItO"| A_PLUG_4
-  A_PLUG_2 -->|"the staged launchers they smoke-test"| A_PLUG_3
-  A_PLUG_3 -->|"`sio-policy`"| A_PLUG_4
-  A_PLUG_3 -->|"`sio-delegate`"| A_PLUG_5
-  A_PLUG_3 -->|"`sio-cost`"| A_PLUG_6
-  A_PLUG_3 -->|"the `*-opencode` launchers"| A_PLUG_7
-  A_PLUG_3 -->|"every `sio` command not handled by a scr"| A_PLUG_8
-  A_PLUG_5 -->|"the configuration reader, project root a"| A_PLUG_6
-  A_PLUG_6 -->|"`bin/sio issues comment` for `--comment`"| A_PLUG_8
-  A_PLUG_8 -->|"reached through `sio` (SpecItOut) and `v"| A_PLUG_3
   A_VAULT_1 -->|"every read command"| A_VAULT_3
   A_VAULT_1 -->|"every write command"| A_VAULT_4
-  A_VAULT_1 -->|"`vectors` and `enrich`"| A_VAULT_5
-  A_VAULT_1 -->|"query ids, the query log and the events "| A_VAULT_6
-  A_VAULT_1 -->|"`serve` and `watch`"| A_VAULT_8
+  A_VAULT_1 -->|"vectors and enrich"| A_VAULT_5
+  A_VAULT_1 -->|"query ids, the query log and the events…"| A_VAULT_6
+  A_VAULT_1 -->|"serve and watch"| A_VAULT_8
   A_VAULT_2 -->|"chunk and embed each note it indexes"| A_VAULT_5
   A_VAULT_3 -->|"a read-only connection to the index"| A_VAULT_2
-  A_VAULT_3 -->|"the vector list, the thresholds and the "| A_VAULT_5
+  A_VAULT_3 -->|"the vector list, the thresholds and the…"| A_VAULT_5
   A_VAULT_4 -->|"re-index what was written"| A_VAULT_2
-  A_VAULT_4 -->|"the near-copy check `write_check` and th"| A_VAULT_5
-  A_VAULT_6 -->|"the index, read-only, for the curation r"| A_VAULT_2
-  A_VAULT_6 -->|"`similar_unlinked` for the curation repo"| A_VAULT_5
-  A_VAULT_7 -->|"`stats`, `vectors status`, `enrich statu"| A_VAULT_1
+  A_VAULT_4 -->|"the near-copy check write_check and the…"| A_VAULT_5
+  A_VAULT_6 -->|"the index, read-only, for the curation…"| A_VAULT_2
+  A_VAULT_6 -->|"similar_unlinked for the curation report"| A_VAULT_5
+  A_VAULT_7 -->|"stats, vectors status, enrich status…"| A_VAULT_1
   A_VAULT_8 -->|"the served reads"| A_VAULT_3
   A_VAULT_8 -->|"the served writes"| A_VAULT_4
-  A_VAULT_8 -->|"events of served queries, tagged `via: '"| A_VAULT_6
+  A_VAULT_8 -->|"events of served queries, tagged via…"| A_VAULT_6
   A_VAULT_8 -->|"the watcher's re-index"| A_VAULT_2
-  A_VIBE_2 -->|"`run`, `commit`, `health`, `graduate`, `"| A_VIBE_1
-  A_VIBE_3 -->|"`scripts/vibe.py hook session-start|pre-"| A_VIBE_1
-  A_VIBE_4 -->|"the commands the skills and agents run"| A_VIBE_1
-  A_VIBE_4 -->|"the policies each skill and agent loads "| A_VIBE_5
 ```
 
 #### A-VAULT-1 — sio-vault command-line client
