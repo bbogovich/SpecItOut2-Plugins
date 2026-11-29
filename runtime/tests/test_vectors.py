@@ -84,6 +84,64 @@ class TestChunking(unittest.TestCase):
         self.assertNotEqual(a[1]["hash"], b[1]["hash"])
 
 
+class TestThresholds(unittest.TestCase):
+    """Vector floor and weak-match level: per index and model, overridable by config and environment."""
+
+    def setUp(self):
+        from specitout.vault.db import open_db, set_meta
+        self.dir = Path(tempfile.mkdtemp())
+        self.db = open_db(str(self.dir / "index.sqlite"), create=True)
+        set_meta(self.db, "embed_model", "arctic")
+        self.set_meta = set_meta
+        self.saved = {k: os.environ.pop(k) for k in ("VG_VECTOR_FLOOR", "VG_WEAK_AT") if k in os.environ}
+
+    def tearDown(self):
+        self.db.close()
+        shutil.rmtree(self.dir, ignore_errors=True)
+        for k in ("VG_VECTOR_FLOOR", "VG_WEAK_AT"):
+            os.environ.pop(k, None)
+        os.environ.update(self.saved)
+
+    def test_defaults_without_a_calibration(self):
+        self.assertEqual(vectors.thresholds(self.db), {"floor": 0.60, "weak": 0.70, "source": {"floor": "default", "weak": "default"}})
+        self.assertEqual(vectors.thresholds(), {"floor": 0.60, "weak": 0.70, "source": {"floor": "default", "weak": "default"}})
+
+    def test_index_calibration_for_the_model_it_holds(self):
+        vectors.store_thresholds(self.db, "arctic", 0.2561, 0.397, method="test")
+        self.assertEqual(vectors.thresholds(self.db), {"floor": 0.256, "weak": 0.397, "source": {"floor": "index", "weak": "index"}})
+
+    def test_calibration_for_another_model_is_ignored(self):
+        vectors.store_thresholds(self.db, "bge-small-en-v1.5", 0.25, 0.39)
+        self.assertEqual(vectors.thresholds(self.db)["source"], {"floor": "default", "weak": "default"})
+
+    def test_malformed_calibration_is_ignored(self):
+        self.set_meta(self.db, vectors.THRESHOLDS_META, "{not json")
+        self.assertEqual(vectors.thresholds(self.db)["source"], {"floor": "default", "weak": "default"})
+        self.set_meta(self.db, vectors.THRESHOLDS_META, json.dumps({"model": "arctic", "floor": "x", "weak": 0.4}))
+        self.assertEqual(vectors.thresholds(self.db)["source"], {"floor": "default", "weak": "default"})
+
+    def test_config_then_environment_override_the_index(self):
+        vectors.store_thresholds(self.db, "arctic", 0.25, 0.39)
+        cfg = {"embedder": {"weakAt": 0.5}}
+        self.assertEqual(vectors.thresholds(self.db, cfg), {"floor": 0.25, "weak": 0.5, "source": {"floor": "index", "weak": "config"}})
+        os.environ["VG_VECTOR_FLOOR"] = "0.3"
+        self.assertEqual(vectors.thresholds(self.db, cfg), {"floor": 0.3, "weak": 0.5, "source": {"floor": "environment", "weak": "config"}})
+
+    def test_vectors_status_reports_the_thresholds_in_effect(self):
+        from specitout.vault.db import open_db
+        v = Vault()
+        try:
+            v.vg("index", embedder=False)
+            db = open_db(str(v.db))
+            self.set_meta(db, "embed_model", "arctic")
+            vectors.store_thresholds(db, "arctic", 0.25, 0.39)
+            db.close()
+            st = v.vg("vectors", "status", embedder=False)
+            self.assertEqual(st["thresholds"], {"floor": 0.25, "weak": 0.39, "source": {"floor": "index", "weak": "index"}})
+        finally:
+            v.close()
+
+
 class TestCoverage(unittest.TestCase):
     def test_r_vault_008_title_match_outranks_repeated_body_term(self):
         t = query_terms("netavark dns resolver")
@@ -146,6 +204,20 @@ class TestWithEmbedder(unittest.TestCase):
         self.assertEqual(s["vectors"]["embedded"], 2)          # the new note's chunk + vim's edited section only
         st = self.v.vg("vectors", "status")
         self.assertEqual((st["notes_with_vector"], st["chunks_pending"]), (3, 0))
+
+    def test_weak_match_follows_the_index_calibration(self):
+        from specitout.vault.db import get_meta, open_db
+        self.v.vg("vectors", "sync")
+        q = "container cannot look up hostnames"          # a paraphrase: no full-text match covers every term
+        before = self.v.vg("context", q)
+        self.assertFalse(before["retrieval"].get("weak_match"))
+        sim = before["retrieval"]["best_similarity"]
+        db = open_db(str(self.v.db))
+        vectors.store_thresholds(db, get_meta(db, "embed_model"), 0.60, min(0.999, sim + 0.05))
+        db.close()
+        after = self.v.vg("context", q)
+        self.assertTrue(after["retrieval"].get("weak_match"))
+        self.assertEqual(self.v.vg("vectors", "status")["thresholds"]["source"]["weak"], "index")
 
     def test_r_vault_045_paraphrase_found_with_section(self):
         self.v.vg("vectors", "sync")

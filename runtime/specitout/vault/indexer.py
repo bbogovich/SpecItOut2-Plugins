@@ -36,6 +36,7 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
                "annotated_edges": 0, "dangling": 0, "invalid_rel": 0, "legacy_rel": 0}
     vault = cfg["vault"]
     vectors._VAULT_ROOT["root"] = vault
+    vectors.configure_chunking(cfg)
     own_embedder = embedder is None
     emb = embedder if embedder is not None else vectors.Embedder(cfg)
     reembed = vectors.check_model(db, emb)
@@ -128,13 +129,15 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
     """, node)
         db.run("DELETE FROM node_fts WHERE path = ?", rel_path)
         fts_body = _utf16_slice(body, cfg["maxFtsBytes"]) if st.st_size > cfg["maxFtsBytes"] else body
+        extra = vectors.keys_fts_text(rel_path)
         db.run("INSERT INTO node_fts (path, title, tags, headings, body) VALUES (?, ?, ?, ?, ?)",
-               rel_path, node["title"], " ".join(tags), " · ".join(_extract_headings(body)), fts_body)
+               rel_path, node["title"], " ".join(tags), " · ".join(_extract_headings(body)),
+               fts_body + ("\n" + extra if extra else ""))
 
         # VP-10: hubs (index pages, MoCs, the tag/keyword/project lists) get no vectors — their topic
         # lists sit close to every query and took top vector slots without answering anything.
         hub = is_hub(rel_path, node["type"], tags)
-        cr = vectors.write_chunks(db, rel_path, [] if hub else vectors.chunk_note(node["title"], keywords, body), emb)
+        cr = vectors.write_chunks(db, rel_path, [] if hub else vectors.chunk_note(node["title"], keywords, body, rel_path), emb)
         vec_sum["embedded"] += cr["embedded"]
         vec_sum["pending_written"] += cr["pending"]
 

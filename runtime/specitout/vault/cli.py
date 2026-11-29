@@ -136,7 +136,10 @@ MAINTENANCE
 RETRIEVAL SIGNALS AND SWITCHES
   search/context results carry terms_matched (of `terms`); weak_match is set when no result covers
   more than one term of a several-term query (VP-9), and in hybrid when the best chunk similarity is
-  below 0.70 and no full-text match covers every term (VP-3).
+  below the weak-match level and no full-text match covers every term (VP-3).
+  Vector floor 0.60 and weak-match level 0.70 are bge-small's; an index can carry its own calibration
+  (runtime/eval/calibrate_thresholds.py --write), used while it holds that model. VG_VECTOR_FLOOR /
+  VG_WEAK_AT [embedder.vectorFloor / embedder.weakAt] override both; `vectors status` shows the source.
   Experiments (environment, or the config key in brackets), measured with runtime/eval first:
   VG_FUSION=weighted [fusion]       hybrid lists weighted by their own confidence (VP-8)
   VG_WEAK=similarity [weakMatch]    the old weak_match rule (similarity alone)
@@ -153,6 +156,8 @@ RETRIEVAL SIGNALS AND SWITCHES
 COMMON FLAGS
   --limit N --depth N --rel <rel|group,...> --type T --tag T
   --keyword K[,K]           Narrow the search scope; repeatable, ANDed
+  --also "A | B"            context: up to three alternative phrasings of the question, fused with it
+                            by reciprocal rank (different vocabulary: synonyms, symptom vs cause)
   --project P[,P]           search/context: keep notes in any of these projects (ids from
                             `vg projects`); seeds only, expansion still reaches general notes
   --typed-only --include-stale --pretty --vault PATH --db PATH
@@ -470,7 +475,7 @@ def _vectors_command(cfg, op, flags):
         ensure_schema(db)
         emb = Embedder(cfg)
         try:
-            return status(db, emb)
+            return status(db, emb, cfg)
         finally:
             emb.close()
             db.close()
@@ -562,6 +567,7 @@ def main(argv=None) -> int:
             "direction": _flag(flags, "direction"),
             "minRelevance": _num_flag(flags, "min-relevance"),
             "seeds": _num_flag(flags, "seeds"),
+            "also": _flag(flags, "also"),
             "section": _flag(flags, "section"),
             "raw": truthy(flags.get("raw")),
         }
