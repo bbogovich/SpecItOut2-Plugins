@@ -61,5 +61,6 @@
       "branch": "docs",
       "worktree": "../Plugins.docs"
     }
-  }
+  },
+  "forgeChoice": "declined"
 }
