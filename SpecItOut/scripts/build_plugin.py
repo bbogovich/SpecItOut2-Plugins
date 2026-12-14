@@ -49,6 +49,9 @@ def gen_agents(version: str) -> dict[str, str]:
     for a in reg["agents"]:
         body = (SRC / "bodies" / f"{a['name']}.md").read_text().strip()
         fm = {"name": a["name"], "description": a["description"], "tools": a["tools"], "model": a["model"]}
+        for k in ("effort", "autoCompactWindow"):
+            if a.get(k):
+                fm[k] = a[k]
         if a.get("skills"):
             fm["skills"] = a["skills"]
         fm["specitout"] = {"plugin_version": version, "stage": a["stage"], "trigger": a["trigger"],
@@ -66,6 +69,26 @@ def gen_agents(version: str) -> dict[str, str]:
                 + "## What you never do\n\n" + "\n".join(f"- {n}" for n in a["never"]) + "\n\n" + blocks + "\n")
         out[a["name"]] = text
     return out
+
+
+MODELS, EFFORTS, MIN_WINDOW = ("opus", "sonnet", "haiku", "fable"), ("low", "medium", "high", "xhigh", "max"), 100000
+
+
+def check_agent_settings(n: str, text: str) -> list[str]:
+    """model, effort and autoCompactWindow of one generated agent (R-PLUG-008.C10)."""
+    f = dict(re.findall(r"^(model|effort|autoCompactWindow):[ \t]*(.*)$", text.split("\n---\n")[0], re.M))
+    errs = []
+    if f.get("model") not in MODELS:
+        errs.append(f"agents/{n}: model {f.get('model')!r} is not one of {', '.join(MODELS)}")
+    if f.get("effort") not in EFFORTS:
+        errs.append(f"agents/{n}: effort {f.get('effort')!r} is not one of {', '.join(EFFORTS)}")
+    if "autoCompactWindow" in f and not (f["autoCompactWindow"].isdigit() and int(f["autoCompactWindow"]) >= MIN_WINDOW):
+        errs.append(f"agents/{n}: autoCompactWindow {f['autoCompactWindow']!r} is not a whole number of at least {MIN_WINDOW}")
+    return errs
+
+
+def check_agents(gen: dict[str, str]) -> list[str]:
+    return [e for n, text in gen.items() for e in check_agent_settings(n, text)]
 
 
 def check_skills() -> list[str]:
@@ -110,7 +133,7 @@ def main() -> int:
         shutil.rmtree(dst, ignore_errors=True)
         shutil.copytree(rt, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"))
 
-    errs += check_skills()
+    errs += check_agents(agents) + check_skills()
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / "policy.py"), "audit"], capture_output=True, text=True)
     if r.returncode:
         errs += [ln.strip() for ln in r.stdout.splitlines() if "FAIL" in ln] or [r.stdout.strip()[-300:]]

@@ -3,6 +3,7 @@ name: vault-scribe
 description: Writes a run's or session's findings into the vault as linked notes, a daily-log entry and a re-entry note. Delegate at the end of a run or when findings have accumulated.
 tools: Bash, Read, Glob, Grep
 model: haiku
+effort: low
 sio-vault:
   plugin_version: 0.2.0
   stage: Throughout

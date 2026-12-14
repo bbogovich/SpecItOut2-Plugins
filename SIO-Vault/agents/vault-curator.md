@@ -3,6 +3,7 @@ name: vault-curator
 description: Maintains vault graph quality: curates untyped links, resolves dangling links, finds duplicates and contradictions, reports graph health and query-log effectiveness.
 tools: Bash, Read, Glob, Grep
 model: sonnet
+effort: medium
 sio-vault:
   plugin_version: 0.2.0
   stage: Throughout

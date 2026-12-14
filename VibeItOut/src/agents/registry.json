@@ -7,6 +7,7 @@
    "role": "planner",
    "input": "ING-n",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -36,6 +37,8 @@
    "role": "runner",
    "input": "issue and run",
    "model": "opus",
+   "effort": "medium",
+   "autoCompactWindow": 160000,
    "tools": [
     "Bash",
     "Read",
@@ -70,6 +73,7 @@
    "role": "auditor",
    "input": "health JSON",
    "model": "sonnet",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
@@ -98,6 +102,7 @@
    "role": "auditor",
    "input": "health JSON",
    "model": "sonnet",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
@@ -126,6 +131,7 @@
    "role": "auditor",
    "input": "health JSON",
    "model": "sonnet",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
@@ -155,6 +161,7 @@
    "role": "auditor",
    "input": "health JSON",
    "model": "sonnet",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
@@ -180,6 +187,7 @@
    "role": "auditor",
    "input": "health JSON",
    "model": "sonnet",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.1 — 2026-12-14
+- **Agent effort.** `vault-curator` runs at effort `medium`, `vault-librarian` and `vault-scribe` at `low` (models unchanged: `sonnet`, `haiku`, `haiku`).
+
 ## 0.13.0 — 2026-11-29
 From the 2026-11-28 efficacy analysis: every client version re-measured on one frozen index and 233 real
 logged queries plus 120 project-work queries (runtime/eval/project_eval.py). Adopted: x2 (answer in the top 3

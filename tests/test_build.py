@@ -2,9 +2,12 @@
 """build.py helpers on scratch folders: a plugin plus shared/ assemble into a staging folder (shared README
 not shipped, registry merged with `extend`), a file in both homes is refused, an own topic named like a shared
 one is refused, strip() removes tests, build scripts and caches, and same_tree() compares bytes and exec bits.
-Run by build.py before anything is staged."""
+Run by build.py before anything is staged. Also: the model, effort and context cap of every agent and the front
+matter of the forked skills, against the tables of R-LIFE-024, R-VIBE-024, R-PLUG-008 and R-PLUG-009."""
+import importlib.util
 import json
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -84,6 +87,107 @@ except ValueError as e:
 
 build.assemble("solo", src, False, tmp / "stage4", shared=sh)
 expect("a plugin without shared/ gets none of it", not (tmp / "stage4" / "bin" / "tool").exists())
+
+# ---------------------------------------------------------------------------
+# Agents and skills: model, effort, context cap (R-PLUG-008/009 TC-2, R-LIFE-024/R-VIBE-024 TC-3)
+# ---------------------------------------------------------------------------
+REPO = Path(__file__).resolve().parent.parent
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, REPO / path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def fm(text):
+    """Flat front matter of a generated file: {key: value}, nested blocks skipped."""
+    m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+    return dict(re.findall(r"^([A-Za-z-]+):[ \t]*(.*)$", m.group(1), re.M)) if m else {}
+
+
+plug = load("build_plugin", "SpecItOut/scripts/build_plugin.py")
+vibe = load("build_vibeitout", "VibeItOut/scripts/build_vibeitout.py")
+sio_skills = load("sio_skills", "SpecItOut/src/skills.py")
+vibe_skills = load("vibe_skills", "VibeItOut/src/skills.py")
+
+for label, mod, regpath in (("SpecItOut", plug, "SpecItOut/src/agents/registry.json"),
+                            ("VibeItOut", vibe, "VibeItOut/src/agents/registry.json")):
+    reg = {a["name"]: a for a in json.loads((REPO / regpath).read_text())["agents"]}
+    gen = mod.gen_agents("9.9.9")
+    for n, a in reg.items():
+        f = fm(gen[n])
+        expect(f"{label} {n}: model and effort in the front matter",
+               f.get("model") == a["model"] and f.get("effort") == a.get("effort") and a.get("effort"),
+               f"{f.get('model')}/{f.get('effort')} vs {a['model']}/{a.get('effort')}")
+        expect(f"{label} {n}: autoCompactWindow exactly when the registry gives it",
+               f.get("autoCompactWindow") == (str(a["autoCompactWindow"]) if "autoCompactWindow" in a else None),
+               f.get("autoCompactWindow"))
+    expect(f"{label}: the agent check passes on the generated agents", mod.check_agents(gen) == [], mod.check_agents(gen))
+    some = next(iter(gen))
+    for what, old, new, word in (("an unknown model", r"^model: .*$", "model: gpt", "model"),
+                                 ("an unknown effort", r"^effort: .*$", "effort: extreme", "effort"),
+                                 ("a missing effort", r"^effort: .*\n", "", "effort"),
+                                 ("a window of 99999", r"^(autoCompactWindow|model): .*$", "autoCompactWindow: 99999", "autoCompactWindow")):
+        bad = dict(gen)
+        bad[some] = re.sub(old, new, gen[some], count=1, flags=re.M)
+        if what == "a window of 99999":
+            bad[some] = re.sub(r"^model: .*$", "model: opus\nautoCompactWindow: 99999", gen[some], count=1, flags=re.M)
+        errs = mod.check_agents(bad)
+        expect(f"{label}: the agent check reports {what}", any(some in e and word in e for e in errs), errs)
+
+
+def rows(spec):
+    return {n: (m, e) for m, e, names in spec for n in names.split()}
+
+
+def agent_table(regpath):
+    return {a["name"]: (a["model"], a.get("effort"), a.get("autoCompactWindow"))
+            for a in json.loads((REPO / regpath).read_text())["agents"]}
+
+
+# R-LIFE-024 C8-C11
+want = rows([("opus", "high", "definition-author definition-reviewer prototype-analyst ux-designer ux-reviewer verdict-drafter "
+                              "architecture-author architecture-reviewer spec-author spec-reviewer issue-reviewer challenger"),
+             ("sonnet", "medium", "ingest-analyst researcher design-triager queue-analyst implementer tester release-scribe issue-sync-resolver"),
+             ("haiku", "low", "spec-reader review-packer"), ("haiku", "medium", "test-planner project-initializer")])
+have = agent_table("SpecItOut/src/agents/registry.json")
+expect("R-LIFE-024 C8-C10: every agent's model and effort", {n: v[:2] for n, v in have.items()} == want,
+       {n: (have.get(n), want.get(n)) for n in set(have) | set(want) if have.get(n, (0, 0))[:2] != want.get(n)})
+expect("R-LIFE-024 C11: only implementer has a window, 160000",
+       {n: v[2] for n, v in have.items() if v[2]} == {"implementer": 160000}, have["implementer"])
+# R-VIBE-024 C5, C9
+have = agent_table("VibeItOut/src/agents/registry.json")
+want = {"prototype-planner": ("opus", "high", None), "prototype-implementer": ("opus", "medium", 160000)}
+want.update({n: ("sonnet", "medium", None) for n in have if n.endswith("-auditor")})
+expect("R-VIBE-024 C5, C9: models, efforts and the implementer's window", have == want, have)
+
+# SIO-Vault's agents are hand-written
+for n, eff, model in (("vault-curator", "medium", "sonnet"), ("vault-librarian", "low", "haiku"), ("vault-scribe", "low", "haiku")):
+    f = fm((REPO / "SIO-Vault" / "agents" / f"{n}.md").read_text())
+    expect(f"SIO-Vault {n}: model {model}, effort {eff}", f.get("model") == model and f.get("effort") == eff, f)
+
+# Skills: only the forked ones set a model (R-LIFE-024 C12, R-VIBE-024 C10)
+for label, mod, forked in (("R-LIFE-024 C12", sio_skills, {"sdd-trace", "sdd-build"}),
+                                ("R-VIBE-024 C10", vibe_skills, {"vibe-status"})):
+    out = mod.render()
+    for n, text in out.items():
+        f = fm(text)
+        expect(f"{label}: {n} front matter", f.get("name") == n and f.get("description")
+               and (f.get("model"), f.get("effort"), f.get("context")) == (("haiku", "low", "fork") if n in forked else (None, None, None)), f)
+        if n in forked:
+            expect(f"{label}: {n} takes its subject from $ARGUMENTS", "$ARGUMENTS" in text)
+    expect(f"{label}: the forked skills exist", forked <= set(out), forked - set(out))
+expect("R-VIBE-024 C10: vibe-status asks for the versions last seen", "last seen" in vibe_skills.render()["vibe-status"])
+
+# The routing rules apply only when `source` is `agent default`
+for label, text, agent, model in (("R-LIFE-024 C13", sio_skills.render()["sdd-review-issues"], "issue-reviewer", "sonnet"),
+                                  ("R-VIBE-024 C8", vibe_skills.render()["vibe-run"], "prototype-implementer", "sonnet")):
+    expect(f"{label}: the rule names the agent, `{model}` and the `agent default` source",
+           agent in text and f"`{model}`" in text and "agent default" in text, text)
+expect("R-VIBE-024 C8: the routing detail is in policy vibe-queue",
+       all(w in (REPO / "VibeItOut/policies/vibe-queue.md").read_text() for w in ("refactor", "complex", "agent default")))
 
 print("all passed" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)

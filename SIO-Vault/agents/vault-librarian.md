@@ -3,6 +3,7 @@ name: vault-librarian
 description: Read-only vault researcher: returns a cited briefing of what the vault knows about a topic and an explicit list of what it does not. Delegate at the start of work in an unfamiliar area.
 tools: Bash, Read, Glob, Grep
 model: haiku
+effort: low
 sio-vault:
   plugin_version: 0.2.0
   stage: Throughout

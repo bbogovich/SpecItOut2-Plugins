@@ -17,6 +17,8 @@ TOOLS = ("Tools: `vio`, `vio-docs`, `vio-policy` and `vio-cost` are this plugin'
 COST = "`vio-cost mark <task> --issue <n>` first; `vio-cost record --issue <n>` last (policy `delegation`)."
 
 S = {}
+# Extra front matter per skill. A forked skill starts without the conversation: its body takes its subject from $ARGUMENTS.
+X = {"vibe-status": {"context": "fork", "model": "haiku", "effort": "low"}}
 
 S["vibe-init"] = ("Use to start a new prototype with VibeItOut: one repository with code on main, the definition, design (with a UI), specification and implementation site on a docs worktree, and an issues branch.",
 """1. `vio-policy need impl-common dependencies issues-client`.
@@ -63,7 +65,7 @@ S["vibe-run"] = ("Use to build a VibeItOut prototype's queue, or one issue: play
    vibe-queue says.
 3. Loop: `vio run next` names the next issue whose dependencies are done, or why there is none
    (paused, stopped, empty, blocked). Delegate `prototype-implementer` with the issue number and the run
-   id; read its result line. A failed issue stays failed; `vio run next` moves on.
+   id; its model: policy vibe-queue (`sonnet` for a refactor, only at `source` `agent default`); read its result line. A failed issue stays failed; `vio run next` moves on.
 4. When it returns no issue, stop the loop. If `vio health` is amber or red, or an audit is due,
    suggest `vibe-audit`. Only red (code signals) holds back feature issues; document signals never stop the run.
 5. Report the issues done, failed and waiting on a question.""")
@@ -89,7 +91,8 @@ f"""1. `vio-policy need vibe-flow vibe-audit delegation`. {COST} The code is the
    auditor: fixed, queued (refactor and bug issues), and only the product-intent questions for the developer.""")
 
 S["vibe-status"] = ("Use when the developer asks how a VibeItOut prototype stands: queue, run state, questions, health, versions, and what changed since they last looked.",
-"""1. `vio run status` — run state, queue counts, questions, versions, issues since the last audit.
+"""`$ARGUMENTS`: the versions last seen (empty: none). You start without the conversation; report compactly.
+1. `vio run status` — run state, queue counts, questions, versions, issues since the last audit.
 2. `vio health` — status and advice.
 3. Since the developer last looked (the versions they name, or the last `vio run status` they saw):
    `vio-docs changes <from> <to> --tier definition`, `--tier design` (when there is one) and
@@ -116,15 +119,24 @@ def _agents() -> list:
             names += [a["name"] for a in _j.loads(f.read_text())["agents"]]
     return names + ["vault-librarian", "vault-scribe"]   # SIO-Vault's agents, delegated by name
 
-def main() -> None:
-    skills = S
-    for name, (desc, body) in skills.items():
-        d = ROOT / "skills" / name
-        d.mkdir(parents=True, exist_ok=True)
+def render() -> dict:
+    """skills/<name>/SKILL.md text per skill."""
+    out = {}
+    for name, (desc, body) in S.items():
         uses = [ag for ag in _agents() if re.search(rf"`{re.escape(ag)}`", body)]
         models = (f"\n\nAgents: start {', '.join(f'`{ag}`' for ag in uses)} with the model `vio-delegate model <agent>` "
                   "returns, passed as the Agent tool's `model` (overrides: `models` in ~/.claude/specitout.json).") if uses else ""
-        (d / "SKILL.md").write_text(f"---\nname: {name}\ndescription: {desc}\n---\n\n# {name}\n\n{body}{models}\n\n{TOOLS}\n")
+        extra = "".join(f"{k}: {v}\n" for k, v in X.get(name, {}).items())
+        out[name] = f"---\nname: {name}\ndescription: {desc}\n{extra}---\n\n# {name}\n\n{body}{models}\n\n{TOOLS}\n"
+    return out
+
+
+def main() -> None:
+    skills = S
+    for name, text in render().items():
+        d = ROOT / "skills" / name
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "SKILL.md").write_text(text)
     for d in (ROOT / "skills").iterdir():
         if d.is_dir() and d.name not in skills:
             raise SystemExit(f"skills/{d.name} is not in src/skills.py")

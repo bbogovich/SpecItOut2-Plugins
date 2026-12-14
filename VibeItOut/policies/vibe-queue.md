@@ -28,6 +28,12 @@ Each issue runs in a fresh session or a fresh `prototype-implementer` subagent, 
 and the run id from `vio run status`. Context never accumulates across a run, and a failure stays
 contained to its issue.
 
+## The implementer's model
+
+`vio-delegate model prototype-implementer` prints `source`. Only when it is `agent default` does the issue
+choose: `sonnet` for an issue labelled `refactor`; `opus` (the default) when the issue says it is complex, or
+an earlier attempt of it failed for a reason other than a question. A `config` model always wins.
+
 ## Recovery after an interruption
 
 The next play reports `resume_first`. Then:

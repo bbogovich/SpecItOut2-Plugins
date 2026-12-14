@@ -78,6 +78,9 @@ def gen_agents(version: str) -> dict[str, str]:
     for a in reg["agents"]:
         body = (src / "bodies" / f"{a['name']}.md").read_text().strip()
         fm = {"name": a["name"], "description": a["description"], "tools": a["tools"], "model": a["model"]}
+        for k in ("effort", "autoCompactWindow"):
+            if a.get(k):
+                fm[k] = a[k]
         if a.get("skills"):
             fm["skills"] = a["skills"]
         fm["vibeitout"] = {"plugin_version": version, "role": a["role"], "input": a["input"]}
@@ -117,12 +120,29 @@ def check_skills() -> list[str]:
     return errs
 
 
+MODELS, EFFORTS, MIN_WINDOW = ("opus", "sonnet", "haiku", "fable"), ("low", "medium", "high", "xhigh", "max"), 100000
+
+
+def check_agent_settings(n: str, text: str) -> list[str]:
+    """model, effort and autoCompactWindow of one generated agent (R-PLUG-008.C10)."""
+    f = dict(re.findall(r"^(model|effort|autoCompactWindow):[ \t]*(.*)$", text.split("\n---\n")[0], re.M))
+    errs = []
+    if f.get("model") not in MODELS:
+        errs.append(f"agents/{n}: model {f.get('model')!r} is not one of {', '.join(MODELS)}")
+    if f.get("effort") not in EFFORTS:
+        errs.append(f"agents/{n}: effort {f.get('effort')!r} is not one of {', '.join(EFFORTS)}")
+    if "autoCompactWindow" in f and not (f["autoCompactWindow"].isdigit() and int(f["autoCompactWindow"]) >= MIN_WINDOW):
+        errs.append(f"agents/{n}: autoCompactWindow {f['autoCompactWindow']!r} is not a whole number of at least {MIN_WINDOW}")
+    return errs
+
+
 def check_agents(gen: dict[str, str]) -> list[str]:
     errs = []
     for n, t in gen.items():
         d = re.search(r"^description:\s*(.+)$", t, re.M).group(1)
         if words(d) > DESC_WORDS:
             errs.append(f"agents/{n}: description is {words(d)} words (budget ~35)")
+        errs += check_agent_settings(n, t)
     return errs
 
 

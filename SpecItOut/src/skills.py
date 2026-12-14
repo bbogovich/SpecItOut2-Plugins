@@ -61,7 +61,8 @@ S["sdd-review-issues"] = ("Use when the developer asks to review a project's iss
 3. Queue one review run: `sio issues enqueue <ids…> --action review` and note the run id.
 4. If `sio-delegate which triage` names a delegate, it takes the first pass (duplicates, missing
    information). For each issue in queue order: `sio issues start <id> --run <run>`; delegate
-   `issue-reviewer` with the id and run (it triages every type and diagnoses bugs);
+   `issue-reviewer` with the id and run (it triages every type and diagnoses bugs). Model: only when
+   `sio-delegate model issue-reviewer` has `source` `agent default` and the issue is not a bug, start it on `sonnet`; a `config` model always wins;
    `sio issues finish <id> --run <run> --result done --outcome <label>`.
 5. Report each issue's label and the reviewer's one-line summary; bugs above the code continue in `sdd-correct`.""")
 
@@ -246,8 +247,13 @@ f"""1. `sio-policy need release versioning docs-sites review-policy`.
    site; `git push origin v<version>`; `publish-pages` for every site that moved.
 6. `sdd-capture` (the release in the daily log). {COST}""")
 
+# Extra front matter per skill. A forked skill starts without the conversation: its body takes its subject from $ARGUMENTS.
+FORK = {"context": "fork", "model": "haiku", "effort": "low"}
+X = {"sdd-trace": FORK, "sdd-build": FORK}
+
 S["sdd-trace"] = ("Use to answer where an ID comes from or goes to, what changed between versions, which items are suspect, where coverage has gaps, or what requirements cost.",
-"""1. `sio-policy need conventions`.
+"""Your subject is `$ARGUMENTS`: an ID, two versions, or a question. You start without the conversation; report compactly.
+1. `sio-policy need conventions`.
 2. `sio-docs lens <ID>` (stands on, realized by, owns) · `sio-docs show <ID> --history` · `sio-docs changes <from> <to>`
    · `sio-docs suspects` · `sio-vault context "<ID>" --keyword <project>` for the knowledge around it.
 3. Coverage: `sio coverage --gaps [--area A]` — untested clauses, requirements with no test, not
@@ -270,7 +276,8 @@ S["sdd-issue-sync"] = ("Use when a forge-backed project has sync conflicts, refu
    the developer.""")
 
 S["sdd-build"] = ("Use after any change to a definition or specification tree, before committing, or when asked to build, preview or check the site. Compiles Tier A into the site tree (mkdocs.yml, built with Zensical) and verifies it.",
-"""1. `sio-docs build` — regenerates `docs/`, `mkdocs.yml` and `primer/map.md`.
+"""Your subject is `$ARGUMENTS`: the tier or project to build (empty: this project's trees). You start without the conversation; report compactly.
+1. `sio-docs build` — regenerates `docs/`, `mkdocs.yml` and `primer/map.md`.
 2. `sio-docs check` — replay, hashes, slots, references, navigation, freshness. A failure is real: never edit
    `CR-*.md`, `base.md` or `docs/` to make it pass.
 3. Optional: `zensical build` (or `mkdocs build --strict` for a site kept on MkDocs). A past version: `sio-docs build --at <v> --out <dir>`.""")
@@ -284,14 +291,23 @@ S["publish-pages"] = ("Use when asked to publish or refresh a project's document
 AGENTS = [a["name"] for a in json.loads((ROOT / "src" / "agents" / "registry.json").read_text())["agents"]]
 
 
-def main() -> None:
+def render() -> dict:
+    """skills/<name>/SKILL.md text per skill."""
+    out = {}
     for name, (desc, body) in S.items():
-        d = ROOT / "skills" / name
-        d.mkdir(parents=True, exist_ok=True)
         uses = [ag for ag in AGENTS if re.search(rf"`{re.escape(ag)}`", body)]
         models = (f"\n\nAgents: start {', '.join(f'`{ag}`' for ag in uses)} with the model `sio-delegate model <agent>` "
                   "returns, passed as the Agent tool's `model` (overrides: `models` in ~/.claude/specitout.json).") if uses else ""
-        (d / "SKILL.md").write_text(f"---\nname: {name}\ndescription: {desc}\n---\n\n# {name}\n\n{body}{models}\n\n{TOOLS}\n")
+        extra = "".join(f"{k}: {v}\n" for k, v in X.get(name, {}).items())
+        out[name] = f"---\nname: {name}\ndescription: {desc}\n{extra}---\n\n# {name}\n\n{body}{models}\n\n{TOOLS}\n"
+    return out
+
+
+def main() -> None:
+    for name, text in render().items():
+        d = ROOT / "skills" / name
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "SKILL.md").write_text(text)
     keep = set(S)
     for d in (ROOT / "skills").iterdir():
         if d.is_dir() and d.name not in keep:

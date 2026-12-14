@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-proposal.43 — 2026-12-14
+- **Model, effort and context cap per agent** (issue #3, R-VIBE-024 C5 and C9, R-PLUG-009 C3 and C8). `prototype-planner` runs `opus` at `high`, `prototype-implementer` `opus` at `medium` with `autoCompactWindow` 160000, the auditors `sonnet` at `medium`; the build writes `effort` and `autoCompactWindow` into each agent's front matter and fails on an unknown model or effort or a window under 100000.
+- **`vibe-status` runs forked** (R-VIBE-024 C10): `context: fork`, `model: haiku`, `effort: low`; its body takes the versions last seen from `$ARGUMENTS`. `src/skills.py` takes extra front matter from a small dict.
+- **`vibe-run` routing** (R-VIBE-024 C8). Only when `vio-delegate model prototype-implementer` reports `source` `agent default`: `sonnet` for a `refactor` issue, `opus` for one that is complex or failed before for a reason other than a question; a configured model wins. The detail is in policy vibe-queue.
+- Tests: `tests/test_build.py` (R-PLUG-009 TC-2, R-VIBE-024 TC-3).
+
 ## 0.1.0-proposal.42 — 2026-12-14
 - **A subagent's token cost is recorded once** (issue #2, R-PLUG-022 C5, C6, C10-C15). `vio-cost` read marks and records from the session's own transcript only, so a record run inside a subagent moved no boundary and the next one counted everything again. A record now finds the transcript command it was called from (the newest `record` with no result yet; with several subagents pending, the one naming the same `--issue`) and covers that agent's own events since the later of its previous successful record and the session's; the session's record covers its own events and each subagent's that no record of that subagent covers. A failed, `--dry-run` or `--help` record moves no boundary, and a forked subagent's replay of its parent's requests is counted once, for the parent.
 - **Each record carries `agent`** (`main`, or the subagent's `agentType`, `unknown` without one) and `vio-cost report --by agent` totals it.

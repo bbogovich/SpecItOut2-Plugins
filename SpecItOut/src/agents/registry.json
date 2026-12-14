@@ -7,6 +7,7 @@
    "trigger": "brief submitted",
    "input": "issue",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -37,6 +38,7 @@
    "trigger": "draft ready",
    "input": "issue",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -64,6 +66,7 @@
    "trigger": "documents ingested",
    "input": "ING-n",
    "model": "sonnet",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
@@ -93,6 +96,7 @@
    "trigger": "prototype graduated",
    "input": "issue",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -125,6 +129,7 @@
    "trigger": "spike queued",
    "input": "issue",
    "model": "sonnet",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
@@ -155,6 +160,7 @@
    "trigger": "definition approved",
    "input": "issue",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -185,6 +191,7 @@
    "trigger": "design draft ready",
    "input": "issue",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -211,7 +218,8 @@
    "stage": "Design",
    "trigger": "design report filed",
    "input": "issue",
-   "model": "opus",
+   "model": "sonnet",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
@@ -240,6 +248,7 @@
    "trigger": "design passes review",
    "input": "issue",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -266,6 +275,7 @@
    "trigger": "impact local or global; architecture issue",
    "input": "issue",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -296,6 +306,7 @@
    "trigger": "architecture draft ready",
    "input": "issue",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -323,6 +334,7 @@
    "trigger": "intake accepted; correction filed",
    "input": "issue",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -355,6 +367,7 @@
    "trigger": "change validated",
    "input": "issue",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -383,6 +396,7 @@
    "trigger": "delegated",
    "input": "area or IDs",
    "model": "haiku",
+   "effort": "low",
    "tools": [
     "Bash",
     "Read",
@@ -408,6 +422,7 @@
    "trigger": "batch filed; what next",
    "input": "project",
    "model": "sonnet",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
@@ -437,6 +452,7 @@
    "trigger": "issue in triage; failed item",
    "input": "issue",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -468,6 +484,8 @@
    "trigger": "queue runner",
    "input": "issue",
    "model": "sonnet",
+   "effort": "medium",
+   "autoCompactWindow": 160000,
    "tools": [
     "Bash",
     "Read",
@@ -501,6 +519,7 @@
    "trigger": "items created",
    "input": "work item",
    "model": "sonnet",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
@@ -530,6 +549,7 @@
    "trigger": "tests and trace pass",
    "input": "issue",
    "model": "opus",
+   "effort": "high",
    "tools": [
     "Bash",
     "Read",
@@ -557,7 +577,8 @@
    "stage": "Test",
    "trigger": "last issue of a work item merged",
    "input": "work item",
-   "model": "sonnet",
+   "model": "haiku",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
@@ -583,7 +604,8 @@
    "stage": "Implement",
    "trigger": "work item complete",
    "input": "work item",
-   "model": "sonnet",
+   "model": "haiku",
+   "effort": "low",
    "tools": [
     "Bash",
     "Read",
@@ -610,6 +632,7 @@
    "trigger": "candidate cut",
    "input": "release",
    "model": "sonnet",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
@@ -638,7 +661,8 @@
    "stage": "Initialize",
    "trigger": "New Project",
    "input": "name and answers",
-   "model": "sonnet",
+   "model": "haiku",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
@@ -668,6 +692,7 @@
    "trigger": "sync conflict",
    "input": "issues",
    "model": "sonnet",
+   "effort": "medium",
    "tools": [
     "Bash",
     "Read",
