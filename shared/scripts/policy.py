@@ -8,7 +8,8 @@ never pays for the text.
 
     sio-policy need TOPIC... [--session S [--agent A]]
                                 print the policies; with --session it records them and skips
-                                ones this context already has (hosts without a post-tool hook)
+                                ones this context already has (hosts without a post-tool hook).
+                                The name `profiles` stands for the manifest's implementation profiles.
     sio-policy show TOPIC...    the same; used by agents at start, always prints
     sio-policy guard (--bash CMD | --edit PATH) --session S [--agent A] [--cwd DIR]
                                 host-neutral pre-tool check: {"decision", "reason"}; exit 0 allow, 3 deny
@@ -24,9 +25,10 @@ How the guard knows what a context holds: hooks receive session_id (and agent_id
 subagent) on stdin. post-tool records a marker when a `sio-policy need|show` command succeeds;
 pre-tool denies a governed command or edit whose topics have no marker, with the exact
 command to run, and denies a repeated `need` for topics already present. Markers are keyed
-by session and agent, so a subagent never inherits its parent's policies, and they are
-cleared when a session is cleared or compacted, because the text may no longer be in
-context.
+by session and agent, so a subagent never inherits its parent's policies. They are cleared when a
+session is cleared (all of them) or compacted (main's), because the text may no longer be in context; a
+subagent's marks older than the newest compact_boundary record in its transcript do not count. Only a
+simple command that is itself a policy load is exempt from the guard and marks.
 
 Hard rules (not policy loading — refusals): generated Tier B files, change history files,
 and Tier A item files outside a draft are never edited directly.
@@ -35,7 +37,9 @@ Standard library only. Never fails a session: any internal error allows the call
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
+import mmap
 import os
 import re
 import shutil
@@ -49,6 +53,10 @@ POL = ROOT / "policies"
 REG = json.loads((POL / "registry.json").read_text())
 TOPICS: dict = REG["topics"]
 NEED_RE = re.compile(r"policy(?:\.py)?\s+(need|show)\s+([\w\s-]+)")
+# A simple command that is itself a policy load: after `VAR=value` assignments and a folder prefix.
+LOAD_RE = re.compile(r"""^\s*(?:\w+=(?:"[^"]*"|'[^']*'|\S*)\s+)*(?:python3?\s+)?(?:\S*/)?(?:\w+-)?policy(?:\.py)?\s+(need|show)\b(.*)$""", re.S)
+CODE_RE = re.compile(r"```.*?```|`[^`\n]+`", re.S)
+PRELUDE_RE = re.compile(r"^\s*(?:export\b|cd\b|set\b|\w+=\S*\s*$|:\s*$|true\s*$)")
 PRIMARY = {"requirement.md", "element.md", "entity.md", "decision.md", "design.md", "view.md"}
 HISTORY = re.compile(r"(^|/)(base\.md|CR-\d+\.md)$")
 
@@ -56,6 +64,18 @@ HISTORY = re.compile(r"(^|/)(base\.md|CR-\d+\.md)$")
 # ---------------------------------------------------------------------------
 # Printing policies
 # ---------------------------------------------------------------------------
+
+def expand(names: list[str], cwd: str | None = None) -> list[str]:
+    """`profiles` stands for the implementation profiles of the project's manifest (none when it names none)."""
+    out: list[str] = []
+    for n in names:
+        if n == "profiles":
+            proj = project_root(cwd or os.getcwd())
+            out += [t for t in (project_profiles(proj) if proj else []) if t in TOPICS]
+        else:
+            out.append(n)
+    return list(dict.fromkeys(out))
+
 
 def print_topics(names: list[str]) -> int:
     bad = [n for n in names if n not in TOPICS]
@@ -82,9 +102,46 @@ def ctx_dir(ev: dict) -> Path:
     return store() / str(ev.get("session_id") or "nosession") / str(ev.get("agent_id") or "main")
 
 
+def compact_cut(ev: dict) -> float | None:
+    """When the newest compact_boundary record of this subagent's transcript was written (epoch seconds), else None.
+    The bytes are searched from the end and only a line that parses as such a record counts: the marker text can
+    also occur inside quoted tool output, and transcripts reach 100 MB."""
+    agent, tp = ev.get("agent_id"), ev.get("transcript_path")
+    if not agent or not tp:
+        return None
+    t = Path(tp)
+    sub = t.with_suffix("") / "subagents" / f"agent-{agent}.jsonl"
+    f = sub if sub.exists() else (t if t.name == f"agent-{agent}.jsonl" and t.exists() else None)
+    if f is None or f.stat().st_size == 0:
+        return None
+    with open(f, "rb") as fh, mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+        end = len(mm)
+        while True:
+            pos = mm.rfind(b"compact_boundary", 0, end)
+            if pos < 0:
+                return None
+            a, b = mm.rfind(b"\n", 0, pos) + 1, mm.find(b"\n", pos)
+            try:
+                rec = json.loads(mm[a:len(mm) if b < 0 else b])
+                if rec.get("type") == "system" and rec.get("subtype") == "compact_boundary":
+                    return dt.datetime.fromisoformat(str(rec["timestamp"]).replace("Z", "+00:00")).timestamp()
+            except (ValueError, KeyError, TypeError, AttributeError):
+                pass
+            end = pos
+
+
 def loaded(ev: dict) -> set[str]:
+    """The topics this context holds: its marks, less a subagent's marks older than its last compaction."""
     d = ctx_dir(ev)
-    return {p.name for p in d.iterdir()} if d.exists() else set()
+    marks = {p.name: p.stat().st_mtime for p in d.iterdir()} if d.exists() else {}
+    if marks and ev.get("agent_id"):
+        try:
+            cut = compact_cut(ev)
+        except Exception:                              # an unreadable transcript leaves the marks valid
+            cut = None
+        if cut:
+            marks = {n: t for n, t in marks.items() if t >= cut}
+    return set(marks)
 
 
 def mark(ev: dict, names: list[str]) -> None:
@@ -163,7 +220,64 @@ def normalize(ev: dict) -> dict:
     return {**ev, "tool_name": TOOL_ALIASES.get(tool, tool), "tool_input": inp}
 
 
-PROFILE_EXEMPT = re.compile(r"^(\.specitout|\.claude|docs|spec|definition|site)/|^[^/]+\.md$")
+PROFILE_DIRS = {".specitout", ".claude", "docs", "spec", "definition", "site"}
+
+
+def profile_exempt(rel: str, proj: Path) -> bool:
+    """Files that are not an implementation's source: project housekeeping, documents, the folder of any tier of
+    `.specitout/docs.json`, and top-level Markdown files."""
+    if "/" not in rel:
+        return rel.endswith(".md")
+    dirs = set(PROFILE_DIRS)
+    try:
+        for name, t in (json.loads((proj / ".specitout" / "docs.json").read_text()).get("tiers") or {}).items():
+            dirs.add(str(t.get("source") or name).strip("/").split("/")[0])
+    except (OSError, ValueError, AttributeError):
+        pass
+    return rel.split("/")[0] in dirs
+
+
+def simple_commands(cmd: str) -> list[str]:
+    """The simple commands of a shell command line: split at an unquoted `;`, `&`, `|`, newline or parenthesis."""
+    out, cur, q, i = [], [], None, 0
+    while i < len(cmd):
+        c = cmd[i]
+        if q:
+            if c == "\\" and q == '"' and i + 1 < len(cmd):
+                cur.append(c); i += 1; c = cmd[i]
+            elif c == q:
+                q = None
+        elif c == "\\" and i + 1 < len(cmd):
+            cur.append(c); i += 1; c = cmd[i]
+        elif c in "'\"":
+            q = c
+        elif c in ";&|\n()":
+            out.append("".join(cur)); cur = []; i += 1
+            continue
+        cur.append(c); i += 1
+    out.append("".join(cur))
+    return [x for x in out if x.strip()]
+
+
+def policy_loads(cmd: str, cwd: str | None = None) -> tuple[list[tuple[str, list[str]]], list[str]]:
+    """The simple commands of a line that are themselves `policy need|show …` as (verb, registered topics), and the
+    rest of the simple commands. Only these are exempt from the guard, and only these mark."""
+    loads, rest = [], []
+    for sc in simple_commands(cmd):
+        m = LOAD_RE.match(sc)
+        if not m:
+            rest.append(sc)
+            continue
+        args, skip, names = m.group(2).split(), False, []
+        for a in args:
+            if skip:
+                skip = False
+            elif a in ("--session", "--agent"):
+                skip = True
+            elif not a.startswith("-"):
+                names.append(a)
+        loads.append((m.group(1), expand([n for n in names if n in TOPICS or n == "profiles"], cwd)))
+    return loads, rest
 
 
 def project_profiles(proj: Path) -> list[str]:
@@ -203,18 +317,22 @@ def decide(ev: dict) -> str | None:
     have = loaded(ev)
     if tool == "Bash":
         cmd = inp.get("command", "")
-        m = NEED_RE.search(cmd)
-        if m:
-            asked = [t for t in m.group(2).split() if t in TOPICS]
-            if m.group(1) == "need" and asked and all(t in have for t in asked):
-                return (f"Already in this context: {', '.join(asked)}. Do not reload; continue with the task.")
-            return None
+        loads, rest = policy_loads(cmd, ev.get("cwd"))
+        rest_text = "\n".join(rest)
+        asked = [t for _, ts in loads for t in ts]
         missing = [t for t, d in TOPICS.items() if t not in have
-                   and any(re.search(rx, cmd) for rx in d.get("bash", []))]
+                   and any(re.search(rx, rest_text) for rx in d.get("bash", []))]
+        clash = [t for t in missing if t in asked]
+        if clash:
+            return (f"SpecItOut policy guard: this command line loads {', '.join(clash)} and also runs a command it governs. "
+                    f"Run `{need_cmd(clash)}` on its own, read it, then run the rest.")
         if missing:
             return ("SpecItOut policy guard: this command is governed by "
-                 f"{', '.join(missing)}, which this context has not loaded. Run `{need_cmd(missing)}`, "
-                 "read it, then retry the command.")
+                    f"{', '.join(missing)}, which this context has not loaded. Run `{need_cmd(missing)}`, "
+                    "read it, then retry the command.")
+        if (asked and all(v == "need" for v, _ in loads) and all(t in have for t in asked)
+                and all(PRELUDE_RE.match(r) for r in rest)):
+            return (f"Already in this context: {', '.join(dict.fromkeys(asked))}. Do not reload; continue with the task.")
         return None
     if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
         fp = inp.get("file_path") or inp.get("notebook_path") or ""
@@ -240,7 +358,7 @@ def decide(ev: dict) -> str | None:
                  f"edit {folder.relative_to(proj)}/.draft/, then `sio-docs record {folder.name} --kind … --summary …`.")
         missing = [t for t, d in TOPICS.items() if t not in have
                    and any(re.search(rx, rel) for rx in d.get("paths", []))]
-        if not PROFILE_EXEMPT.search(rel):        # source of an implementation: its manifest's profiles
+        if not profile_exempt(rel, proj):        # source of an implementation: its manifest's profiles
             missing += [t for t in project_profiles(proj) if t in TOPICS and t not in have and t not in missing]
         if missing:
             return ("SpecItOut policy guard: editing this file is governed by "
@@ -253,25 +371,27 @@ def post_tool(ev: dict) -> None:
     ev = normalize(ev)
     if ev.get("tool_name") != "Bash":
         return
-    m = NEED_RE.search((ev.get("tool_input") or {}).get("command", ""))
-    if not m:
+    loads, _ = policy_loads((ev.get("tool_input") or {}).get("command", ""), ev.get("cwd"))
+    if not loads:
         return
     resp = ev.get("tool_response") or {}
     if isinstance(resp, dict) and (resp.get("interrupted") or resp.get("is_error")):
         return
-    mark(ev, [t for t in m.group(2).split() if t in TOPICS])
+    mark(ev, [t for _, ts in loads for t in ts])
 
 
 def reset(ev: dict) -> None:
-    """Forget what a context held when it was cleared or compacted; prune week-old contexts."""
-    if ev.get("source") in ("clear", "compact"):
-        shutil.rmtree(store() / str(ev.get("session_id")), ignore_errors=True)
+    """Forget what a context held when it was cleared (all of the session's) or compacted (the main context's: a
+    subagent's marks are judged by its own transcript)."""
+    sess = store() / str(ev.get("session_id"))
+    if ev.get("source") == "clear":
+        shutil.rmtree(sess, ignore_errors=True)
+    elif ev.get("source") == "compact":
+        shutil.rmtree(sess / "main", ignore_errors=True)
 
 
 def session_start(ev: dict) -> None:
     reset(ev)
-    if False:
-        pass
     try:   # prune contexts older than a week
         for d in store().iterdir():
             if time.time() - d.stat().st_mtime > 7 * 86400:
@@ -287,8 +407,17 @@ def session_start(ev: dict) -> None:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))
 
 
-MODEL_LINE = ("Spawn each agent on the model `sio-delegate model <agent>` prints; an ad-hoc agent no plugin defines "
-              "(general-purpose, Explore, Plan) gets one by policy `delegation`.")
+def model_rule() -> str:
+    """The configured model overrides by agent, or that there are none: skills and delegations read them here."""
+    try:
+        models = json.loads((Path.home() / ".claude" / "specitout.json").read_text()).get("models") or {}
+        models = {k: v for k, v in models.items() if v}
+    except (OSError, ValueError, AttributeError):
+        models = {}
+    head = ("Model overrides: " + ", ".join(f"{k}={v}" for k, v in sorted(models.items())) + "; pass an agent's override as "
+            "the Agent tool's `model`" if models else "No model overrides")
+    return (head + "; an agent without one starts on its own default; an ad-hoc agent no plugin defines "
+            "(general-purpose, Explore, Plan) gets a model by policy `delegation`.")
 
 
 def start_text(ev: dict) -> str:
@@ -299,7 +428,7 @@ def start_text(ev: dict) -> str:
     if proj:
         lines.append("SpecItOut project. Policies load on demand: skills name the ones a step needs, and the guard "
                      "stops a governed command or edit until you run `sio-policy need <topic>` (once per context). "
-                     f"Topics: {', '.join(sorted(TOPICS))}. " + MODEL_LINE)
+                     f"Topics: {', '.join(sorted(TOPICS))}. " + model_rule())
     return "\n".join(lines)
 
 
@@ -320,13 +449,23 @@ def audit() -> int:
             errs.append(f"registry topic {t}: {d['file']} missing")
     for f in files - {d["file"] for d in TOPICS.values()}:
         errs.append(f"policies/{f} is in no registry topic — it would ship unloaded")
-    texts = [p.read_text() for p in (ROOT / "skills").glob("*/SKILL.md")] + \
-            [p.read_text() for p in (ROOT / "agents").glob("*.md")]
+    paths = sorted((ROOT / "skills").glob("*/SKILL.md")) + sorted((ROOT / "agents").glob("*.md"))
+    texts = [p.read_text() for p in paths]
     used = set()
-    for txt in texts:
+    for path, txt in zip(paths, texts):
+        asks = {t for m in NEED_RE.finditer(txt) for t in m.group(2).split()}
+        for span in CODE_RE.findall(txt):           # a governed command used as an instruction, topic not requested
+            rest = "\n".join(policy_loads(span.strip("`"))[1])
+            for t, d in TOPICS.items():
+                for rx in d.get("bash", []):
+                    m = re.search(rx, rest)
+                    if m and t not in asks:
+                        errs.append(f"{path.relative_to(ROOT).as_posix()} uses `{m.group(0)}`, governed by {t}, "
+                                    "and does not request it")
+                        asks.add(t)
         for m in NEED_RE.finditer(txt):
             for t in m.group(2).split():
-                if t in ("TOPIC", "<topic>"):
+                if t in ("TOPIC", "<topic>", "profiles"):
                     continue
                 if t not in TOPICS and not t.startswith("…"):
                     errs.append(f"a skill or agent asks for unknown topic {t!r}")
@@ -363,7 +502,7 @@ def main() -> int:
         return 2
     if a[0] in ("need", "show"):
         sess = opt(a, "--session"); agent = opt(a, "--agent")
-        names = [x for x in a[1:] if not x.startswith("--") and x not in (sess, agent)]
+        names = expand([x for x in a[1:] if not x.startswith("--") and x not in (sess, agent)])
         if sess:                          # host-neutral: this command records and de-duplicates itself
             ev = {"session_id": sess, "agent_id": agent}
             have = loaded(ev) if a[0] == "need" else set()
@@ -389,7 +528,7 @@ def main() -> int:
         print(json.dumps({"decision": "deny" if reason else "allow", "reason": reason}))
         return 3 if reason else 0
     if a[0] == "record":                  # host-neutral post-tool: a completed `sio-policy need` marks its topics
-        post_tool({"session_id": opt(a, "--session"), "agent_id": opt(a, "--agent"),
+        post_tool({"session_id": opt(a, "--session"), "agent_id": opt(a, "--agent"), "cwd": os.getcwd(),
                    "tool_name": "Bash", "tool_input": {"command": opt(a, "--bash") or ""}})
         return 0
     if a[0] == "start":                   # host-neutral session start: plain text on stdout

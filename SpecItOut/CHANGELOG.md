@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0-proposal.49 — 2026-12-14
+- **Policy guard** (issue #8, R-PLUG-015 C7, R-PLUG-016 C3 C8, R-PLUG-017 C6, R-PLUG-018 C2 C3 C6 C9 C10, R-PLUG-019 C8).
+  - Only a simple command that is itself `sio-policy need|show …` is exempt from the guard and marks; the rest of the line is judged as if it were absent, so `sio-policy need x; sio issues comment …` no longer passes for a command x does not cover, and quoted text that mentions a load neither exempts nor marks. A line that loads a topic and runs a command that topic governs is refused with "run the load on its own".
+  - A subagent's marks older than the newest `compact_boundary` record in its transcript (`<transcript>/subagents/agent-<id>.jsonl`) no longer count; the file is searched from the end and only a line that parses as such a record is taken (100 MB: 0.13 s). A session start with source `compact` drops only the main context's marks.
+  - `profiles` in `need` and `show` stands for the manifest's `implementation.profiles`. An edit in the folder of a tier named in `docs.json` asks for no `impl-*` topic.
+  - The session start gives the model rule once: the configured overrides by agent, or that there are none. Skills and the delegation policy no longer ask for an `sio-delegate model` lookup before a spawn (the command stays); `sdd-review-issues` routing reads "when no override is listed".
+  - Topics `cost` (from `delegation`; guards `sio-cost mark|record`) and `forge` (from `issues-client`; guards `sio issues forge|migrate|sync`); skills and agents point at them.
+  - The policy audit reports each skill or agent that uses a governed command as an instruction without requesting its topic; every report is fixed with the smallest topic (`cost` in the skills that record cost, `forge`, `delegation`, `lifecycle`, `vibe-flow` for the auditors that commit).
+- Tests: `tests/test_policy_guard.py` (R-PLUG-015 TC-3, R-PLUG-016 TC-3, R-PLUG-017 TC-3, R-PLUG-018 TC-3, R-PLUG-019 TC-2, R-LIFE-028 TC-2), `tests/test_build.py` (R-LIFE-024 C2, R-VIBE-024 C3)
+
+## 2.0.0-proposal.48 — 2026-12-14
+- First build of the issue #8 changes (superseded by .49, which adds the tests and the registry fixes).
+
 ## 2.0.0-proposal.47 — 2026-12-14
 - **Cost record finds its own command** (issue #5, R-PLUG-022 C5 and C16, TC-4). Inside Claude Code (`CLAUDECODE` set) and without `--transcript`, `sio-cost record` reads the transcripts again every 0.25 s for up to ten seconds until a pending record command with the same `--issue` and `--dry-run` is there (another agent's pending record for a different issue is not this call's); a match still missing exits 1 with an `error` telling to run it again, appending nothing. `sio-cost mark` and `record` count only where the command stands at the start of a simple command (after a newline, `;`, `&&`, `||`, `|` or `(`, with `VAR=value` assignments and a folder prefix allowed), so `grep "sio-cost record"` and `echo sio-cost mark a` move no boundary and start no task.
 - **Delegation policy and `sdd-implement`** (issue #7, R-PLUG-020, R-LIFE-024). Policy delegation: `setup` is no longer listed on sonnet, triage that is not a bug (`issue-reviewer`, `sdd-review-issues`) is, the ad-hoc agents paragraph is reworded (always pass `model`; one task per agent), and an agent without the Agent tool does a function itself. `sdd-implement` tells the implementer to draft pages in an `external` `docs-page` delegate, else it writes them itself.

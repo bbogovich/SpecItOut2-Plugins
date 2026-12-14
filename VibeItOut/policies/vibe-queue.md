@@ -30,9 +30,9 @@ contained to its issue.
 
 ## The implementer's model
 
-`vio-delegate model prototype-implementer` prints `source`. Only when it is `agent default` does the issue
-choose: `sonnet` for an issue labelled `refactor`; `opus` (the default) when the issue says it is complex, or
-an earlier attempt of it failed for a reason other than a question. A `config` model always wins.
+Only when the session start lists no override for `prototype-implementer` does the issue choose: `sonnet`
+for an issue labelled `refactor`; `opus` (the default) when the issue says it is complex, or an earlier attempt
+of it failed for a reason other than a question. A listed override always wins.
 
 ## Recovery after an interruption
 

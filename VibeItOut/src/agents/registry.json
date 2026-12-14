@@ -52,10 +52,15 @@
     "agent-contract",
     "issues-client",
     "spec-format",
-    "design-format",
     "change-control",
-    "docs-sites"
+    "docs-sites",
+    "cost",
+    "versioning",
+    "profiles"
    ],
+   "policies_if": {
+    "design-format": "the docs worktree has a design tier"
+   },
    "never": [
     "Guess at a decision the documents do not settle: ask through needs-clarification",
     "Change a feature or requirement in a refactor issue",
@@ -113,6 +118,7 @@
    ],
    "policies": [
     "vibe-audit",
+    "vibe-flow",
     "design-format",
     "change-control"
    ],
@@ -142,6 +148,7 @@
    ],
    "policies": [
     "vibe-audit",
+    "vibe-flow",
     "spec-format",
     "change-control",
     "issues-client"

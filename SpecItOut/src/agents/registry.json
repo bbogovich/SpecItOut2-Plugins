@@ -431,6 +431,7 @@
    ],
    "policies": [
     "issues-client",
+    "forge",
     "lifecycle",
     "agent-contract",
     "vault-retrieval",
@@ -461,6 +462,7 @@
    ],
    "policies": [
     "issues-client",
+    "forge",
     "lifecycle",
     "conventions",
     "agent-contract",
@@ -701,6 +703,7 @@
    ],
    "policies": [
     "issues-client",
+    "forge",
     "agent-contract"
    ],
    "never": [

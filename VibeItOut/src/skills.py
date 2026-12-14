@@ -14,14 +14,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ("Tools: `vio`, `vio-docs`, `vio-policy` and `vio-cost` are this plugin's `bin/` commands; `sio-vault` comes from the SIO-Vault plugin "
          "(on the PATH while VibeItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).")
-COST = "`vio-cost mark <task> --issue <n>` first; `vio-cost record --issue <n>` last (policy `delegation`)."
+COST = "`vio-cost mark <task> --issue <n>` first; `vio-cost record --issue <n>` last (policy `cost`)."
 
 S = {}
 # Extra front matter per skill. A forked skill starts without the conversation: its body takes its subject from $ARGUMENTS.
 X = {"vibe-status": {"context": "fork", "model": "haiku", "effort": "low"}}
 
 S["vibe-init"] = ("Use to start a new prototype with VibeItOut: one repository with code on main, the definition, design (with a UI), specification and implementation site on a docs worktree, and an issues branch.",
-"""1. `vio-policy need impl-common dependencies issues-client`.
+"""1. `vio-policy need impl-common dependencies issues-client forge`.
 2. Ask only for what is missing: name, parent directory, kind (app, library, cli, service, other),
    language and platform, and a paragraph describing the product (stored verbatim as SRC-1; say so).
 3. With a kind: `vio templates match --kind K [--platform P] [--language L]`.
@@ -30,25 +30,25 @@ S["vibe-init"] = ("Use to start a new prototype with VibeItOut: one repository w
    is library, cli or service; `--design yes|no` if the developer says otherwise. On confirmation, `--apply`.
 5. `vio issues forge` in the new repository. `can_create` (no remote; gh or gt signed in): ask which
    forge, owner, name and visibility, then `vio issues forge --create …`, or `--decline`. `undecided`:
-   ask, migrate or `--decline` (issues-client).
+   ask, migrate or `--decline` (policy forge).
 6. Report the repository, docs worktree and template; pass the paragraph to `vibe-change` as the first
    prompt, from inside the new repository.""")
 
 S["vibe-change"] = ("Use for every request to build, change, fix or refactor something in a VibeItOut prototype: defines, designs, specifies and queues it as issues for the queue to build. Never writes code.",
-f"""1. `vio-policy need vibe-flow definition spec-format change-control conventions delegation issues-client`, and
+f"""1. `vio-policy need vibe-flow definition spec-format change-control conventions cost versioning issues-client`, and
    `design-format` when the docs worktree has `design/`. {COST}
 2. Classify the prompt as vibe-flow says; answer a question in conversation; ask now if ambiguous.
 3. In the docs worktree, as drafts and records: define, design (with `design/`), then specify, as
    vibe-flow says; `vio-docs release --bump minor` per tier changed.
 4. Queue: `vio-docs order <R-IDs>`, then one issue per buildable step in that order (if create refuses with
-   `forge_undecided`, ask the developer as the issues-client policy says):
+   `forge_undecided`: `vio-policy need forge`, ask the developer):
    `vio issues create --type feature|bug --title … --body "<the prompt, verbatim> …" --spec-ref … --depends-on … --label ready`
    (complete issues go straight to `ready`), and `vio issues enqueue <ids…> --action implement --plan`.
 5. `vio commit <first issue> --summary "define, design and specify: …" --docs <item folders>` (documents only).
 6. Report the items, versions and issues, and `vio run status`.""")
 
 S["vibe-plan"] = ("Use to turn existing documents (proposals, specs, PDFs, notes, a codebase to port) into a staged implementation plan for a VibeItOut prototype, forming a new issue queue or amending the current one.",
-f"""1. `vio-policy need vibe-flow vibe-queue definition spec-format change-control issues-client delegation`. {COST}
+f"""1. `vio-policy need vibe-flow vibe-queue definition spec-format change-control issues-client cost`. {COST}
 2. `vio source ingest --file F [--file F …] --title T` → `ING-n`.
 3. Delegate `prototype-planner` with `ING-n`; it writes `definition/sources/ING-n.plan.md` (stages, issue
    drafts, amendments, reuse, questions). Ask its questions; revise until the developer confirms.
@@ -65,7 +65,7 @@ S["vibe-run"] = ("Use to build a VibeItOut prototype's queue, or one issue: play
    vibe-queue says.
 3. Loop: `vio run next` names the next issue whose dependencies are done, or why there is none
    (paused, stopped, empty, blocked). Delegate `prototype-implementer` with the issue number and the run
-   id; its model: policy vibe-queue (`sonnet` for a refactor, only at `source` `agent default`); read its result line. A failed issue stays failed; `vio run next` moves on.
+   id; its model: policy vibe-queue (`sonnet` for a refactor, only when no override is listed); read its result line. A failed issue stays failed; `vio run next` moves on.
 4. When it returns no issue, stop the loop. If `vio health` is amber or red, or an audit is due,
    suggest `vibe-audit`. Only red (code signals) holds back feature issues; document signals never stop the run.
 5. Report the issues done, failed and waiting on a question.""")
@@ -80,7 +80,7 @@ S["vibe-answer"] = ("Use when a VibeItOut prototype has questions waiting (issue
 5. Report what was re-queued and what still waits.""")
 
 S["vibe-audit"] = ("Use when a VibeItOut prototype's audit is due, its health is amber or red, before graduation, or on request: runs the auditors and queues refactors.",
-f"""1. `vio-policy need vibe-flow vibe-audit delegation`. {COST} The code is the truth: the audit brings the
+f"""1. `vio-policy need vibe-flow vibe-audit cost`. {COST} The code is the truth: the audit brings the
    documents in line with it.
 2. `vio health`; keep its JSON for the auditors.
 3. Delegate in parallel, each with the health JSON: `definition-auditor`, `design-auditor` (only when
@@ -100,7 +100,7 @@ S["vibe-status"] = ("Use when the developer asks how a VibeItOut prototype stand
 4. Report in five lines or fewer: state, queue, questions waiting, health, what changed.""")
 
 S["vibe-graduate"] = ("Use when the developer decides a VibeItOut prototype is ready to become a product: checks readiness, freezes it and initializes the SpecItOut repositories for the rebuild.",
-f"""1. `vio-policy need graduation delegation`. {COST}
+f"""1. `vio-policy need graduation cost vibe-queue`. {COST}
 2. The decision is the developer's: confirm it, then record it as the graduation policy says.
 3. `vio graduate --check`; show the failing points. For each, the developer fixes it (`vibe-change`,
    `vibe-audit`) or accepts it as a known gap.
@@ -124,8 +124,8 @@ def render() -> dict:
     out = {}
     for name, (desc, body) in S.items():
         uses = [ag for ag in _agents() if re.search(rf"`{re.escape(ag)}`", body)]
-        models = (f"\n\nAgents: start {', '.join(f'`{ag}`' for ag in uses)} with the model `vio-delegate model <agent>` "
-                  "returns, passed as the Agent tool's `model` (overrides: `models` in ~/.claude/specitout.json).") if uses else ""
+        models = (f"\n\nAgents: start {', '.join(f'`{ag}`' for ag in uses)} pass the `model` the session start lists "
+                  "as that agent's override, else none.") if uses else ""
         extra = "".join(f"{k}: {v}\n" for k, v in X.get(name, {}).items())
         out[name] = f"---\nname: {name}\ndescription: {desc}\n{extra}---\n\n# {name}\n\n{body}{models}\n\n{TOOLS}\n"
     return out

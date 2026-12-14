@@ -58,9 +58,9 @@
     },
     "issues-client": {
       "file": "issues-client.md",
-      "summary": "sio: actors, lifecycle labels, the queue and run ownership, comments, choosing and migrating to a forge",
+      "summary": "sio: actors, lifecycle labels, the queue and run ownership, comments",
       "bash": [
-        "\\bsio\\s+issues\\s+(create|comment|label|edit|close|reopen|enqueue|start|finish|cancel|dispatch|migrate)\\b"
+        "\\bsio\\s+issues\\s+(create|comment|label|edit|close|reopen|enqueue|start|finish|cancel|dispatch)\\b"
       ]
     },
     "docs-sites": {
@@ -145,10 +145,23 @@
     },
     "delegation": {
       "file": "delegation.md",
-      "summary": "Model allocation per agent; delegating functions to subagents or other harnesses; result convention; token cost",
+      "summary": "Model allocation per agent; delegating functions to subagents or other harnesses; result convention",
       "bash": [
-        "\\bsio-delegate\\s+(run|which|answer)\\b",
+        "\\bsio-delegate\\s+(run|which|answer)\\b"
+      ]
+    },
+    "cost": {
+      "file": "cost.md",
+      "summary": "Marking and recording token cost; reports by agent",
+      "bash": [
         "\\bsio-cost\\s+(mark|record)\\b"
+      ]
+    },
+    "forge": {
+      "file": "forge.md",
+      "summary": "Choosing a forge, migrating the issues to it, and forge sync",
+      "bash": [
+        "\\bsio\\s+issues\\s+(forge|migrate|sync)\\b"
       ]
     },
     "impl-rust": {

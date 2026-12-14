@@ -181,13 +181,21 @@ for label, mod, forked in (("R-LIFE-024 C12", sio_skills, {"sdd-trace", "sdd-bui
     expect(f"{label}: the forked skills exist", forked <= set(out), forked - set(out))
 expect("R-VIBE-024 C10: vibe-status asks for the versions last seen", "last seen" in vibe_skills.render()["vibe-status"])
 
-# The routing rules apply only when `source` is `agent default`
+# The routing rules apply only when no override is listed at session start
 for label, text, agent, model in (("R-LIFE-024 C13", sio_skills.render()["sdd-review-issues"], "issue-reviewer", "sonnet"),
                                   ("R-VIBE-024 C8", vibe_skills.render()["vibe-run"], "prototype-implementer", "sonnet")):
-    expect(f"{label}: the rule names the agent, `{model}` and the `agent default` source",
-           agent in text and f"`{model}`" in text and "agent default" in text, text)
+    expect(f"{label}: the rule names the agent, `{model}` and the case of no listed override",
+           agent in text and f"`{model}`" in text and "no override is listed" in text and "agent default" not in text, text)
 expect("R-VIBE-024 C8: the routing detail is in policy vibe-queue",
-       all(w in (REPO / "VibeItOut/policies/vibe-queue.md").read_text() for w in ("refactor", "complex", "agent default")))
+       all(w in (REPO / "VibeItOut/policies/vibe-queue.md").read_text() for w in ("refactor", "complex", "no override")))
+# R-LIFE-024 C2, R-VIBE-024 C3: no skill asks for a `delegate model` lookup before a spawn; it names the session start's list
+for label, mod in (("R-LIFE-024 C2", sio_skills), ("R-VIBE-024 C3", vibe_skills)):
+    out = mod.render()
+    expect(f"{label}: no generated skill says to run delegate model", not any("delegate model" in t for t in out.values()))
+    spawning = {n: t for n, t in out.items() if "\nAgents: " in t}
+    expect(f"{label}: a skill naming an agent says to pass the override the session start lists, else none",
+           spawning and all("the session start lists" in t and "as that agent's override, else none" in t for t in spawning.values()), list(spawning))
+expect("the delegation policy does not ask for a model lookup", "delegate model" not in (REPO / "shared/policies/delegation.md").read_text())
 
 print("all passed" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)

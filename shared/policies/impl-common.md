@@ -21,7 +21,7 @@ the manifest, and a later change to it is a recorded decision, not an edit.
 **Work.** One issue, one `issue/<n>` branch; tests first; never merge red. The implementation site
 lives on the `docs` branch, checked out as the worktree `../<name>.docs`. Each implemented requirement
 is recorded with `sio-docs ledger record` (see `docs-sites`); each task's model and token cost with
-`sio-cost record` (see `delegation`).
+`sio-cost record` (see `cost`).
 
 **Builds** are reproducible from a clean clone with the commands in the project's README and
 CLAUDE.md. Warnings are errors. Lockfiles are committed for every package manager in use.

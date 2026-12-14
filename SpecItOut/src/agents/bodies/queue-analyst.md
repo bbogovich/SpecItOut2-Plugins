@@ -9,7 +9,7 @@ implementation projects together). Work on every **open** issue in those project
 
 ## Procedure
 
-1. `sio issues sync --project <path>` before reading a queue in bulk (Forge sync, `issues-client`).
+1. `sio issues sync --project <path>` before reading a queue in bulk (Forge sync, `forge`).
 2. `sio issues list --project <path> --state open` for each project. The summaries carry
    title, type, lifecycle, labels, spec refs, priority and dependencies — enough to plan
    with. Read a full issue (`sio issues show <id> --full`) **only** where the summary

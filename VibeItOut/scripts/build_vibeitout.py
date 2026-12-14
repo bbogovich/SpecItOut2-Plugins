@@ -87,7 +87,8 @@ def gen_agents(version: str) -> dict[str, str]:
         load = ""
         if a.get("policies"):
             load = ("## First: load your policies\n\nRun `vio-policy show " + " ".join(a["policies"])
-                    + "` before anything else. They govern this run.\n\n")
+                    + "` before anything else. They govern this run."
+                    + "".join(f" Then `vio-policy need {t}` when {w}." for t, w in a.get("policies_if", {}).items()) + "\n\n")
         blocks = "\n\n".join(shared[b] for b in a.get("shared", []) if b in shared)
         out[a["name"]] = (front(fm) + GEN_MARK + "\n\n" + body + "\n\n" + load + "## What you never do\n\n"
                           + "\n".join(f"- {n}" for n in a["never"]) + "\n\n" + blocks + "\n")

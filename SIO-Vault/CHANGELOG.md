@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.3 — 2026-12-14
+- `vault-maintain` no longer asks for a `sio-delegate model` lookup before starting `vault-curator`: it passes the `model` the session start lists as that agent's override, else none (issue #8, R-LIFE-024 C2).
+
+## 0.13.2 — 2026-12-14
+- First build of that change (superseded by 0.13.3).
+
 ## 0.13.1 — 2026-12-14
 - **Agent effort.** `vault-curator` runs at effort `medium`, `vault-librarian` and `vault-scribe` at `low` (models unchanged: `sonnet`, `haiku`, `haiku`).
 

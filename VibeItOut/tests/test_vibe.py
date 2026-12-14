@@ -477,6 +477,25 @@ class DesignTier(unittest.TestCase):
         self.assertFalse(deny(self.docs / "design" / "usecases" / "UC-GEN-02" / "usecase.md"))
         self.assertTrue(deny(self.docs / "src" / "app.py"))
 
+    def test_03b_session_start_gives_the_model_rule_once(self):
+        """R-PLUG-018 C6, C10: both session-start hooks together give the model rule once; VibeItOut's line has none."""
+        home = self.tmp / "home"
+        (home / ".claude").mkdir(exist_ok=True)
+        (home / ".claude" / "specitout.json").write_text(json.dumps({"models": {"prototype-implementer": "sonnet"}}))
+        texts = []
+        for script in ("vibe.py", "policy.py"):
+            ev = {"cwd": str(self.repo), "session_id": "s-model", "source": "startup"}
+            r = subprocess.run([sys.executable, str(ROOT / "scripts" / script), "hook", "session-start"], input=json.dumps(ev),
+                               env={**self.env, "CLAUDE_PLUGIN_DATA": str(self.tmp / "data")}, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            texts.append(json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"])
+        both = "\n".join(texts)
+        self.assertIn("VibeItOut prototype", texts[0])
+        self.assertNotIn("delegate model", both)
+        self.assertNotIn("Model overrides", texts[0])
+        self.assertEqual(both.count("Model overrides"), 1, both)
+        self.assertIn("prototype-implementer=sonnet", both)
+
     def test_04_commit_readiness_and_coverage(self):
         _, d = self.sio("commit", "1", "--summary", "define and design: add a task", "--no-doc-change", "documents only")
         self.assertIn("docs_commit", d)
@@ -585,6 +604,29 @@ class AdoptExisting(unittest.TestCase):
         code, d = self.sio("init", "--name", "Tools", "--layout", "prototype", "--dir", str(self.repo), "--existing",
                            "--impl-kind", "cli", "--apply", ok=False)
         self.assertEqual(code, 1)
+
+
+class Generated(unittest.TestCase):
+    """R-VIBE-024 TC-4: the generated implementer's policies, and what a skill says about an agent's model."""
+
+    def test_implementer_first_step_names_exactly_its_policies(self):
+        text = (ROOT / "agents" / "prototype-implementer.md").read_text()
+        step = text.split("## First: load your policies", 1)[1].split("## ", 1)[0]
+        shown = step.split("`vio-policy show ", 1)[1].split("`", 1)[0].split()
+        self.assertEqual(sorted(shown), sorted("vibe-flow agent-contract issues-client spec-format change-control docs-sites "
+                                               "cost versioning profiles".split()), shown)
+        self.assertNotIn("design-format", shown)
+        self.assertRegex(step, r"`vio-policy need design-format` when the docs worktree has a design tier")
+
+    def test_a_skill_naming_an_agent_passes_the_listed_override(self):
+        named = 0
+        for p in (ROOT / "skills").glob("*/SKILL.md"):
+            t = p.read_text()
+            self.assertNotIn("delegate model", t, p.parent.name)
+            if "\nAgents: " in t:
+                named += 1
+                self.assertIn("the session start lists as that agent's override, else none", t, p.parent.name)
+        self.assertGreater(named, 0)
 
 
 if __name__ == "__main__":

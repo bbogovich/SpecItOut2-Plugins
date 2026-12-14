@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ("Tools: `sio`, `sio-docs` and `sio-policy` are the plugin's `bin/` commands; `sio-vault` and `vault-policy` come from the SIO-Vault plugin "
          "(on the PATH while SpecItOut is enabled; otherwise `${CLAUDE_PLUGIN_ROOT}/bin/<name>`).")
 
-COST = "Record cost (`sio-cost mark` / `sio-cost record`, policy `delegation`)."
+COST = "Record cost (`sio-cost mark` / `sio-cost record`, policy `cost`)."
 
 S = {}
 
@@ -31,7 +31,7 @@ S["specitout-setup"] = ("Use when installing, enabling, configuring or checking 
 5. Run `check_setup.sh --repair` only when the developer asks.""")
 
 S["sdd-init"] = ("Use when starting a new product or bringing a repository under SpecItOut: places the definition, design, specification and implementation (federated, consolidated or standalone), interviews for the implementation, and creates them.",
-"""1. `sio-policy need lifecycle docs-sites impl-common dependencies issues-client`. A prototype is VibeItOut's
+"""1. `sio-policy need lifecycle docs-sites impl-common dependencies issues-client forge`. A prototype is VibeItOut's
    (`vibe-init`); a production project built from one starts with `vibe-graduate` there.
 2. Ask for a brief first (a description or design brief: what, for whom, its main flows). Interview for
    what is missing (or delegate to `project-initializer`): name, parent directory, layout (lifecycle
@@ -55,19 +55,19 @@ S["sdd-issue-create"] = ("Use when the developer wants to file an issue in a Spe
 5. Report the new issue's number and label. Filing only: never draft wording.""")
 
 S["sdd-review-issues"] = ("Use when the developer asks to review a project's issues — listed ids or all at triage or feedback-provided — or what to work on next. Plans the queue, then reviews each issue in order.",
-"""1. `sio-policy need issues-client lifecycle agent-contract`.
+"""1. `sio-policy need issues-client lifecycle agent-contract forge delegation`.
 2. `sio issues sync --project <p>`; `sio plan` (waves, cycles, `next`). Asked only what is next: report
    `next` with its wave and stop. More than a handful open: delegate ordering to `queue-analyst`.
 3. Queue one review run: `sio issues enqueue <ids…> --action review` and note the run id.
 4. If `sio-delegate which triage` names a delegate, it takes the first pass (duplicates, missing
    information). For each issue in queue order: `sio issues start <id> --run <run>`; delegate
-   `issue-reviewer` with the id and run (it triages every type and diagnoses bugs). Model: only when
-   `sio-delegate model issue-reviewer` has `source` `agent default` and the issue is not a bug, start it on `sonnet`; a `config` model always wins;
+   `issue-reviewer` with the id and run (it triages every type and diagnoses bugs). Model: when
+   no override is listed and the issue is not a bug, start it on `sonnet`; a listed override wins;
    `sio issues finish <id> --run <run> --result done --outcome <label>`.
 5. Report each issue's label and the reviewer's one-line summary; bugs above the code continue in `sdd-correct`.""")
 
 S["sdd-define"] = ("Use when a feature, change request or persona must be drafted in a definition project, or source documents ingested: brief to feature with acceptance criteria and use cases, for the Product Owner to approve.",
-f"""1. `sio-policy need definition change-control issues-client`.
+f"""1. `sio-policy need definition change-control issues-client cost`.
 2. Documents to ingest go through `sdd-ingest` first; each accepted feature or change request continues here.
 3. With a design tier, delegate `ux-designer` for the goal-level use cases (clarification with the
    stakeholders); then `definition-author` with the issue number: it records the request as a source, drafts
@@ -77,7 +77,7 @@ f"""1. `sio-policy need definition change-control issues-client`.
 6. {COST}""")
 
 S["sdd-ingest"] = ("Use when documents — Markdown, PDF, Word, PowerPoint, Excel, Pages, Keynote, Numbers, screenshots, SVG — must populate or change a definition or a design: a new feature's brief, a design brief with UI, stakeholder notes.",
-f"""1. `sio-policy need definition design-format issues-client`.
+f"""1. `sio-policy need definition design-format issues-client cost`.
 2. One issue holds the batch: the new feature (`sio issues create --type feature`, or `change-request` in a
    standalone project), or the existing issue.
 3. `sio source ingest --file F… --title T --issue <n> [--tier design]` (`--convert` for Apple files).
@@ -89,7 +89,7 @@ f"""1. `sio-policy need definition design-format issues-client`.
 6. Report the decisions on the batch's issue. {COST}""")
 
 S["sdd-design-triage"] = ("Use when a design issue or a UI bug report is loose — a description, an annotated screenshot — and must be mapped onto the design items it is about, with a revision proposed for the designer.",
-f"""1. `sio-policy need design-format issues-client`.
+f"""1. `sio-policy need design-format issues-client cost lifecycle`.
 2. `sio issues show <n>`; read every attached screenshot.
 3. Delegate `design-triager` with the issue: it locates the items (`sio-docs locate`), and comments the
    mapping (item, clauses, confidence), a proposed revision (clause changes, before and after as
@@ -99,7 +99,7 @@ f"""1. `sio-policy need design-format issues-client`.
 5. {COST}""")
 
 S["sdd-design"] = ("Use when a feature needs its use cases, flows, screens or components designed, a design item revised, or design drafts made in MockItOut adopted, in the project holding the design tier.",
-f"""1. `sio-policy need design-format change-control issues-client`.
+f"""1. `sio-policy need design-format change-control issues-client cost`.
 2. Drafts made in MockItOut: `sio change drafts`, then `sio change start <issue> <IDs…>` adopts them
    (kept as they are). Otherwise delegate `ux-designer` with the issue number (a handed-off `design` issue
    lists its suspect items; a `design-request` goes through `sdd-design-triage` first). A suspect needing
@@ -110,7 +110,7 @@ f"""1. `sio-policy need design-format change-control issues-client`.
 5. {COST}""")
 
 S["sdd-adopt-prototype"] = ("Use in a project graduated from a VibeItOut prototype (`graduated_from` in its manifest) to analyse the frozen prototype and plan the production rebuild: evidence, candidates, architecture first, then features, design and requirements citing `Proto:ID@version`.",
-f"""1. `sio-policy need adoption review-policy definition issues-client`.
+f"""1. `sio-policy need adoption review-policy definition issues-client cost`.
 2. `sio proto status`; fix what it reports missing. File one `spike` issue, "Adopt prototype <name>", and
    one `clarification` issue per known gap it lists.
 3. Delegate `prototype-analyst` with the spike: it reads `sio proto evidence` and the prototype at its tags,
@@ -124,7 +124,7 @@ f"""1. `sio-policy need adoption review-policy definition issues-client`.
 7. {COST}""")
 
 S["sdd-architect"] = ("Use when a feature change has local or global architectural impact, an `architecture` issue exists, elements, entities, decisions or views change, or drafts made in ArchItOut must be adopted.",
-f"""1. `sio-policy need architecture change-control issues-client`.
+f"""1. `sio-policy need architecture change-control issues-client cost`.
 2. Drafts made in ArchItOut: `sio change drafts`, then `sio change start <issue> <IDs…>` adopts them.
    Otherwise delegate `architecture-author` with the issue number: it drafts, promotes where a second
    requirement needs an item, records, and comments the impact.
@@ -133,14 +133,14 @@ f"""1. `sio-policy need architecture change-control issues-client`.
 5. {COST}""")
 
 S["sdd-specify"] = ("Use when a new requirement must be drafted in a specification project — from intake, a requirement issue, or behaviour the specification does not cover yet. New requirements only; changes are sdd-revise.",
-f"""1. `sio-policy need spec-format change-control issues-client`.
+f"""1. `sio-policy need spec-format change-control issues-client cost`.
 2. Delegate `spec-author` with the issue number: clauses, prose, test cases, placement.
 3. Delegate `spec-reviewer` (independent; also checks clauses and prose agree); one revision round.
 4. New items need no change record (they are drafts until released). Set the issue `ready`.
 5. {COST}""")
 
 S["sdd-revise"] = ("Use on a revision, correction or clarification issue in a specification or definition project, to draft the changed wording of each item it cites, with its impact, for a person to approve.",
-f"""1. `sio-policy need change-control spec-format conventions issues-client`.
+f"""1. `sio-policy need change-control spec-format conventions issues-client cost`.
 2. `sio context <issue>` and `sio-docs lens <ID>` for each cited item; `sio-docs suspects` for what cites them.
 3. `sio change start <issue> <IDs…>`; edit each draft — clauses and prose together, labels kept.
 4. Comment the impact: items citing the changed ones, and downstream projects that will receive intake.
@@ -149,7 +149,7 @@ f"""1. `sio-policy need change-control spec-format conventions issues-client`.
 6. {COST}""")
 
 S["sdd-apply"] = ("Use when a definition or specification change issue is approved and must be released: records released, version bumped, site rebuilt and checked, branch merged, issue closed.",
-f"""1. `sio-policy need change-control versioning review-policy`.
+f"""1. `sio-policy need change-control versioning review-policy cost`.
 2. Confirm the issue carries `approved` (or the review preset makes the gate automatic); otherwise stop.
 3. `sio change validate` must report `ok`.
 4. `sio change apply <issue> --bump <patch|minor> --summary "<what changed, citing the issue>"`
@@ -165,7 +165,7 @@ S["sdd-handoff"] = ("Use after a definition, design or specification release, to
 3. `--file` to create the issues. Report the issue numbers.""")
 
 S["sdd-reconcile"] = ("Use in an implementation or specification project when its upstream has moved: an issue at spec-drift, a spec-sync, a pin to advance, a bug waiting on an upstream correction, or suspected divergence.",
-f"""1. `sio-policy need versioning issues-client conventions lifecycle`.
+f"""1. `sio-policy need versioning issues-client conventions lifecycle cost`.
 2. `sio reconcile` — what moved upstream since the pin, as clause operations per item (dry run).
 3. For each item: already satisfied (comment the evidence; set `in-review` for the developer's
    sign-off), needs work (`--file` creates spec-sync issues), or the upstream is wrong (file a
@@ -184,7 +184,7 @@ S["sdd-decompose"] = ("Use when an approved requirement or feature change is to 
 5. Delegate `queue-analyst` to order them; report the work list from `sio plan`.""")
 
 S["sdd-implement"] = ("Use to build one ready implementation issue, or a diagnosed bug: tests from the specification first, then code, edge tests, docs and the ledger.",
-f"""1. `sio-policy need issues-client docs-sites`.
+f"""1. `sio-policy need issues-client docs-sites cost delegation`.
 2. Queue the run: `sio issues enqueue <id> --action implement`; note the run id.
 3. Delegate `implementer` with the issue id and run id. It holds the entry, records the ledger,
    builds on `issue/<id>` red → green → expand, updates the site pages and finishes the entry.
@@ -208,7 +208,7 @@ S["sdd-review"] = ("Use when the code review queue has a work item ready: assemb
 3. Present the pack; the reviewer decides. On acceptance, merge `work/<item>` into `main`.""")
 
 S["sdd-test-plan"] = ("Use when the last issue of a work item has merged, or test results or the Product Owner's acceptance must be recorded: verification and acceptance items created, run, decided and accepted.",
-f"""1. `sio-policy need test-first issues-client`.
+f"""1. `sio-policy need test-first issues-client cost`.
 2. Delegate `test-planner` with the work item: it files the verification issue (type `test`) and adds
    the items with `sio items add`.
 3. Delegate `tester` with the work item: it runs each item, records observations with
@@ -220,7 +220,7 @@ f"""1. `sio-policy need test-first issues-client`.
 6. {COST}""")
 
 S["sdd-correct"] = ("Use when a bug is reported or a verification or acceptance item fails: diagnosis, routing to the layer at fault, the upstream correction, and the fix with its regression item.",
-f"""1. `sio-policy need lifecycle issues-client test-first`.
+f"""1. `sio-policy need lifecycle issues-client test-first cost`.
 2. Delegate `issue-reviewer` with the bug: it reproduces it, names the layer at fault and records spec
    references. Code → `diagnosed`. Above the code it runs `sio correct file <bug> --layer <layer>`,
    which files the correction upstream and holds the bug at `spec-gap`.
@@ -238,7 +238,7 @@ S["sdd-capture"] = ("Use right after an issue reaches verified, at the end of a 
 4. Leave the issue open — closing is the developer's sign-off (`issues-client`).""")
 
 S["sdd-deliver"] = ("Use when a release is to be cut or shipped: candidate and readiness report, release notes, the Product Owner's go/no-go, the permanent record, tag, published sites and post-release capture.",
-f"""1. `sio-policy need release versioning docs-sites review-policy`.
+f"""1. `sio-policy need release versioning docs-sites review-policy cost delegation`.
 2. `sio release check`; report each failing check and fix it (reconcile, test, publish) before notes.
 3. `sio-delegate which changelog`: a delegate drafts the notes; otherwise delegate `release-scribe`
    with the candidate. The notes go to a file, for the PO.
@@ -270,7 +270,7 @@ S["sdd-research"] = ("Use for a research spike in a definition or domain project
    each originating issue.""")
 
 S["sdd-issue-sync"] = ("Use when a forge-backed project has sync conflicts, refused changes, writes stuck pending, or the developer asks to sync issues with the forge.",
-"""1. `sio-policy need issues-client`.
+"""1. `sio-policy need issues-client forge`.
 2. `sio issues sync --project <p>`; read the report.
 3. Delegate conflicts needing judgement to `issue-sync-resolver`; a body or `approved` conflict goes to
    the developer.""")
@@ -296,8 +296,8 @@ def render() -> dict:
     out = {}
     for name, (desc, body) in S.items():
         uses = [ag for ag in AGENTS if re.search(rf"`{re.escape(ag)}`", body)]
-        models = (f"\n\nAgents: start {', '.join(f'`{ag}`' for ag in uses)} with the model `sio-delegate model <agent>` "
-                  "returns, passed as the Agent tool's `model` (overrides: `models` in ~/.claude/specitout.json).") if uses else ""
+        models = (f"\n\nAgents: start {', '.join(f'`{ag}`' for ag in uses)} pass the `model` the session start lists "
+                  "as that agent's override, else none.") if uses else ""
         extra = "".join(f"{k}: {v}\n" for k, v in X.get(name, {}).items())
         out[name] = f"---\nname: {name}\ndescription: {desc}\n{extra}---\n\n# {name}\n\n{body}{models}\n\n{TOOLS}\n"
     return out

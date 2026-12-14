@@ -9,8 +9,8 @@ design, the challenger, issue diagnosis and the prototype planner; sonnet for im
 audits, queue work and release notes (and issue triage that is not a bug: `issue-reviewer` on sonnet, skill
 sdd-review-issues); haiku for extraction and packaging (spec-reader, test-planner,
 review-packer, project-initializer, vault-librarian, vault-scribe). The VibeItOut `prototype-implementer` is
-routed by policy vibe-queue. Before spawning, run `sio-delegate model <agent>` and pass the answer as the Agent
-tool's `model`. Override with an alias (`opus`, `sonnet`, `haiku`, `fable`) in `models` of
+routed by policy vibe-queue. Pass the `model` the session start lists as the agent's override, if any (the Agent
+tool's `model`). Override with an alias (`opus`, `sonnet`, `haiku`, `fable`) in `models` of
 `~/.claude/specitout.json` (`sio config set models.<agent> '"sonnet"' --apply`; `null` restores the default).
 Escalate one level for an issue the developer marks complex; never put a reviewer below the author it reviews.
 
@@ -38,8 +38,4 @@ else asks the developer, then runs `sio-delegate answer <id> --answer-file F` (`
 host cannot report a finished background command). Never delegate approvals, wording a person approves, security
 decisions, or work no test, check or reviewer will examine. A delegate never edits the project.
 
-**Cost.** A skill that changes documents or code marks its major tasks (`sio-cost mark <task>`) and records at
-the end (`sio-cost record --issue <n> --requirements <R-IDs>`); delegated runs record themselves (task
-`delegate:<function>`). A subagent records its own tokens, the session's record adds what none covered; each
-record names its `agent` (`sio-cost report --by agent`). Tokens are facts; money is an estimate, shown only with
-`pricing` configured.
+**Cost.** Marking and recording token cost: policy `cost`.

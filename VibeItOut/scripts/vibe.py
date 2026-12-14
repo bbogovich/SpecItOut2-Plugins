@@ -1135,9 +1135,7 @@ def hook(event: str) -> None:
             line = (f"VibeItOut prototype {proto.name}: run {st.get('state', 'stopped')}"
                     + (f" (frozen {st['frozen']['tag']})" if st.get("frozen") else "")
                     + "".join(f", {t} {v}" for t, v in proto.versions().items()) + ", "
-                    f"docs worktree {proto.docs}. Prompts go through vibe-change; `vio run status` for the queue. "
-                    "Spawn each agent on the model `vio-delegate model <agent>` prints; an ad-hoc agent no plugin defines "
-                    "(general-purpose, Explore, Plan) gets one by policy `delegation`.")
+                    f"docs worktree {proto.docs}. Prompts go through vibe-change; `vio run status` for the queue.")
             print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": line}}))
         elif event == "pre-tool":
             inp = ev.get("tool_input") or {}
