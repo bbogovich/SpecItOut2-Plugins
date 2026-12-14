@@ -1,6 +1,6 @@
 ---
 title: "Plugin packaging and shared infrastructure"
-spec_version: 0.3.1
+spec_version: 0.4.0
 status: draft
 updated: 2026-12-14
 page_id: PLUG.1
@@ -231,8 +231,10 @@ to the host-neutral policy guard commands (R-PLUG-016.C6).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.0 | 2026-12-14 | A record waits for its own command and ignores mentions (SRC-19) |
 | 0.3.1 | 2026-12-14 | as built (#2): the session named by CLAUDE_CODE_SESSION_ID is preferred to the newest file (C2); TC-2 automated |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.3.1 | 2026-12-14 | as built (#2): the session named by CLAUDE_CODE_SESSION_ID is preferred to the newest file (C2); TC-2 automated |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |

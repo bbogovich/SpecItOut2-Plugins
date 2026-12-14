@@ -214,7 +214,7 @@ R-PLUG-018 | requirements | active | 0.2.0 r0 | PLUG.1 | Policy markers and hook
 R-PLUG-019 | requirements | active | 0.2.0 r0 | PLUG.1 | Policy audit
 R-PLUG-020 | requirements | active | 0.3.0 r1 | PLUG.1 | Delegation modes and model lookup
 R-PLUG-021 | requirements | active | 0.2.0 r0 | PLUG.1 | External delegation runs
-R-PLUG-022 | requirements | active | 0.3.1 r2 | PLUG.1 | Recording and reporting token cost
+R-PLUG-022 | requirements | active | 0.4.0 r3 | PLUG.1 | Recording and reporting token cost
 R-PLUG-023 | requirements | active | 0.2.0 r0 | PLUG.1 | OpenCode installer
 R-REF-001 | requirements | active | 0.2.0 r0 | REF.1 | Building the library index
 R-REF-002 | requirements | active | 0.2.0 r0 | REF.1 | Sections from EPUB and PDF books
