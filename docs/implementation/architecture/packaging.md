@@ -65,15 +65,15 @@ flowchart LR
 | `NEED_RE`, `store()`, `ctx_dir()`, `mark()`, `loaded()` | `policy.py` | `policy need|show` matcher; marks under `policy-sessions/<session>/<agent>/`. |
 | `generated_prefixes`, `item_folder`, `is_pending_new`, `LEDGER`, `HISTORY`, `PROFILE_EXEMPT` | `policy.py` | the edit refusals of R-PLUG-017. |
 | `session_start`, `start_text`, `reset`, `post_tool`, `audit` | `policy.py` | R-PLUG-018, R-PLUG-019. |
-| `FUNCTIONS`, `DEFAULTS`, `RESUME`, `CONTRACT`, `PEER` | `delegate.py` | function table, harness command templates, the result contract, the peer-review stance. |
-| `mode_of`, `build_argv`, `execute`, `read_result` | `delegate.py` | mode selection; argv with `{model}`, `{prompt}`, `{allowed}`, `{session}`; one run and its cost line. |
+| `FUNCTIONS`, `FN_DEFAULTS`, `DEFAULTS`, `RESUME`, `CONTRACT`, `PEER` | `delegate.py` | function table, the five shipped delegates (R-PLUG-020 C7), harness command templates, the result contract, the peer-review stance. |
+| `who`, `mode_of`, `build_argv`, `execute`, `read_result` | `delegate.py` | `who` returns the delegate and its `source` (a key in `delegation`, null included, is `config`; an absent key takes `FN_DEFAULTS`); mode selection; argv with `{model}`, `{prompt}`, `{allowed}`, `{session}`; one run and its cost line. |
 | `current_transcript`, `read_events`, `caller_of`, `windows`, `segments`, `tally`, `usd`, `costs_path` | `cost.py` | transcript discovery (`CLAUDE_CODE_SESSION_ID` first), per-request usage once (a request in the session's file belongs to it), the marks and records of every transcript with their result state, the calling record command (R-PLUG-022 C5), the events a record covers without overlap (C11-C13), splitting at marks, pricing, costs file location. |
 | `convert_agent`, `Installer.plugin_link/agents/config_entries` | `opencode.py` | R-PLUG-023. |
 | `_Parser`, `run(argv)`, `main(argv)` | `sio.py` | usage errors as exceptions; one JSON document per call (R-PLUG-014). |
 
 ## Configuration
 
-- `~/.claude/specitout.json`: `delegation.<function>` (`harness`, `model`, `mode`), `models.<agent>`,
+- `~/.claude/specitout.json`: `delegation.<function>` (`harness`, `model`, `mode`; null turns a default off), `models.<agent>` (null or an alias: `opus`, `sonnet`, `haiku`, `fable`; `MODEL_ALIASES` in `stages.py`),
   `harnesses.<name>.command`, `pricing.<model>` (dollars per million tokens), `tokens` (written by
   `sio config --set-token`, mode 0600).
 - `.specitout/sdd.json`: `kind` (routing, R-PLUG-012), `implementation.profiles` (guard, R-PLUG-017.C6).
@@ -103,7 +103,7 @@ raising (R-PLUG-021.C4, C5).
 |---|---|
 | `tests/test_build.py` | `assemble`, `merge_registry`, `strip`, `same_tree` on scratch folders (R-PLUG-002, R-PLUG-004 – R-PLUG-006); every agent's model, effort and window against the tables, the `check_agents` refusals, the forked skills' front matter and the routing rules (R-PLUG-008, R-PLUG-009, R-LIFE-024, R-VIBE-024). Run by `build.py` before staging. |
 | `SpecItOut/tests/test_policy_guard.py` | hooks, host-neutral commands, other hosts' tool names, edit refusals, profiles (R-PLUG-015 – R-PLUG-018). Needs the example specification (`SPECITOUT_EXAMPLES`). |
-| `SpecItOut/tests/test_delegate.py` | modes, model lookup, a background run through needs-input to done with a stand-in harness (R-PLUG-020, R-PLUG-021). |
+| `SpecItOut/tests/test_delegate.py` | modes, defaults and their sources, model lookup, alias-only `models`, `config show|check|set`, a background run through needs-input to done with a stand-in harness (R-PLUG-020, R-PLUG-021, R-LIFE-021). |
 | `SpecItOut/tests/test_launchers.py` | every staged launcher through a symlink, `route.sh`, `check_setup.sh --repair` (R-PLUG-011 – R-PLUG-013). Runs only in the build's staging folder, where the plugins are siblings. |
 | `runtime/tests/test_opencode_host.py` | agent conversion, global and project installs, hand-written agents (R-PLUG-023). |
 | `runtime/tests/test_issues_local.py` (`TestCliContract`) | JSON on stdout for success, errors and usage (R-PLUG-014). |
