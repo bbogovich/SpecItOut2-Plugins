@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-proposal.46 — 2026-12-14
+- **Delegation defaults** (issue #4, R-PLUG-020 C2, C7, C8). With harness `claude`, `summarize` and `commit-message` default to a `general-purpose` subagent on `haiku`, `docs-page`, `test-scaffold` and `review-lint` on `sonnet`; any other function has no default. An absent `delegation` key takes the default, a configured `null` turns it off (the runner tells the two apart), and `vio-delegate which` and `list` print `source` (`config`, `default` or null).
+- **Model overrides are aliases** (R-LIFE-021 C3, C4). `sio config set models.<agent>` accepts only null or `opus`, `sonnet`, `haiku`, `fable`, and `config check` reports any other value (`inherit` and full model ids are no longer accepted); `config show` lists the effective delegate of every function.
+- **Rules for ad-hoc agents** in policy delegation (general-purpose, Explore, Plan: haiku for search and extraction, sonnet for implementation and analysis, opus for judgement; one level up for complex work), which also shortens the policy and points to vibe-queue for the `prototype-implementer`. A session-start line says to spawn each agent on the model `sio-delegate model` prints.
+- Tests: `tests/test_delegate.py` (R-PLUG-020 TC-3, R-LIFE-021 TC-2).
+
 ## 2.0.0-proposal.45 — 2026-12-14
 - **Model, effort and context cap per agent** (issue #3, R-LIFE-024 C8-C11, R-PLUG-008 C2 and C10). Every agent of `src/agents/registry.json` now has an `effort`, and `implementer` an `autoCompactWindow` of 160000; the build writes both into the agent's front matter and fails on an unknown model or effort or a window under 100000. Models follow the table: `design-triager` moves to `sonnet`, `review-packer`, `test-planner` and `project-initializer` to `haiku` (`spec-reader` stays `haiku`); the authors, reviewers, `prototype-analyst`, `verdict-drafter`, `issue-reviewer` and `challenger` run `opus` at `high`, the rest `sonnet` at `medium`.
 - **Forked script skills** (R-LIFE-024 C12). `sdd-trace` and `sdd-build` run with `context: fork`, `model: haiku`, `effort: low` (`src/skills.py` takes extra front matter from a small dict) and take their subject from `$ARGUMENTS`, since a forked skill starts without the conversation.

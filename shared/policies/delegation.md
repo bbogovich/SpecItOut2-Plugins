@@ -1,43 +1,46 @@
 # Delegation, model allocation and cost
 
-**Why.** Session and weekly quotas run out. Spend the frontier model on judgement; give self-contained work to
-a cheaper model, another harness, or a script. Deterministic work (checks, diffs, orders, ledgers, renders,
-cost) is always a script — never a prompt.
+**Why.** Quotas run out. Spend the frontier model on judgement; give self-contained work to a cheaper model,
+another harness, or a script. Deterministic work (checks, diffs, ledgers, renders, cost) is always a script.
 
-**Model allocation.** Every agent declares a default model (`model:` in its definition): opus for authoring and
-reviewing definitions, specifications, architecture and design, for the challenger and for issue diagnosis;
-sonnet for implementation, testing, research, queue work, release notes, curation and setup; haiku for pure
-extraction (spec-reader, vault-librarian, vault-scribe). Before spawning an agent, ask
-`sio-delegate model <agent>` and pass the answer as the Agent tool's `model` (an alias: opus, sonnet, haiku);
-the developer overrides per agent in `models` in `~/.claude/specitout.json`
-(`sio config set models.<agent> '"sonnet"' --apply`; `null` restores the default), which is how model
-combinations are tried: change the overrides, run the work, compare with `sio-cost report --by model`. Escalate one level for an issue the
-developer marks complex; never downgrade a reviewer below the author it reviews.
+**Model allocation.** Every agent declares a default `model:` and `effort:` (table: each plugin's
+`src/agents/registry.json`): opus for authoring and reviewing definitions, specifications, architecture and
+design, the challenger, issue diagnosis and the prototype planner; sonnet for implementation, testing, research,
+audits, queue work, release notes and setup; haiku for extraction and packaging (spec-reader, test-planner,
+review-packer, project-initializer, vault-librarian, vault-scribe). The VibeItOut `prototype-implementer` is
+routed by policy vibe-queue. Before spawning, run `sio-delegate model <agent>` and pass the answer as the Agent
+tool's `model`. Override with an alias (`opus`, `sonnet`, `haiku`, `fable`) in `models` of
+`~/.claude/specitout.json` (`sio config set models.<agent> '"sonnet"' --apply`; `null` restores the default).
+Escalate one level for an issue the developer marks complex; never put a reviewer below the author it reviews.
+
+**Ad-hoc agents** (general-purpose, Explore, Plan, any no plugin defines) have no default: pass `model` by the
+same rules. haiku for search and extraction, sonnet for implementation and analysis, opus for judgement and
+review; one level up for complex work or after a cheaper try failed.
 
 **Functions** (`delegation` in `~/.claude/specitout.json`, keyed by function; `sio-delegate list`):
 `research`, `test-analysis`, `peer-review`, `summarize`, `triage`, `commit-message`, `changelog`, `docs-page`,
-`test-scaffold`, `review-lint`, `vault-capture`, `translate`, `health-scan`. Before doing one, run
-`sio-delegate which <function>`:
+`test-scaffold`, `review-lint`, `vault-capture`, `translate`, `health-scan`. An absent key takes the default, a
+`general-purpose` subagent: haiku for `summarize` and `commit-message`, sonnet for `docs-page`, `test-scaffold`
+and `review-lint`; other functions, the session. `null` turns a default off
+(`sio config set delegation.summarize null --apply`). Before doing one, run `sio-delegate which <function>`
+(`source`: `config`, `default` or null):
 - `session` — do it yourself.
 - `subagent` — spawn the named agent with the named model; its report is the result.
-- `external` — another harness (Qwen Code, OpenCode, a local model) or headless Claude: write a self-contained
-  prompt file (everything the delegate needs; it sees nothing else), run `sio-delegate run <function>
-  --prompt-file F` as a background command, and continue other work until it finishes.
+- `external` — another harness or headless Claude: write a self-contained prompt file (the delegate
+  sees nothing else), run `sio-delegate run <function> --prompt-file F` in the background, and continue.
 
-**Peer review** is the most valuable delegation: a second model, ideally a different model family, reviews a
-change before it merges and challenges the assumptions behind it. Its findings are evidence, not verdicts: the
-author answers each one, and the human approval gate is unchanged.
+**Peer review**, the most valuable delegation: a second model, ideally another family, reviews a change before it
+merges and challenges its assumptions. Findings are evidence, not verdicts: the author answers each; human approval is unchanged.
 
-**External results.** A delegate writes `result.md` (front matter `status: done|needs-input|failed`,
-`summary:`) in its run folder `.specitout/delegations/<id>/`, and nothing else. It runs non-interactively: it
-cannot wait for input, so when it needs a decision it writes `question.md` and stops with `needs-input`. The
-instigator answers within its own authority, otherwise asks the developer, then runs
-`sio-delegate answer <id> --answer-file F`. Use `sio-delegate wait <id>` where the host cannot report a
-finished background command. Never delegate approvals, wording a person approves, security decisions, or work
-whose output no test, check or reviewer will examine. A delegate never edits the project; the instigator acts.
+**External results.** A delegate writes only `result.md` (front matter `status: done|needs-input|failed`,
+`summary:`) in its run folder `.specitout/delegations/<id>/`. It cannot wait: needing a decision, it writes
+`question.md` and stops `needs-input`. The instigator answers within its authority,
+else asks the developer, then runs `sio-delegate answer <id> --answer-file F` (`sio-delegate wait <id>` where the
+host cannot report a finished background command). Never delegate approvals, wording a person approves, security
+decisions, or work no test, check or reviewer will examine. A delegate never edits the project.
 
-**Cost.** Every skill that changes documents or code marks its major tasks (`sio-cost mark <task>`) and records
-at the end (`sio-cost record --issue <n> --requirements <R-IDs>`); delegated runs record themselves (task
-`delegate:<function>`). A subagent records its own tokens and the session's record adds what no subagent
-record covered; each record names its `agent`, and `sio-cost report --by agent` totals them. Tokens are facts;
-money is an estimate shown only when `pricing` is configured.
+**Cost.** A skill that changes documents or code marks its major tasks (`sio-cost mark <task>`) and records at
+the end (`sio-cost record --issue <n> --requirements <R-IDs>`); delegated runs record themselves (task
+`delegate:<function>`). A subagent records its own tokens, the session's record adds what none covered; each
+record names its `agent` (`sio-cost report --by agent`). Tokens are facts; money is an estimate, shown only with
+`pricing` configured.

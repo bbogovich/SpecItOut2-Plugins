@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.44 — 2026-12-14
+- **Delegation defaults** (issue #4, R-PLUG-020 C2, C7, C8). With harness `claude`, `summarize` and `commit-message` default to a `general-purpose` subagent on `haiku`, `docs-page`, `test-scaffold` and `review-lint` on `sonnet`; any other function has no default. An absent `delegation` key takes the default, a configured `null` turns it off (the runner tells the two apart), and `vio-delegate which` and `list` print `source` (`config`, `default` or null).
+- **Rules for ad-hoc agents** in policy delegation (general-purpose, Explore, Plan: haiku for search and extraction, sonnet for implementation and analysis, opus for judgement; one level up for complex work), which also shortens the policy and points to vibe-queue for the `prototype-implementer`. A session-start line says to spawn each agent on the model `vio-delegate model` prints. Overrides in `models` are aliases only (the config commands are SpecItOut's).
+
 ## 0.1.0-proposal.43 — 2026-12-14
 - **Model, effort and context cap per agent** (issue #3, R-VIBE-024 C5 and C9, R-PLUG-009 C3 and C8). `prototype-planner` runs `opus` at `high`, `prototype-implementer` `opus` at `medium` with `autoCompactWindow` 160000, the auditors `sonnet` at `medium`; the build writes `effort` and `autoCompactWindow` into each agent's front matter and fails on an unknown model or effort or a window under 100000.
 - **`vibe-status` runs forked** (R-VIBE-024 C10): `context: fork`, `model: haiku`, `effort: low`; its body takes the versions last seen from `$ARGUMENTS`. `src/skills.py` takes extra front matter from a small dict.

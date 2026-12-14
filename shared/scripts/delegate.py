@@ -14,7 +14,9 @@
 
 Three ways a function is done (the `delegation` object in ~/.claude/specitout.json, keyed by function):
 
-    null / absent                                       the active session does it itself
+    null                                                the active session does it itself
+    absent                                              the shipped default (summarize, commit-message: haiku;
+                                                        docs-page, test-scaffold, review-lint: sonnet), else the session
     {"harness": "claude", "model": "sonnet"}            a SUBAGENT in this session on that model (Agent tool
                                                         `model` parameter, an alias): the result is the agent's report
     {"harness": "claude", "model": "…", "mode": "headless"}   `claude -p` in its own process (rarely needed)
@@ -71,6 +73,10 @@ FUNCTIONS = {
     "translate":      ("Localize user-visible strings", "general-purpose", "read"),
     "health-scan":    ("Read `sio health` output and draft refactor issues", "general-purpose", "read"),
 }
+# Shipped delegates (R-PLUG-020 C7), used when `delegation` does not name the function; a configured null turns one off.
+FN_DEFAULTS = {fn: {"harness": "claude", "model": m} for fn, m in (
+    ("summarize", "haiku"), ("commit-message", "haiku"), ("docs-page", "sonnet"), ("test-scaffold", "sonnet"),
+    ("review-lint", "sonnet"))}
 DEFAULTS = {
     "claude": ["claude", "-p", "--model", "{model}", "--output-format", "json", "--permission-prompts", "none",
                "--allowedTools", "{allowed}"],
@@ -105,7 +111,14 @@ def conf() -> dict:
 
 
 def who(fn: str):
-    return (conf().get("delegation") or {}).get(fn)
+    """The function's delegate and where it comes from: a key in `delegation` (null included) is `config`, an absent key
+    takes the shipped default (`default`), else none (None)."""
+    cfg = conf().get("delegation") or {}
+    if fn in cfg:
+        return cfg[fn], "config"
+    if fn in FN_DEFAULTS:
+        return dict(FN_DEFAULTS[fn]), "default"
+    return None, None
 
 
 def mode_of(d) -> str:
@@ -233,7 +246,8 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
 
     if a.op == "list":
-        print(json.dumps({fn: {"does": v[0], "delegate": who(fn), "how": mode_of(who(fn))} for fn, v in FUNCTIONS.items()}, indent=1))
+        print(json.dumps({fn: {"does": v[0], "delegate": who(fn)[0], "how": mode_of(who(fn)[0]), "source": who(fn)[1]}
+                          for fn, v in FUNCTIONS.items()}, indent=1))
         return 0
     if a.op == "model":
         override = (conf().get("models") or {}).get(a.agent)
@@ -243,9 +257,9 @@ def main(argv: list[str] | None = None) -> int:
                           "source": "config" if override else "agent default"}))
         return 0
     if a.op == "which":
-        d = who(a.function)
+        d, src = who(a.function)
         how = mode_of(d)
-        out = {"function": a.function, "how": how, "delegate": d}
+        out = {"function": a.function, "how": how, "delegate": d, "source": src}
         if how == "session":
             out["message"] = "not delegated: do it in this session"
         elif how == "subagent":
@@ -282,7 +296,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(s, indent=1))
         return 0 if s["state"] in ("done", "needs-input", "running", "queued") else 1
 
-    d = who(a.function)
+    d, _ = who(a.function)
     how = mode_of(d)
     if how != "external":
         print(json.dumps({"function": a.function, "how": how, "delegate": d,

@@ -287,6 +287,10 @@ def session_start(ev: dict) -> None:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))
 
 
+MODEL_LINE = ("Spawn each agent on the model `sio-delegate model <agent>` prints; an ad-hoc agent no plugin defines "
+              "(general-purpose, Explore, Plan) gets one by policy `delegation`.")
+
+
 def start_text(ev: dict) -> str:
     """The session-start context, host-neutral: the policy topics in a SpecItOut project (the vault's state and
     policies come from the SIO-Vault plugin)."""
@@ -295,7 +299,7 @@ def start_text(ev: dict) -> str:
     if proj:
         lines.append("SpecItOut project. Policies load on demand: skills name the ones a step needs, and the guard "
                      "stops a governed command or edit until you run `sio-policy need <topic>` (once per context). "
-                     f"Topics: {', '.join(sorted(TOPICS))}.")
+                     f"Topics: {', '.join(sorted(TOPICS))}. " + MODEL_LINE)
     return "\n".join(lines)
 
 

@@ -524,6 +524,9 @@ def cmd_plan(a) -> None:
 # config: ~/.claude/specitout.json
 # ---------------------------------------------------------------------------
 
+MODEL_ALIASES = ("opus", "sonnet", "haiku", "fable")      # what the Agent tool's `model` takes
+
+
 def cfg_path() -> Path:
     return Path.home() / ".claude" / "specitout.json"
 
@@ -537,7 +540,7 @@ def cmd_config(a) -> None:
         raise Refused(f"{p} is not valid JSON: {e}")
     if a.op == "show":
         out({"file": str(p), "exists": p.exists(), "vault": cfg.get("vault"),
-             "delegation": {f: (cfg.get("delegation") or {}).get(f) for f in delegate.FUNCTIONS},
+             "delegation": {f: delegate.who(f)[0] for f in delegate.FUNCTIONS},   # the effective setting: configured, null or default
              "models": cfg.get("models") or {},
              "pricing": sorted((cfg.get("pricing") or {})), "harnesses": sorted(cfg.get("harnesses") or {})})
     elif a.op == "check":
@@ -552,8 +555,8 @@ def cmd_config(a) -> None:
         for ag, mv in (cfg.get("models") or {}).items():
             if not (delegate.ROOT / "agents" / f"{ag}.md").exists():
                 probs.append(f"models.{ag}: no agent named {ag}")
-            elif mv is not None and not (mv in ("opus", "sonnet", "haiku", "fable", "inherit") or str(mv).startswith("claude-")):
-                probs.append(f"models.{ag}: {mv!r} is not opus, sonnet, haiku, fable, inherit or a claude-… model id")
+            elif mv is not None and mv not in MODEL_ALIASES:
+                probs.append(f"models.{ag}: {mv!r} is not one of the aliases {', '.join(MODEL_ALIASES)}")
         for m, pr in (cfg.get("pricing") or {}).items():
             bad = [k for k in ("input", "output", "cache_read", "cache_write") if not isinstance((pr or {}).get(k), (int, float))]
             if bad:
@@ -580,6 +583,8 @@ def cmd_config(a) -> None:
             raise Refused(f"delegation.{sub}: unknown function")
         if top == "models" and not (delegate.ROOT / "agents" / f"{sub}.md").exists():
             raise Refused(f"models.{sub}: no agent named {sub}")
+        if top == "models" and sub and val is not None and val not in MODEL_ALIASES:
+            raise Refused(f"models.{sub}: {val!r} is not null or one of the aliases {', '.join(MODEL_ALIASES)}")
         new = json.loads(json.dumps(cfg))
         if sub:
             new.setdefault(top, {})[sub] = val

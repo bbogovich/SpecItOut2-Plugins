@@ -27,9 +27,9 @@ env = {**os.environ, "HOME": str(tmp / "home"), "PATH": f"{tmp / 'bin'}:{os.envi
 fails = 0
 
 
-def sd(*args):
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "delegate.py"), *args], capture_output=True, text=True,
-                       cwd=tmp / "proj", env=env)
+def sd(*args, e=None, script="delegate.py"):
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / script), *args], capture_output=True, text=True,
+                       cwd=tmp / "proj", env=e or env)
     try:
         return r.returncode, json.loads(r.stdout)
     except ValueError:
@@ -57,5 +57,48 @@ lines = (tmp / "proj" / ".specitout" / "costs.jsonl").read_text().splitlines()
 expect("each run records a cost line", len(lines) == 2 and json.loads(lines[-1])["task"] == "delegate:peer-review", lines)
 expect("run folders are git-ignored", "delegations/" in (tmp / "proj" / ".specitout" / ".gitignore").read_text())
 code, d = sd("answer", rid, "--answer-file", "ans.md"); expect("answering a finished run is refused", code == 2, d)
+
+# Defaults (R-PLUG-020 C2, C7, C8; TC-3): an absent key takes the default, a configured null turns it off.
+home2 = tmp / "home2"
+(home2 / ".claude").mkdir(parents=True)
+cfg2 = home2 / ".claude" / "specitout.json"
+env2 = {**env, "HOME": str(home2)}
+_, d = sd("which", "summarize", e=env2)
+expect("absent summarize defaults to a haiku subagent", (d.get("how"), d.get("agent"), d.get("model"), d.get("source"))
+       == ("subagent", "general-purpose", "haiku", "default"), d)
+_, d = sd("which", "triage", e=env2); expect("no default: session, source null", d.get("how") == "session" and d.get("source") is None, d)
+_, d = sd("list", e=env2)
+expect("list gives the five defaults their models", {f: d[f]["delegate"]["model"] for f in d if d[f].get("source") == "default"}
+       == {"summarize": "haiku", "commit-message": "haiku", "docs-page": "sonnet", "test-scaffold": "sonnet", "review-lint": "sonnet"}, d)
+expect("list prints how and source for every function", all({"does", "delegate", "how", "source"} <= set(v) for v in d.values()) and len(d) == 13, d)
+cfg2.write_text(json.dumps({"delegation": {"summarize": None, "docs-page": {"harness": "opencode", "model": "local/x"}}}))
+_, d = sd("which", "summarize", e=env2)
+expect("a configured null turns the default off", d.get("how") == "session" and d.get("source") == "config", d)
+_, d = sd("which", "docs-page", e=env2)
+expect("a configured delegate beats the default", d.get("how") == "external" and d.get("source") == "config", d)
+_, d = sd("which", "commit-message", e=env2); expect("the other defaults stay", d.get("model") == "haiku" and d.get("source") == "default", d)
+code, d = sd("run", "commit-message", "--prompt-file", "ask.md", e=env2)
+expect("run for a default subagent says what to do and exits 0", code == 0 and d.get("how") == "subagent", d)
+
+# Model overrides are aliases (R-LIFE-021 C3, C4; TC-2); null stays an explicit value
+cfg2.write_text("{}")
+code, d = sd("config", "set", "models.implementer", '"inherit"', e=env2, script="stages.py"); expect("inherit is refused", code == 1, d)
+code, d = sd("config", "set", "models.implementer", '"claude-opus-5-5"', e=env2, script="stages.py"); expect("a full model id is refused", code == 1, d)
+code, d = sd("config", "set", "models.implementer", '"opus"', e=env2, script="stages.py"); expect("an alias is accepted", code == 0 and d.get("after") == "opus", d)
+code, d = sd("config", "set", "models.implementer", "null", e=env2, script="stages.py"); expect("null is accepted", code == 0 and d.get("after") is None, d)
+code, d = sd("config", "set", "delegation.summarize", "null", "--apply", e=env2, script="stages.py")
+expect("an explicit null is stored", json.loads(cfg2.read_text()).get("delegation") == {"summarize": None}, cfg2.read_text())
+_, d = sd("config", "show", e=env2, script="stages.py")
+expect("show lists every function; the null one is off", len(d["delegation"]) == 13 and d["delegation"]["summarize"] is None
+       and d["delegation"]["commit-message"]["model"] == "haiku", d)
+cfg2.write_text(json.dumps({"models": {"implementer": "claude-opus-5-5", "tester": "inherit", "researcher": "haiku"}}))
+_, d = sd("config", "check", e=env2, script="stages.py")
+probs = " ".join(d.get("problems", []))
+expect("check reports a full id and inherit, not an alias", "models.implementer" in probs and "models.tester" in probs
+       and "models.researcher" not in probs, d)
+cfg2.write_text(json.dumps({"models": {"implementer": None}, "delegation": {"summarize": None}}))
+_, d = sd("config", "check", e=env2, script="stages.py")
+expect("check accepts nulls with defaults present", not any(("models." in p or "delegation." in p) for p in d.get("problems", [])), d)
+_, d = sd("model", "implementer", e=env2); expect("a null model restores the agent default", d.get("source") == "agent default", d)
 print("all passed" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)
