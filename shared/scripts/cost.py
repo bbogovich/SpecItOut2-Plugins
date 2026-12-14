@@ -14,7 +14,9 @@ response repeats its request id, so usage is taken once per request. The marks a
 themselves, found in the transcripts with their timestamps: nothing is stored between calls. The transcript is
 the one named by --transcript, else the file of CLAUDE_CODE_SESSION_ID (set in Claude Code's shells, subagents'
 too), else the newest of the project folder. A record knows who called it: the record command in a transcript
-with no result yet (several in parallel: the one naming the same --issue; none: the session). A subagent's
+with no result yet and the same --issue and --dry-run as this call (inside Claude Code, without --transcript, it
+reads again every 0.25 s for up to 10 s until that command is there, else exits 1 recording nothing; elsewhere
+the session). Only a command at the start of a simple command counts, not one that mentions it. A subagent's
 record covers its own events since the later of its previous successful record and the session's; the
 session's covers its own since its previous one, plus each subagent's events that no record of that subagent
 covers. A failed, --dry-run or --help record moves no boundary. A forked subagent's transcript replays its
@@ -36,11 +38,17 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 CONFIG = Path.home() / ".claude" / "specitout.json"
-MARK = re.compile(r"\bsio-cost\s+mark\s+([\w.:/-]+)")
-RECORD = re.compile(r"\bsio-cost\s+record\b")
+# A command stands at the start of a simple command: after the start, a newline, `;`, `&`, `|` or `(`, then
+# `VAR=value` assignments and a folder prefix (`$M/release/x/bin/`, `"$P"/bin/`); `grep "sio-cost record"` and
+# `echo sio-cost mark a` only mention it.
+CMD_POS = r"""(?:^|[\n;&|(])[ \t]*(?:\w+=(?:"[^"]*"|'[^']*'|\S*)[ \t]+)*(?:[^\s;&|()]*/)?"""
+MARK = re.compile(CMD_POS + r"sio-cost[ \t]+mark[ \t]+([\w.:/-]+)", re.M)
+RECORD = re.compile(CMD_POS + r"sio-cost[ \t]+record\b", re.M)
+WAIT_SECONDS, WAIT_STEP = 10.0, 0.25
 KEYS = ("input", "output", "cache_read", "cache_write")
 
 
@@ -222,14 +230,30 @@ def caller_of(cmds: list[dict], issue: str | None, dry: bool) -> dict | None:
     return pend[-1] if pend else None
 
 
+def own_command(cmds: list[dict], issue: str | None, dry: bool) -> dict | None:
+    """The newest pending record command of this call: the same --issue and --dry-run (another agent's is not)."""
+    mine = [c for c in cmds if c["kind"] == "record" and c["status"] == "pending" and c["issue"] == issue and c["dry"] == dry]
+    return mine[-1] if mine else None
+
+
 def cmd_record(a) -> int:
     cwd = Path.cwd()
-    tr = Path(a.transcript) if a.transcript else current_transcript(cwd)
-    if not tr or not tr.exists():
-        print(json.dumps({"error": "no session transcript found; pass --transcript PATH"}))
-        return 1
-    events, cmds, types = read_events(tr)
-    me = caller_of(cmds, (a.issue or "").lstrip("#") or None, a.dry_run)
+    issue = (a.issue or "").lstrip("#") or None
+    waits = bool(os.environ.get("CLAUDECODE")) and not a.transcript
+    deadline = time.monotonic() + WAIT_SECONDS
+    while True:
+        tr = Path(a.transcript) if a.transcript else current_transcript(cwd)
+        if not tr or not tr.exists():
+            print(json.dumps({"error": "no session transcript found; pass --transcript PATH"}))
+            return 1
+        events, cmds, types = read_events(tr)
+        me = own_command(cmds, issue, a.dry_run) if waits else caller_of(cmds, issue, a.dry_run)
+        if me or not waits:
+            break
+        if time.monotonic() >= deadline:
+            print(json.dumps({"error": "this command is not in the transcript yet; run it again"}))
+            return 1
+        time.sleep(WAIT_STEP)
     now = me["ts"] if me else dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
     who = me["agent"] if me else "main"
     segs = segments(events, cmds, who, now)

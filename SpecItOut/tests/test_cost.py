@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sio-cost: records made inside subagents (R-PLUG-022 C5, C6, C10-C15, TC-3) and from a transcript (TC-2), on
+"""sio-cost: records made inside subagents (R-PLUG-022 C5, C6, C10-C16, TC-3, TC-4) and from a transcript (TC-2), on
 scratch transcripts in an isolated HOME and project. Runs against the staged plugin's scripts/cost.py."""
 import json
 import os
@@ -14,7 +14,7 @@ home = tmp / "home"
 proj = tmp / "proj"
 (proj / ".specitout").mkdir(parents=True)
 (home / ".claude").mkdir(parents=True)
-env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"}
+env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_SESSION_ID", "CLAUDECODE")}
 env["HOME"] = str(home)
 fails = 0
 SID = "11111111-aaaa-bbbb-cccc-000000000001"
@@ -176,6 +176,66 @@ code, d = cost("report", "--by", "model")
 expect("report --by model sorts largest first", d["rows"][0]["key"] == "claude-test", d)
 code, d = cost("report", "--by", "agent", "--page")
 expect("--page writes index.md", (proj / ".specitout" / "index.md").exists(), d)
+
+# --- TC-4: late transcript lines (C5) and commands that only mention the recorder (C16) -----------------------------
+import time
+
+CLI4 = CLI
+sid4 = "66666666-0000-0000-0000-000000000004"
+pf4 = home / ".claude" / "projects" / "-tc4"
+pf4.mkdir(parents=True)
+s4 = pf4 / f"{sid4}.jsonl"
+subs4 = pf4 / sid4 / "subagents"
+subs4.mkdir(parents=True)
+add(s4, 1, "s4-m1", 3)
+mine4, other4 = subs4 / "agent-mine.jsonl", subs4 / "agent-other.jsonl"
+(subs4 / "agent-mine.meta.json").write_text(json.dumps({"agentType": "general-purpose"}))
+(subs4 / "agent-other.meta.json").write_text(json.dumps({"agentType": "auditor"}))
+add(mine4, 2, "s4-a1", 11)
+add(other4, 2, "s4-b1", 13)
+add(other4, 3, "s4-b-rec", 1, f"{CLI4} record --issue 9", "s4-b-r")      # another agent's pending record, other issue
+cc = {"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": sid4}
+n0 = len(rows())
+proc = subprocess.Popen([sys.executable, str(ROOT / "scripts" / "cost.py"), "record", "--issue", "5"], cwd=proj, text=True,
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**env, **cc})
+time.sleep(1.2)
+add(mine4, 4, "s4-a-rec", 1, f"{CLI4} record --issue 5", "s4-a-r")        # the host writes its own command a second late
+out4, _ = proc.communicate(timeout=30)
+new4 = rows()[n0:]
+expect("inside Claude Code a record waits for its command line and is attributed to its subagent, not to another's pending one",
+       proc.returncode == 0 and {r.get("agent") for r in new4} == {"general-purpose"} and outs(new4) == 12, (out4, new4))
+n0 = len(rows())
+t0 = time.time()
+code, d = cost("record", "--issue", "6", extra=cc)
+took = time.time() - t0
+expect("when its line never appears it exits 1 after about ten seconds, says to run it again and appends nothing",
+       code == 1 and "again" in d.get("error", "") and 8 <= took <= 25 and len(rows()) == n0, (code, d, took))
+add(other4, 10, "s4-b-rec8", 1, f"{CLI4} record --issue 8", "s4-b-r8")
+add(mine4, 11, "s4-a-rec8", 1, f"{CLI4} record --issue 8 --dry-run", "s4-a-r8")
+code, d = cost("record", "--issue", "8", "--dry-run", extra=cc)
+expect("a --dry-run inside Claude Code follows the same rule: it matches the dry-run command, not the other agent's plain one",
+       code == 0 and {t["agent"] for t in d.get("tasks", [])} == {"general-purpose"}, d)
+t0 = time.time()
+code, d = cost("record", "--issue", "6", extra={k: v for k, v in cc.items() if k != "CLAUDECODE"})
+expect("without CLAUDECODE it records the session at once", code == 0 and time.time() - t0 < 5 and d.get("recorded", 0) > 0 and d.get("session") == sid4, (code, d))
+
+s5 = tmp / "t5.jsonl"
+add(s5, 1, "x1", 1)
+add(s5, 2, "x2", 2, "cd /x && PATH=/y:$PATH /p/bin/sio-cost record --issue 1", "g3")
+result(s5, 2, "g3")
+add(s5, 3, "x3", 4, 'grep "sio-cost record" notes.txt', "g1")
+result(s5, 3, "g1")
+add(s5, 4, "x4", 8, "echo sio-cost mark a", "g2")
+result(s5, 4, "g2")
+add(s5, 5, "x5", 16, 'export PATH=/p/bin:$PATH SPECITOUT_ACTOR=a; sio-cost mark first --issue 3 && echo hi', "g4")
+result(s5, 5, "g4")
+add(s5, 6, "x6", 32, 'FOO="a b" "$P"/bin/sio-cost mark second\nls', "g5")
+result(s5, 6, "g5")
+add(s5, 7, "x7", 64, "ls\n$M/release/x/bin/sio-cost record --issue 2", "g6")
+code, d = cost("record", "--transcript", str(s5), "--dry-run")
+tk = {t["task"]: t["output"] for t in d.get("tasks", [])}
+expect("a mention in grep or echo moves no boundary and starts no task; the assignment, folder, newline and && forms do",
+       tk == {"unmarked": 12, "first": 16, "second": 96}, d)
 
 print("all passed" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)
