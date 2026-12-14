@@ -1,8 +1,8 @@
 ---
 title: "SIO-Vault knowledge vault"
-spec_version: 0.2.0
+spec_version: 0.4.1
 status: draft
-updated: 2026-11-29
+updated: 2026-12-14
 page_id: VAULT.1
 ---
 
@@ -363,4 +363,6 @@ twelve-question set.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |

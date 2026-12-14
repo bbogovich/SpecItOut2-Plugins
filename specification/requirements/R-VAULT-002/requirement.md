@@ -2,15 +2,16 @@
 id: R-VAULT-002
 title: Policies, skills and agents
 status: active
-version: 0.2.0
-rev: 0
+version: 0.4.1
+rev: 1
 page: VAULT.1
 slot: reqs
 order: 2
 source: [F-VAULT-1, F-REF-2]
 constrained_by: [A-VAULT-7]
 reverse_engineered: true
-hash: 5ebd3745b657
+hash: 2ad38b0d5c95
+refs: [R-REF-004]
 ---
 
 C1: `vault-policy [topic…]` MUST print `SIO-Vault/policies/<topic>.md` for each topic given, both `vault-retrieval` and `vault-capture` when none is given, and MUST exit 2 naming the known topics for an unknown one.
@@ -23,3 +24,4 @@ C7: Both the session-start text and the capture policy MUST tell agents to reach
 C8: The skills `vault-query`, `vault-capture` and `vault-maintain` MUST defer to the policies (`vault-policy <topic>`) and to the `vault-curator` agent rather than restate them.
 C9: The agents `vault-librarian`, `vault-scribe` and `vault-curator` MUST declare only the tools Bash, Read, Glob and Grep.
 C10: The `vault-curator` agent MUST curate at most 20 notes per pass, MUST NOT delete a note, change a note's body or write a read-only area, and MUST list contradictions under "Needs developer decision" instead of picking a winner.
+C11: The agents `vault-curator`, `vault-librarian` and `vault-scribe` MUST declare the effort `medium`, `low` and `low`.

@@ -58,7 +58,7 @@ flowchart LR
 | `assemble(plugin, src, use_shared, out, shared)` | `build.py` | copies own files, then shared files (renamed), refuses a path in both, writes the merged registry. |
 | `merge_registry(own, shared, plugin)` | `build.py` | adds `origin`, applies `extend`, refuses clashes (R-PLUG-004). |
 | `strip(out)`, `same_tree(a, b)`, `main()` | `build.py` | R-PLUG-005; byte and exec-bit comparison (R-PLUG-006); the sequence of R-PLUG-001. |
-| `gen_agents(version)`, `check_skills()` | both build steps | agent generation from `src/agents/registry.json`, `bodies/`, `shared/`; skill checks (80 lines in SpecItOut, word budgets in VibeItOut). |
+| `gen_agents(version)`, `check_agents(gen)`, `check_skills()` | both build steps | agent generation from `src/agents/registry.json`, `bodies/`, `shared/` (front matter `model`, `effort`, `autoCompactWindow` when given); `check_agents` refuses an unknown model or effort and a window under 100000 (`check_agent_settings`, kept in each script); skill checks (80 lines in SpecItOut, word budgets in VibeItOut). |
 | `bundle_runtime`, `smoke` | `build_vibeitout.py` | runtime copy without `mcp`, `vio` message rewrite; launcher smoke test. |
 | `bundle`, `verify`, `smoke` | `build_sio_vault.py` | `RUNTIME_FILES` and `RUNTIME_TREES`; `sio-policy` check; vault command smoke test. |
 | `decide(ev)`, `normalize(ev)` | `policy.py` | host-neutral guard decision; tool-name aliases `TOOL_ALIASES`, path keys `PATH_KEYS`. |
@@ -101,7 +101,7 @@ raising (R-PLUG-021.C4, C5).
 
 | Test | Covers |
 |---|---|
-| `tests/test_build.py` | `assemble`, `merge_registry`, `strip`, `same_tree` on scratch folders (R-PLUG-002, R-PLUG-004 – R-PLUG-006). Run by `build.py` before staging. |
+| `tests/test_build.py` | `assemble`, `merge_registry`, `strip`, `same_tree` on scratch folders (R-PLUG-002, R-PLUG-004 – R-PLUG-006); every agent's model, effort and window against the tables, the `check_agents` refusals, the forked skills' front matter and the routing rules (R-PLUG-008, R-PLUG-009, R-LIFE-024, R-VIBE-024). Run by `build.py` before staging. |
 | `SpecItOut/tests/test_policy_guard.py` | hooks, host-neutral commands, other hosts' tool names, edit refusals, profiles (R-PLUG-015 – R-PLUG-018). Needs the example specification (`SPECITOUT_EXAMPLES`). |
 | `SpecItOut/tests/test_delegate.py` | modes, model lookup, a background run through needs-input to done with a stand-in harness (R-PLUG-020, R-PLUG-021). |
 | `SpecItOut/tests/test_launchers.py` | every staged launcher through a symlink, `route.sh`, `check_setup.sh --repair` (R-PLUG-011 – R-PLUG-013). Runs only in the build's staging folder, where the plugins are siblings. |

@@ -17,8 +17,8 @@ Realizes **A-VIBE-1** – **A-VIBE-5**, stores **M-VIBE-1** – **M-VIBE-3**; re
 | `VibeItOut/bin/vio` | Shell dispatcher (A-VIBE-2, R-VIBE-022): `run`, `commit`, `health`, `graduate`, `init --layout prototype` → `scripts/vibe.py`; other `init`, `env`, `context`, `change`, `handoff`, `reconcile`, `source` → `scripts/lifecycle.py`; `templates` → `scripts/templates.py`; anything else → `scripts/issues.py` (the issue client). |
 | `VibeItOut/scripts/vibe.py` | All VibeItOut commands and both hook handlers (A-VIBE-1). Standard library only; shells out to git, `lib/sio_docs.py` and `bin/vio issues …`. |
 | `VibeItOut/hooks/vibe-hooks.json` | SessionStart and PreToolUse registrations (A-VIBE-3), referenced from `.claude-plugin/plugin.json`. |
-| `VibeItOut/src/skills.py` | The eight skill texts; writes `skills/<name>/SKILL.md` (A-VIBE-4). |
-| `VibeItOut/src/agents/` | `registry.json` (name, model, tools, policies, never-list) and `bodies/<name>.md`; compiled into `agents/<name>.md` by `scripts/build_vibeitout.py`. |
+| `VibeItOut/src/skills.py` | The eight skill texts and `X`, the extra front matter per skill (`vibe-status` is forked: `context`, `model`, `effort`); `render()` gives each `SKILL.md`, `main()` writes it (A-VIBE-4). |
+| `VibeItOut/src/agents/` | `registry.json` (name, model, effort, `autoCompactWindow` when given, tools, policies, never-list) and `bodies/<name>.md`; compiled into `agents/<name>.md` by `scripts/build_vibeitout.py`. |
 | `VibeItOut/policies/` | `vibe-flow.md`, `vibe-queue.md`, `vibe-audit.md`, `graduation.md` and `registry.json` with their guard triggers (A-VIBE-5). |
 
 ## Key functions in `scripts/vibe.py`

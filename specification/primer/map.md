@@ -222,7 +222,7 @@ R-REF-003 | requirements | active | 0.2.0 r0 | REF.1 | Searching sections
 R-REF-004 | requirements | active | 0.2.0 r0 | REF.1 | Catalog, contents and reading
 R-REF-005 | requirements | active | 0.2.0 r0 | REF.1 | Output, statistics and summaries
 R-VAULT-001 | requirements | active | 0.2.0 r0 | VAULT.1 | Session-start context and the end-of-turn nudge
-R-VAULT-002 | requirements | active | 0.2.0 r0 | VAULT.1 | Policies, skills and agents
+R-VAULT-002 | requirements | active | 0.4.1 r1 | VAULT.1 | Policies, skills and agents
 R-VAULT-003 | requirements | active | 0.2.0 r0 | VAULT.1 | Every command prints one JSON object
 R-VAULT-004 | requirements | active | 0.2.0 r0 | VAULT.1 | Note format and the closed relation vocabulary
 R-VAULT-005 | requirements | active | 0.2.0 r0 | VAULT.1 | The index is derived, and incremental
