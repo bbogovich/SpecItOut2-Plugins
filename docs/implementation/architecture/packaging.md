@@ -61,10 +61,12 @@ flowchart LR
 | `gen_agents(version)`, `check_agents(gen)`, `check_skills()` | both build steps | agent generation from `src/agents/registry.json`, `bodies/`, `shared/` (front matter `model`, `effort`, `autoCompactWindow` when given); `check_agents` refuses an unknown model or effort and a window under 100000 (`check_agent_settings`, kept in each script); skill checks (80 lines in SpecItOut, word budgets in VibeItOut). |
 | `bundle_runtime`, `smoke` | `build_vibeitout.py` | runtime copy without `mcp`, `vio` message rewrite; launcher smoke test. |
 | `bundle`, `verify`, `smoke` | `build_sio_vault.py` | `RUNTIME_FILES` and `RUNTIME_TREES`; `sio-policy` check; vault command smoke test. |
-| `decide(ev)`, `normalize(ev)` | `policy.py` | host-neutral guard decision; tool-name aliases `TOOL_ALIASES`, path keys `PATH_KEYS`. |
-| `NEED_RE`, `store()`, `ctx_dir()`, `mark()`, `loaded()` | `policy.py` | `policy need|show` matcher; marks under `policy-sessions/<session>/<agent>/`. |
-| `generated_prefixes`, `item_folder`, `is_pending_new`, `LEDGER`, `HISTORY`, `PROFILE_EXEMPT` | `policy.py` | the edit refusals of R-PLUG-017. |
-| `session_start`, `start_text`, `reset`, `post_tool`, `audit` | `policy.py` | R-PLUG-018, R-PLUG-019. |
+| `decide(ev)`, `normalize(ev)` | `policy.py` | host-neutral guard decision; tool-name aliases `TOOL_ALIASES`, path keys `PATH_KEYS`. For a shell command `decide` judges the simple commands that are not themselves a policy load (`policy_loads`): the governed topics among them, the refusal when a load and a command it governs share a line (R-PLUG-016 C8), the repeated-load refusal only when the line is nothing but a load (C3). |
+| `simple_commands`, `policy_loads`, `LOAD_RE`, `PRELUDE_RE` | `policy.py` | the quote-aware split of a command line at `;`, `&`, `\|`, newline and parentheses; a simple command is a load when it is, after assignments and a folder prefix, `policy need|show` (also `policy.py`); `need` and `show` take `profiles` for the manifest's `implementation.profiles` (`expand`, R-PLUG-015 C7). |
+| `NEED_RE`, `store()`, `ctx_dir()`, `mark()`, `loaded()`, `compact_cut()` | `policy.py` | `NEED_RE` finds the requests of the audit; marks under `policy-sessions/<session>/<agent>/`. `loaded` drops a subagent's marks older than `compact_cut`, the timestamp of the newest parsing `compact_boundary` line of its transcript (searched from the end of a memory-mapped file, R-PLUG-018 C9; 0.13 s on 100 MB). |
+| `generated_prefixes`, `item_folder`, `is_pending_new`, `LEDGER`, `HISTORY`, `profile_exempt` | `policy.py` | the edit refusals of R-PLUG-017; `profile_exempt` keeps the profiles from housekeeping folders, documents, the folder of every tier of `docs.json` and top-level Markdown (C6). |
+| `session_start`, `start_text`, `model_rule`, `reset`, `post_tool`, `audit` | `policy.py` | R-PLUG-018, R-PLUG-019. `reset` drops all of a session's marks on `clear` and main's on `compact`; `model_rule` prints the `models` overrides of `~/.claude/specitout.json` or that there are none (VibeItOut's own start line no longer repeats it); `post_tool` marks each simple command that is a load; `audit` also reports a skill or agent that uses, in a code span, a command a topic governs without requesting that topic (C8). |
+| `cost`, `forge` | `shared/policies` | topics moved out of `delegation` (token cost; guards `sio-cost mark|record`) and `issues-client` (choosing a forge and forge sync; guards `sio issues forge|migrate|sync`) (R-LIFE-028 C8). |
 | `FUNCTIONS`, `FN_DEFAULTS`, `DEFAULTS`, `RESUME`, `CONTRACT`, `PEER` | `delegate.py` | function table, the five shipped delegates (R-PLUG-020 C7), harness command templates, the result contract, the peer-review stance. |
 | `who`, `mode_of`, `build_argv`, `execute`, `read_result` | `delegate.py` | `who` returns the delegate and its `source` (a key in `delegation`, null included, is `config`; an absent key takes `FN_DEFAULTS`); mode selection; argv with `{model}`, `{prompt}`, `{allowed}`, `{session}`; one run and its cost line. |
 | `CMD_POS`, `MARK`, `RECORD`, `current_transcript`, `read_events`, `own_command`, `caller_of`, `windows`, `segments`, `tally`, `usd`, `costs_path` | `cost.py` | transcript discovery (`CLAUDE_CODE_SESSION_ID` first), per-request usage once (a request in the session's file belongs to it), the marks and records of every transcript with their result state, the calling record command (R-PLUG-022 C5: inside Claude Code without `--transcript`, `cmd_record` re-reads the transcripts every 0.25 s for up to 10 s until `own_command` finds a pending record with the same `--issue` and `--dry-run`, else exits 1 recording nothing; elsewhere `caller_of`), marks and records taken only at the start of a simple command (`CMD_POS`, C16), the events a record covers without overlap (C11-C13), splitting at marks, pricing, costs file location. |
@@ -101,8 +103,8 @@ raising (R-PLUG-021.C4, C5).
 
 | Test | Covers |
 |---|---|
-| `tests/test_build.py` | `assemble`, `merge_registry`, `strip`, `same_tree` on scratch folders (R-PLUG-002, R-PLUG-004 – R-PLUG-006); every agent's model, effort and window against the tables, the `check_agents` refusals, the forked skills' front matter and the routing rules (R-PLUG-008, R-PLUG-009, R-LIFE-024, R-VIBE-024). Run by `build.py` before staging. |
-| `SpecItOut/tests/test_policy_guard.py` | hooks, host-neutral commands, other hosts' tool names, edit refusals, profiles (R-PLUG-015 – R-PLUG-018). Needs the example specification (`SPECITOUT_EXAMPLES`). |
+| `tests/test_build.py` | `assemble`, `merge_registry`, `strip`, `same_tree` on scratch folders (R-PLUG-002, R-PLUG-004 – R-PLUG-006); every agent's model, effort and window against the tables, the `check_agents` refusals, the forked skills' front matter, the routing rules (listed override, not `source`) and that no skill asks for a model lookup (R-PLUG-008, R-PLUG-009, R-LIFE-024, R-VIBE-024). Run by `build.py` before staging. |
+| `SpecItOut/tests/test_policy_guard.py` | hooks, host-neutral commands, other hosts' tool names, edit refusals, profiles, loads that do not cover their line, `profiles`, tier folders, compaction in a subagent (a transcript with and without a boundary, 100 MB), the model rule, the audit of governed commands and the `cost` and `forge` topics (R-PLUG-015 – R-PLUG-019, R-LIFE-028). Needs the example specification (`SPECITOUT_EXAMPLES`). |
 | `SpecItOut/tests/test_delegate.py` | modes, defaults and their sources, model lookup, alias-only `models`, `config show|check|set`, a background run through needs-input to done with a stand-in harness (R-PLUG-020, R-PLUG-021, R-LIFE-021). |
 | `SpecItOut/tests/test_launchers.py` | every staged launcher through a symlink, `route.sh`, `check_setup.sh --repair` (R-PLUG-011 – R-PLUG-013). Runs only in the build's staging folder, where the plugins are siblings. |
 | `runtime/tests/test_opencode_host.py` | agent conversion, global and project installs, hand-written agents (R-PLUG-023). |
@@ -121,7 +123,6 @@ The plugin tests run against the staged plugin during `./build.sh`; `runtime/tes
 - The SIO-Vault build step smoke-tests the developer's real vault, so a build on a machine without one fails.
 - `shared/bin/_py.sh` comments mention `scripts/build_plugin.sh` and `<repo>/python`, and
   `shared/policies/registry.json`'s `_comment` mentions `sync_shared.py`; neither exists any more.
-- `policy.py` `session_start` holds a dead `if False: pass`.
 - `sio config` goes to `scripts/stages.py`, so the client's own `config --set-token` is reachable only through
   `python -m specitout.sio config`.
 - VibeItOut has no OpenCode launcher (`vio-opencode`), and SpecItOut's OpenCode adapter header still names an
@@ -133,3 +134,4 @@ The plugin tests run against the staged plugin during `./build.sh`; `runtime/tes
 |---|---|---|
 | 0.2.0 | 2026-11-29 | Page created |
 | 0.0.2 | 2026-12-14 | Cost recorder symbols and tests as built (#2) |
+| 0.0.6 | 2026-12-14 | Policy guard: load-only exemption, compaction in subagents, `profiles`, model rule, `cost` and `forge` topics, audit of governed commands (#8) |
