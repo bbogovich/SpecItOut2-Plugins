@@ -6,16 +6,15 @@ another harness, or a script. Deterministic work (checks, diffs, ledgers, render
 **Model allocation.** Every agent declares a default `model:` and `effort:` (table: each plugin's
 `src/agents/registry.json`): opus for authoring and reviewing definitions, specifications, architecture and
 design, the challenger, issue diagnosis and the prototype planner; sonnet for implementation, testing, research,
-audits, queue work, release notes and setup; haiku for extraction and packaging (spec-reader, test-planner,
+audits, queue work and release notes (and issue triage that is not a bug: `issue-reviewer` on sonnet, skill
+sdd-review-issues); haiku for extraction and packaging (spec-reader, test-planner,
 review-packer, project-initializer, vault-librarian, vault-scribe). The VibeItOut `prototype-implementer` is
 routed by policy vibe-queue. Before spawning, run `sio-delegate model <agent>` and pass the answer as the Agent
 tool's `model`. Override with an alias (`opus`, `sonnet`, `haiku`, `fable`) in `models` of
 `~/.claude/specitout.json` (`sio config set models.<agent> '"sonnet"' --apply`; `null` restores the default).
 Escalate one level for an issue the developer marks complex; never put a reviewer below the author it reviews.
 
-**Ad-hoc agents** (general-purpose, Explore, Plan, any no plugin defines) have no default: pass `model` by the
-same rules. haiku for search and extraction, sonnet for implementation and analysis, opus for judgement and
-review; one level up for complex work or after a cheaper try failed.
+**Ad-hoc agents** (general-purpose, or any no plugin defines) inherit the session's model unless you pass one, so always pass `model`: haiku to collect or condense; sonnet for documentation, research, analysis and builds with a clear specification; opus only for design, judgement, reverse engineering and hard debugging, or after a cheaper try failed. Give each one task and end it: a long-lived agent re-reads its whole context on every step.
 
 **Functions** (`delegation` in `~/.claude/specitout.json`, keyed by function; `sio-delegate list`):
 `research`, `test-analysis`, `peer-review`, `summarize`, `triage`, `commit-message`, `changelog`, `docs-page`,
@@ -25,7 +24,7 @@ and `review-lint`; other functions, the session. `null` turns a default off
 (`sio config set delegation.summarize null --apply`). Before doing one, run `sio-delegate which <function>`
 (`source`: `config`, `default` or null):
 - `session` — do it yourself.
-- `subagent` — spawn the named agent with the named model; its report is the result.
+- `subagent` — spawn the named agent with the named model; its report is the result. An agent without the Agent tool does the function itself.
 - `external` — another harness or headless Claude: write a self-contained prompt file (the delegate
   sees nothing else), run `sio-delegate run <function> --prompt-file F` in the background, and continue.
 

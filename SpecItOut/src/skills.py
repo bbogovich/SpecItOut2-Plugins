@@ -188,7 +188,7 @@ f"""1. `sio-policy need issues-client docs-sites`.
 2. Queue the run: `sio issues enqueue <id> --action implement`; note the run id.
 3. Delegate `implementer` with the issue id and run id. It holds the entry, records the ledger,
    builds on `issue/<id>` red → green → expand, updates the site pages and finishes the entry.
-   If `sio-delegate which docs-page` names a delegate, say so: the implementer drafts pages there.
+   If `sio-delegate which docs-page` answers `external`, tell the implementer to draft pages there; otherwise it writes them itself (it cannot start agents).
 4. A `failed` result with an ambiguity comment (`issues-client`): stop and report it.
 5. {COST}""")
 

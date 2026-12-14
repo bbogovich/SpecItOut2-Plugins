@@ -100,5 +100,26 @@ cfg2.write_text(json.dumps({"models": {"implementer": None}, "delegation": {"sum
 _, d = sd("config", "check", e=env2, script="stages.py")
 expect("check accepts nulls with defaults present", not any(("models." in p or "delegation." in p) for p in d.get("problems", [])), d)
 _, d = sd("model", "implementer", e=env2); expect("a null model restores the agent default", d.get("source") == "agent default", d)
+# --- R-PLUG-020 C7, R-LIFE-024: the delegation policy and sdd-implement agree with the shipped defaults (issue 7) -------------
+import re
+import importlib.util
+spec = importlib.util.spec_from_file_location("delegate_mod", ROOT / "scripts" / "delegate.py")
+dm = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(dm)
+pol = (ROOT / "policies" / "delegation.md").read_text()
+fpara = pol[pol.index("**Functions**"):pol.index("**Peer review**")]
+missing = [f"{fn}:{v['model']}" for fn, v in dm.FN_DEFAULTS.items()
+           if not re.search(r"\b" + v["model"] + r"\b[^.;]*`" + re.escape(fn) + "`", fpara.replace("\n", " "))]
+expect("the policy names each shipped default function with the model delegate.FN_DEFAULTS gives it", not missing, missing)
+alloc = pol[pol.index("**Model allocation.**"):pol.index("**Ad-hoc agents**")]
+expect("setup is not listed on sonnet; triage that is not a bug runs issue-reviewer on sonnet", "setup" not in alloc.split("haiku for")[0]
+       and "issue-reviewer" in alloc and "sdd-review-issues" in alloc, alloc)
+expect("the ad-hoc agents paragraph says always pass model and end the agent", "inherit the session's model unless you pass one, so always pass `model`" in pol
+       and "opus only for design, judgement, reverse engineering and hard debugging" in pol and "a long-lived agent re-reads its whole context on every step" in pol)
+expect("functions: an agent without the Agent tool does the function itself", "An agent without the Agent tool does the function itself." in pol)
+sk = next((ROOT / "skills" / "sdd-implement").glob("SKILL.md"), None)
+txt = sk.read_text() if sk else ""
+expect("sdd-implement mentions external and that the implementer cannot start agents",
+       "`sio-delegate which docs-page` answers `external`" in txt and "it cannot start agents" in txt, txt[-600:])
 print("all passed" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)
