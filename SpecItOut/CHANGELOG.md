@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-proposal.44 — 2026-12-14
+- **A subagent's token cost is recorded once** (issue #2, R-PLUG-022 C5, C6, C10-C15). `sio-cost` read marks and records from the session's own transcript only, so a record run inside a subagent moved no boundary and the next one counted everything again (one prototype's ledger held the same 265162 output tokens in dozens of rows). Now a record finds the transcript command it was called from (the newest `record` with no result yet; with several subagents pending, the one naming the same `--issue`) and covers that agent's own events since the later of its previous successful record and the session's; the session's record covers its own events and each subagent's that no record of that subagent covers. A failed, `--dry-run` or `--help` record moves no boundary. A forked subagent's replay of its parent's requests is counted once, for the parent, so the records never add up to more than the session. Commands are read from every transcript, several to a command string.
+- **Each record carries `agent`** (`main`, or the `agentType` of the subagent's meta file, `unknown` without one) and `sio-cost report --by agent` totals it (a record without one under `(none)`). Policy delegation's Cost paragraph names both.
+- **`sio-cost` finds the calling session's transcript** by `CLAUDE_CODE_SESSION_ID` (set in Claude Code's shells, subagents' too) when that file exists, else the newest file of the project folder as before; the newest file could belong to another session running in the same project.
+- Tests: `tests/test_cost.py` (R-PLUG-022 TC-2 and TC-3) on scratch transcripts.
+
 ## 2.0.0-proposal.43 — 2026-11-29
 - **Generated component diagrams render.** Labels taken from `uses` clauses and titles no longer carry backticks or double quotes (Mermaid read a backtick as a Markdown string and failed the whole diagram), and a long label is cut at a word with an ellipsis instead of mid-word.
 - **`<!-- diagram: components page -->`** draws only the elements placed on that page and the elements they use; `<!-- diagram: components -->` still draws the whole tier. Policy docs-sites names both.

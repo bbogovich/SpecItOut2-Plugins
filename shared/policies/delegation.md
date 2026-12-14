@@ -38,4 +38,6 @@ whose output no test, check or reviewer will examine. A delegate never edits the
 
 **Cost.** Every skill that changes documents or code marks its major tasks (`sio-cost mark <task>`) and records
 at the end (`sio-cost record --issue <n> --requirements <R-IDs>`); delegated runs record themselves (task
-`delegate:<function>`). Tokens are facts; money is an estimate shown only when `pricing` is configured.
+`delegate:<function>`). A subagent records its own tokens and the session's record adds what no subagent
+record covered; each record names its `agent`, and `sio-cost report --by agent` totals them. Tokens are facts;
+money is an estimate shown only when `pricing` is configured.

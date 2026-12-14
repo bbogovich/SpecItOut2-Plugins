@@ -5,14 +5,21 @@
     sio-cost record [--issue N] [--requirements R,..] [--transcript PATH] [--comment] [--harness H]
                                  tokens since the previous record, split by mark; appended to costs.jsonl
     sio-cost session [--transcript PATH]                      the whole session's totals, by model (nothing written)
-    sio-cost report [--by requirement|issue|task|model] [--page]
+    sio-cost report [--by requirement|issue|task|model|agent] [--page]
                                  totals from costs.jsonl; --page writes the site's costs/index.md
 
 How it works: Claude Code writes each session to ~/.claude/projects/<cwd>/<session>.jsonl, and each subagent
 to <session>/subagents/agent-*.jsonl. Every assistant message carries the model and its usage; a streamed
 response repeats its request id, so usage is taken once per request. The marks are the `sio-cost mark` commands
-themselves, found in the transcript with their timestamps: nothing is stored between calls. A record covers
-the time since the previous `sio-cost record` in the same session.
+themselves, found in the transcripts with their timestamps: nothing is stored between calls. The transcript is
+the one named by --transcript, else the file of CLAUDE_CODE_SESSION_ID (set in Claude Code's shells, subagents'
+too), else the newest of the project folder. A record knows who called it: the record command in a transcript
+with no result yet (several in parallel: the one naming the same --issue; none: the session). A subagent's
+record covers its own events since the later of its previous successful record and the session's; the
+session's covers its own since its previous one, plus each subagent's events that no record of that subagent
+covers. A failed, --dry-run or --help record moves no boundary. A forked subagent's transcript replays its
+parent's messages: a request that is in the session's file is counted once, for the session. Each record
+names its `agent`: `main`, or the agent type of the subagent's meta file; `report --by agent` totals it.
 
 Where it writes: the `costs` path of the ledger block in `.specitout/docs.json` (the implementation site's
 `costs/costs.jsonl`), else `.specitout/costs.jsonl`. One JSON object per line and task: date, session,
@@ -62,23 +69,49 @@ def costs_path(root: Path) -> Path:
 
 
 def current_transcript(cwd: Path) -> Path | None:
-    """The newest session file of the project the session started in (Claude Code's naming)."""
+    """The transcript of the calling session: the file of CLAUDE_CODE_SESSION_ID when it exists (set in Claude
+    Code's shells, subagents' too), else the newest session file of the project the session started in."""
     projects = Path.home() / ".claude" / "projects"
-    for d in [cwd, *cwd.parents]:
-        cand = projects / re.sub(r"[^A-Za-z0-9]", "-", str(d))
+    cands = [projects / re.sub(r"[^A-Za-z0-9]", "-", str(d)) for d in [cwd, *cwd.parents]]
+    sid = re.sub(r"[^\w-]", "", os.environ.get("CLAUDE_CODE_SESSION_ID") or "")
+    if sid:
+        for cand in cands:
+            if (cand / f"{sid}.jsonl").is_file():
+                return cand / f"{sid}.jsonl"
+        found = sorted(projects.glob(f"*/{sid}.jsonl")) if projects.is_dir() else []
+        if found:
+            return found[0]
+    for cand in cands:
         files = sorted(cand.glob("*.jsonl"), key=lambda p: p.stat().st_mtime) if cand.exists() else []
         if files:
             return files[-1]
     return None
 
 
-def read_events(path: Path) -> tuple[list[dict], list[tuple[str, str, str]]]:
-    """(usage events, commands): usage once per request; commands are (timestamp, kind, task) for marks and records."""
-    by_req: dict[str, dict] = {}
-    cmds: list[tuple[str, str, str]] = []
-    files = [path] + sorted((path.parent / path.stem / "subagents").glob("agent-*.jsonl"))
-    for f in files:
-        sub = f != path
+ARG_END = re.compile(r"&&|\|\||;|\||\n|\)")
+ISSUE_ARG = re.compile(r"--issue(?:\s+|=)[\"']?#?([^\s\"';&|)]+)")
+
+
+def read_events(path: Path) -> tuple[list[dict], list[dict], dict[str, str]]:
+    """(usage events, commands, agent types).
+
+    Events carry `agent`: `main`, or the subagent's id; usage is taken once per request ID, the most output
+    winning, and a request that also appears in the session's own file (a forked subagent replays its parent's
+    messages) belongs to the session. Commands are the marks and records of every transcript, as dicts of
+    ts, kind (mark|record), task, agent, issue, status (pending: no result yet; error; ok) and counts (a record
+    that moves the boundary: not --dry-run, not --help). One command string may hold several of them."""
+    cands: dict[str, list[dict]] = {}
+    cmds: list[dict] = []
+    types: dict[str, str] = {}
+    files = [("main", path)] + [(f.stem[len("agent-"):], f) for f in sorted((path.parent / path.stem / "subagents").glob("agent-*.jsonl"))]
+    for agent, f in files:
+        if agent != "main":
+            try:
+                types[agent] = json.loads(f.with_suffix(".meta.json").read_text()).get("agentType") or "unknown"
+            except (OSError, ValueError, AttributeError):
+                types[agent] = "unknown"
+        uses: dict[str, tuple[str, str]] = {}
+        results: dict[str, bool] = {}
         for line in f.open(errors="replace"):
             try:
                 d = json.loads(line)
@@ -91,22 +124,41 @@ def read_events(path: Path) -> tuple[list[dict], list[tuple[str, str, str]]]:
             if d.get("type") == "assistant" and m.get("usage"):
                 u = m["usage"]
                 key = d.get("requestId") or m.get("id") or f"{f.name}:{ts}"
-                ev = {"ts": ts, "model": m.get("model") or "unknown", "subagent": sub,
-                      "input": u.get("input_tokens") or 0, "output": u.get("output_tokens") or 0,
-                      "cache_read": u.get("cache_read_input_tokens") or 0,
-                      "cache_write": u.get("cache_creation_input_tokens") or 0}
-                old = by_req.get(key)
-                if old is None or ev["output"] >= old["output"]:
-                    by_req[key] = ev
-            if not sub and isinstance(m.get("content"), list):
+                cands.setdefault(key, []).append(
+                    {"ts": ts, "model": m.get("model") or "unknown", "agent": agent,
+                     "input": u.get("input_tokens") or 0, "output": u.get("output_tokens") or 0,
+                     "cache_read": u.get("cache_read_input_tokens") or 0,
+                     "cache_write": u.get("cache_creation_input_tokens") or 0})
+            if isinstance(m.get("content"), list):
                 for c in m["content"]:
-                    if c.get("type") == "tool_use" and c.get("name") == "Bash":
-                        cmd = (c.get("input") or {}).get("command", "")
-                        for mm in MARK.finditer(cmd):
-                            cmds.append((ts, "mark", mm.group(1)))
-                        if RECORD.search(cmd):
-                            cmds.append((ts, "record", ""))
-    return sorted(by_req.values(), key=lambda e: e["ts"]), sorted(cmds)
+                    if not isinstance(c, dict):
+                        continue
+                    if c.get("type") == "tool_result" and c.get("tool_use_id"):
+                        results[c["tool_use_id"]] = bool(c.get("is_error"))
+                    elif c.get("type") == "tool_use" and c.get("name") == "Bash":
+                        uses[c.get("id") or f"{f.name}:{ts}"] = (ts, (c.get("input") or {}).get("command") or "")
+        for uid, (ts, cmd) in uses.items():
+            status = "pending" if uid not in results else "error" if results[uid] else "ok"
+            for mm in MARK.finditer(cmd):
+                cmds.append({"ts": ts, "kind": "mark", "task": mm.group(1), "agent": agent, "issue": None,
+                             "status": status, "counts": False})
+            for mm in RECORD.finditer(cmd):
+                rest = cmd[mm.end():]
+                rest = rest[:ARG_END.search(rest).start()] if ARG_END.search(rest) else rest
+                im = ISSUE_ARG.search(rest)
+                dry = bool(re.search(r"(?<![\w-])--dry-run\b", rest))
+                helped = bool(re.search(r"(?<![\w-])(?:--help|-h)(?![\w-])", rest))
+                cmds.append({"ts": ts, "kind": "record", "task": "", "agent": agent, "issue": im.group(1) if im else None,
+                             "status": status, "dry": dry, "counts": not (dry or helped) and status == "ok"})
+    events = []
+    for evs in cands.values():
+        pool = [e for e in evs if e["agent"] == "main"] or evs
+        best = pool[0]
+        for e in pool[1:]:
+            if e["output"] > best["output"] or (e["output"] == best["output"] and e["ts"] < best["ts"]):
+                best = e
+        events.append(best)
+    return sorted(events, key=lambda e: e["ts"]), sorted(cmds, key=lambda c: c["ts"]), types
 
 
 def tally(events: list[dict]) -> dict:
@@ -116,7 +168,7 @@ def tally(events: list[dict]) -> dict:
         for k in KEYS:
             t[k] += e[k]
         t["requests"] += 1
-        t["subagent_requests"] += 1 if e["subagent"] else 0
+        t["subagent_requests"] += 1 if e["agent"] != "main" else 0
     return out
 
 
@@ -127,19 +179,47 @@ def usd(model: str, t: dict, pricing: dict) -> float | None:
     return round(sum(t[k] * float(p.get(k, 0)) for k in KEYS) / 1e6, 4)
 
 
-def segments(events: list[dict], cmds: list[tuple[str, str, str]], now: str) -> list[tuple[str, list[dict]]]:
-    """Since the previous record (excluding the current call): events split at each mark, first part 'unmarked'."""
-    records = [ts for ts, k, _ in cmds if k == "record" and ts < now]
-    start = records[-2] if len(records) >= 2 else ""      # the last record seen is the current invocation
-    marks = [(ts, task) for ts, k, task in cmds if k == "mark" and start <= ts <= now]
-    bounds = [(start, "unmarked")] + marks
-    segs = []
-    for i, (ts, task) in enumerate(bounds):
-        end = bounds[i + 1][0] if i + 1 < len(bounds) else "￿"
-        evs = [e for e in events if ts <= e["ts"] < end]
-        if evs:
-            segs.append((task, evs))
-    return segs
+def windows(events: list[dict], cmds: list[dict], caller: str, at: str) -> list[dict]:
+    """The events a record called by `caller` (`main` or a subagent's id) at time `at` covers.
+    A subagent: its own events since the later of its previous successful record and the session's.
+    The session: its own events since its previous successful record, and each subagent's events since the
+    later of that subagent's previous successful record and its own. Nothing is covered twice."""
+    def prev(agent: str) -> str:
+        return max((c["ts"] for c in cmds if c["kind"] == "record" and c["counts"] and c["agent"] == agent and c["ts"] < at), default="")
+    main_prev = prev("main")
+    out = []
+    for e in events:
+        if e["ts"] > at or (caller != "main" and e["agent"] != caller):
+            continue
+        lo = main_prev if e["agent"] == "main" else max(main_prev, prev(e["agent"]))
+        if e["ts"] > lo:
+            out.append(e)
+    return out
+
+
+def segments(events: list[dict], cmds: list[dict], caller: str, at: str) -> list[tuple[str, str, list[dict]]]:
+    """(task, agent, events): the covered events split at the caller's own marks; the first part is `unmarked`."""
+    covered = windows(events, cmds, caller, at)
+    start = max((c["ts"] for c in cmds if c["kind"] == "record" and c["counts"] and c["agent"] == caller and c["ts"] < at), default="")
+    if caller != "main":
+        start = max(start, max((c["ts"] for c in cmds if c["kind"] == "record" and c["counts"] and c["agent"] == "main" and c["ts"] < at), default=""))
+    marks = [(c["ts"], c["task"]) for c in cmds if c["kind"] == "mark" and c["agent"] == caller and start < c["ts"] <= at]
+    bounds = [("", "unmarked")] + marks
+    buckets: dict[tuple[str, str], list[dict]] = {}
+    for e in covered:
+        task = [t for ts, t in bounds if ts <= e["ts"]][-1]
+        buckets.setdefault((task, e["agent"]), []).append(e)
+    return [(task, agent, evs) for (task, agent), evs in buckets.items()]
+
+
+def caller_of(cmds: list[dict], issue: str | None, dry: bool) -> dict | None:
+    """The record command this call was made from: the newest one with no result yet; with several pending
+    (parallel subagents), those naming this call's issue, then its --dry-run."""
+    pend = [c for c in cmds if c["kind"] == "record" and c["status"] == "pending"]
+    for keep in (lambda c: c["issue"] == issue, lambda c: c["dry"] == dry):
+        if len(pend) > 1 and any(keep(c) for c in pend):
+            pend = [c for c in pend if keep(c)]
+    return pend[-1] if pend else None
 
 
 def cmd_record(a) -> int:
@@ -148,18 +228,20 @@ def cmd_record(a) -> int:
     if not tr or not tr.exists():
         print(json.dumps({"error": "no session transcript found; pass --transcript PATH"}))
         return 1
-    events, cmds = read_events(tr)
-    now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
-    segs = segments(events, cmds, now)
+    events, cmds, types = read_events(tr)
+    me = caller_of(cmds, (a.issue or "").lstrip("#") or None, a.dry_run)
+    now = me["ts"] if me else dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+    who = me["agent"] if me else "main"
+    segs = segments(events, cmds, who, now)
     pricing = config().get("pricing") or {}
     root = find_root(cwd)
     out = costs_path(root)
     reqs = [r for r in (a.requirements or "").split(",") if r]
     lines, total = [], {**{k: 0 for k in KEYS}, "requests": 0}
-    for task, evs in segs:
+    for task, agent, evs in segs:
         for model, t in tally(evs).items():
             row = {"date": now[:10], "session": tr.stem, "harness": a.harness, "issue": a.issue, "requirements": reqs,
-                   "task": task, "model": model, "tokens": t}
+                   "task": task, "agent": "main" if agent == "main" else types.get(agent, "unknown"), "model": model, "tokens": t}
             cost = usd(model, t, pricing)
             if cost is not None:
                 row["usd"] = cost
@@ -173,7 +255,7 @@ def cmd_record(a) -> int:
                 f.write(json.dumps(r, separators=(",", ":")) + "\n")
     est = [r["usd"] for r in lines if "usd" in r]
     summary = {"recorded": 0 if a.dry_run else len(lines), "file": str(out), "session": tr.stem,
-               "tasks": [{"task": r["task"], "model": r["model"], **r["tokens"], **({"usd": r["usd"]} if "usd" in r else {})} for r in lines],
+               "tasks": [{"task": r["task"], "agent": r["agent"], "model": r["model"], **r["tokens"], **({"usd": r["usd"]} if "usd" in r else {})} for r in lines],
                "total": {**total, **({"usd": round(sum(est), 4)} if est and len(est) == len(lines) else {})}}
     if a.comment and a.issue and lines and not a.dry_run:
         body = ["**Token cost** (sio-cost, session " + tr.stem[:8] + ")", "", "| Task | Model | Input | Output | Cache read | Cache write |", "|---|---|---|---|---|---|"]
@@ -195,7 +277,7 @@ def cmd_report(a) -> int:
     agg: dict[str, dict] = {}
     for r in rows:
         keys = {"requirement": r.get("requirements") or ["(none)"], "issue": [str(r.get("issue") or "(none)")],
-                "task": [r.get("task")], "model": [r.get("model")]}[a.by]
+                "task": [r.get("task")], "model": [r.get("model")], "agent": [r.get("agent") or "(none)"]}[a.by]
         share = 1 / len(keys)
         for k in keys:
             t = agg.setdefault(k, {**{x: 0.0 for x in KEYS}, "usd": 0.0, "records": 0})
@@ -226,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("record"); s.add_argument("--issue"); s.add_argument("--requirements"); s.add_argument("--transcript")
     s.add_argument("--comment", action="store_true"); s.add_argument("--harness", default="claude"); s.add_argument("--dry-run", action="store_true")
     s = sub.add_parser("session"); s.add_argument("--transcript")
-    s = sub.add_parser("report"); s.add_argument("--by", choices=["requirement", "issue", "task", "model"], default="requirement")
+    s = sub.add_parser("report"); s.add_argument("--by", choices=["requirement", "issue", "task", "model", "agent"], default="requirement")
     s.add_argument("--page", action="store_true")
     a = ap.parse_args(argv)
     if a.op == "mark":
@@ -240,7 +322,7 @@ def main(argv: list[str] | None = None) -> int:
         if not tr:
             print(json.dumps({"error": "no session transcript found"}))
             return 1
-        events, _ = read_events(tr)
+        events, _, _ = read_events(tr)
         pricing = config().get("pricing") or {}
         print(json.dumps({"session": tr.stem, "by_model": {m: {**t, **({"usd": usd(m, t, pricing)} if usd(m, t, pricing) is not None else {})}
                                                           for m, t in tally(events).items()}}, indent=1))

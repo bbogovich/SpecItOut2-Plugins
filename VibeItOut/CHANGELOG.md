@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-proposal.42 — 2026-12-14
+- **A subagent's token cost is recorded once** (issue #2, R-PLUG-022 C5, C6, C10-C15). `vio-cost` read marks and records from the session's own transcript only, so a record run inside a subagent moved no boundary and the next one counted everything again. A record now finds the transcript command it was called from (the newest `record` with no result yet; with several subagents pending, the one naming the same `--issue`) and covers that agent's own events since the later of its previous successful record and the session's; the session's record covers its own events and each subagent's that no record of that subagent covers. A failed, `--dry-run` or `--help` record moves no boundary, and a forked subagent's replay of its parent's requests is counted once, for the parent.
+- **Each record carries `agent`** (`main`, or the subagent's `agentType`, `unknown` without one) and `vio-cost report --by agent` totals it.
+- **`vio-cost` finds the calling session's transcript** by `CLAUDE_CODE_SESSION_ID` when that file exists, else the newest file of the project folder.
+
 ## 0.1.0-proposal.41 — 2026-12-14
 - **`vio commit` with one side named commits only that side** (issue #1, R-VIBE-012 C6 and R-VIBE-010 C5). `--docs` alone also committed every changed code file, and `--code` alone every changed document. Now `--docs` alone commits no code and `--code` alone no document; the other side's changes stay and are listed in `left_uncommitted`. `--code` alone is refused without `--no-doc-change`, and the message says to name the documents with `--docs`. With neither option the default is unchanged: every changed file of both worktrees. Option helps, the module docstring, policy vibe-flow and the site-auditor and planning texts follow.
 
