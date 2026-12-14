@@ -57,6 +57,11 @@ sequenceDiagram
   P->>I: issues finish / close
 ```
 
+`cmd_commit` selects each side on its own: `--code` and `--docs` default to every changed file of their worktree only
+when neither is given. With only one named, the other side's selection is empty (nothing from it is committed, its
+changes go to `left_uncommitted`), and `--code` alone without `--no-doc-change` is refused with a message naming
+`--docs` (R-VIBE-010 C5, R-VIBE-012 C6; test `test_06c`).
+
 ## Configuration
 
 - `.specitout/sdd.json` on main (M-VIBE-2): `docs.worktree` and `docs.branch` locate the documents;
