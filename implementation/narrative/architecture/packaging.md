@@ -67,7 +67,7 @@ flowchart LR
 | `session_start`, `start_text`, `reset`, `post_tool`, `audit` | `policy.py` | R-PLUG-018, R-PLUG-019. |
 | `FUNCTIONS`, `DEFAULTS`, `RESUME`, `CONTRACT`, `PEER` | `delegate.py` | function table, harness command templates, the result contract, the peer-review stance. |
 | `mode_of`, `build_argv`, `execute`, `read_result` | `delegate.py` | mode selection; argv with `{model}`, `{prompt}`, `{allowed}`, `{session}`; one run and its cost line. |
-| `current_transcript`, `read_events`, `segments`, `tally`, `usd`, `costs_path` | `cost.py` | transcript discovery, per-request usage, splitting at marks, pricing, costs file location. |
+| `current_transcript`, `read_events`, `caller_of`, `windows`, `segments`, `tally`, `usd`, `costs_path` | `cost.py` | transcript discovery (`CLAUDE_CODE_SESSION_ID` first), per-request usage once (a request in the session's file belongs to it), the marks and records of every transcript with their result state, the calling record command (R-PLUG-022 C5), the events a record covers without overlap (C11-C13), splitting at marks, pricing, costs file location. |
 | `convert_agent`, `Installer.plugin_link/agents/config_entries` | `opencode.py` | R-PLUG-023. |
 | `_Parser`, `run(argv)`, `main(argv)` | `sio.py` | usage errors as exceptions; one JSON document per call (R-PLUG-014). |
 
@@ -117,7 +117,7 @@ The plugin tests run against the staged plugin during `./build.sh`; `runtime/tes
   `release/`, so that failure leaves the releases in place without a marketplace update (R-PLUG-007.C3).
 - A subprocess exceeding the 900-second limit in `build.py` raises an uncaught `TimeoutExpired` instead of
   being reported as a failure.
-- `rename_commands`, the release step and the cost recorder have no automated tests.
+- `rename_commands` and the release step have no automated tests. The cost recorder has `SpecItOut/tests/test_cost.py` (R-PLUG-022 TC-2, TC-3), on scratch transcripts; a transcript that never flushed a command's `tool_use` before it ran would make the caller undetectable, and the record falls back to the session's.
 - The SIO-Vault build step smoke-tests the developer's real vault, so a build on a machine without one fails.
 - `shared/bin/_py.sh` comments mention `scripts/build_plugin.sh` and `<repo>/python`, and
   `shared/policies/registry.json`'s `_comment` mentions `sync_shared.py`; neither exists any more.
@@ -132,3 +132,4 @@ The plugin tests run against the staged plugin during `./build.sh`; `runtime/tes
 | Version | Date | Change |
 |---|---|---|
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.0.2 | 2026-12-14 | Cost recorder symbols and tests as built (#2) |

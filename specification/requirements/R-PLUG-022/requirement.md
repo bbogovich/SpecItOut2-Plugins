@@ -2,19 +2,19 @@
 id: R-PLUG-022
 title: Recording and reporting token cost
 status: active
-version: 0.3.0
-rev: 1
+version: 0.3.1
+rev: 2
 page: PLUG.1
 slot: reqs
 order: 22
 source: [F-PLUG-6, SRC-19]
 constrained_by: [A-PLUG-6, M-PLUG-5]
 reverse_engineered: true
-hash: c112631849da
+hash: 8985d9707e19
 ---
 
 C1: `sio-cost mark TASK [--issue N] [--requirements R,…]` MUST only print `mark`, `issue`, `requirements` and `ts`; the cost recorder finds the mark later in the transcript.
-C2: `sio-cost record` MUST read the transcript named by `--transcript`, else the newest `~/.claude/projects/<folder>/*.jsonl` for the working directory or the nearest parent that has one (the folder name being the path with every non-alphanumeric character as `-`), together with its `<session>/subagents/agent-*.jsonl`.
+C2: `sio-cost record` MUST read the transcript named by `--transcript`, else the file of the session named by `CLAUDE_CODE_SESSION_ID` when it exists, else the newest `~/.claude/projects/<folder>/*.jsonl` for the working directory or the nearest parent that has one (the folder name being the path with every non-alphanumeric character as `-`), together with its `<session>/subagents/agent-*.jsonl`.
 C3: Without a transcript, `sio-cost record` MUST print `{"error": "no session transcript found; pass --transcript PATH"}` and exit 1.
 C4: The cost recorder MUST count each request's usage once, keeping the entry with the most output tokens for a repeated request ID.
 C5: `sio-cost record` MUST find the transcript it was called from, the session's or a subagent's, as the one whose `record` command has no result yet (the newest such command), and the session's transcript when there is none.

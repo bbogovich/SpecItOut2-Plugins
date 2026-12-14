@@ -1,6 +1,6 @@
 ---
 title: "Plugin packaging and shared infrastructure"
-spec_version: 0.3.0
+spec_version: 0.3.1
 status: draft
 updated: 2026-12-14
 page_id: PLUG.1
@@ -211,6 +211,13 @@ stored between calls.
 A subagent has its own transcript file beside the session's, with its own marks and records; before 0.3.0 those
 were ignored, so each subagent's record counted the whole session since its last record again.
 
+A shell of Claude Code, a subagent's included, has `CLAUDE_CODE_SESSION_ID`; the recorder prefers that session's file to the newest
+file of the folder, which another session running in the same project may have written to since.
+
+The record command a call was made from is found in the transcripts: the one with no result yet. With several subagents
+recording in parallel, the call's `--issue` narrows them; a forked subagent's transcript replays its parent's messages with
+their request IDs, so a request found in the session's own file is counted once, for the session.
+
 ---
 
 ### R-PLUG-023 — OpenCode installer
@@ -224,6 +231,8 @@ to the host-neutral policy guard commands (R-PLUG-016.C6).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.3.1 | 2026-12-14 | as built (#2): the session named by CLAUDE_CODE_SESSION_ID is preferred to the newest file (C2); TC-2 automated |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
