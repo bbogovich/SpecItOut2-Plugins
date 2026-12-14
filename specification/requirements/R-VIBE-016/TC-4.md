@@ -1,0 +1,7 @@
+---
+id: TC-4
+title: Code status and audit mark
+verifies: [C4, C5]
+---
+
+The result carries `code_status` and `audit_due`; one suspect with clean code gives `status` amber and `code_status` green; `--mark-audit` records `code_status`.

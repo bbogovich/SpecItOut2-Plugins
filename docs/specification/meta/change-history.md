@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.5.0 | 2026-12-14 | `ISSUE.1`, `LIFE.1`, `PLUG.1`, `VAULT.1`, `VIBE.1` | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | `VAULT.1` | Vault agents declare effort (#3) |
 | 0.4.0 | 2026-12-14 | `PLUG.1` | Cost recorder: caller detection (R-PLUG-022) |
 | 0.3.1 | 2026-12-14 | `PLUG.1` | Cost recorder as built: session ID preferred; TC-2 automated (#2) |

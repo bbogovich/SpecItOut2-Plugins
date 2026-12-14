@@ -2,15 +2,15 @@
 id: R-VAULT-002
 title: Policies, skills and agents
 status: active
-version: 0.4.1
-rev: 1
+version: 0.5.0
+rev: 2
 page: VAULT.1
 slot: reqs
 order: 2
-source: [F-VAULT-1, F-REF-2]
+source: [F-VAULT-1, F-REF-2, SRC-21]
 constrained_by: [A-VAULT-7]
 reverse_engineered: true
-hash: 2ad38b0d5c95
+hash: 66e9f3aad916
 refs: [R-REF-004]
 ---
 
@@ -25,3 +25,4 @@ C8: The skills `vault-query`, `vault-capture` and `vault-maintain` MUST defer to
 C9: The agents `vault-librarian`, `vault-scribe` and `vault-curator` MUST declare only the tools Bash, Read, Glob and Grep.
 C10: The `vault-curator` agent MUST curate at most 20 notes per pass, MUST NOT delete a note, change a note's body or write a read-only area, and MUST list contradictions under "Needs developer decision" instead of picking a winner.
 C11: The agents `vault-curator`, `vault-librarian` and `vault-scribe` MUST declare the effort `medium`, `low` and `low`.
+C12: No SIO-Vault skill or agent may call a command or cite a policy that SIO-Vault does not ship, or carry a plugin version other than the one released.

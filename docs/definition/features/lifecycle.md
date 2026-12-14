@@ -1,8 +1,8 @@
 ---
 title: "Features: SpecItOut lifecycle and workflows"
-def_version: 0.2.0
+def_version: 0.4.0
 status: draft
-updated: 2026-11-29
+updated: 2026-12-14
 page_id: FEAT.LIFE
 ---
 
@@ -128,4 +128,6 @@ Migrated from F-LIFE-3 AC2 of the earlier definition (SRC-18); the rest of that 
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |

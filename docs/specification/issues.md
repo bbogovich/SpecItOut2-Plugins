@@ -1,8 +1,8 @@
 ---
 title: "Issue client"
-spec_version: 0.2.0
+spec_version: 0.5.0
 status: draft
-updated: 2026-11-29
+updated: 2026-12-14
 page_id: ISSUE.1
 ---
 
@@ -308,4 +308,6 @@ interrupted promotion finish instead of filing a duplicate.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |

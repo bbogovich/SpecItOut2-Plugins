@@ -2,15 +2,15 @@
 id: R-PLUG-019
 title: Policy audit
 status: active
-version: 0.2.0
-rev: 0
+version: 0.5.0
+rev: 1
 page: PLUG.1
 slot: reqs
 order: 19
-source: [F-PLUG-4, F-PLUG-8]
+source: [F-PLUG-4, F-PLUG-8, SRC-21]
 constrained_by: [A-PLUG-4, M-PLUG-2]
 reverse_engineered: true
-hash: 0327ca862aba
+hash: 6d65cd79b2c0
 ---
 
 C1: `policy.py audit` MUST report each registry topic whose file is missing from `policies/`.
@@ -20,3 +20,4 @@ C4: The policy audit MUST report each `${CLAUDE_PLUGIN_ROOT}/<path>` in a skill 
 C5: The policy audit MUST report each topic that no skill or agent requests and that has no `bash`, `paths` or `profile` rule.
 C6: The policy audit MUST report a sentence of fourteen or more words that appears in two policy files.
 C7: The policy audit MUST print `sio-policy audit: <n> topics, <m> skill/agent files — OK` or `… <k> problem(s)`, and exit 1 when it found a problem.
+C8: The policy audit MUST report each skill or agent whose text uses, as an instruction, a command governed by a topic that the skill or agent does not request, naming file, command and topic.

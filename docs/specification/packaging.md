@@ -1,6 +1,6 @@
 ---
 title: "Plugin packaging and shared infrastructure"
-spec_version: 0.4.0
+spec_version: 0.5.0
 status: draft
 updated: 2026-12-14
 page_id: PLUG.1
@@ -37,6 +37,7 @@ ones meet. The comparison in C4 uses the shared path as the plugin ships it, aft
 shared/ names SpecItOut's commands; VibeItOut's copy is renamed only in its release (ADR-PLUG-4). Templates
 keep `sio` because SpecItOut's init and VibeItOut's graduation write them into SpecItOut repositories.
 Policy guard patterns such as `\bsio-docs\s+release\b` become `\bvio-docs\s+release\b`.
+Shared policies state what both plugins share; what holds for one process only sits in a marked passage.
 
 ---
 
@@ -177,6 +178,8 @@ is edited in place, as VibeItOut's new items are.
 
 A cleared or compacted context may no longer hold the policy text, so its marks go with it. The hooks are in
 `shared/hooks/hooks.json`, shipped by SpecItOut and VibeItOut.
+Claude Code documents no hook for a subagent's own compaction, but it logs each one in the subagent's
+transcript; comparing times is enough. A policy loaded just before a compaction may be loaded twice.
 
 ---
 
@@ -231,10 +234,12 @@ to the host-neutral policy guard commands (R-PLUG-016.C6).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.0 | 2026-12-14 | A record waits for its own command and ignores mentions (SRC-19) |
 | 0.3.1 | 2026-12-14 | as built (#2): the session named by CLAUDE_CODE_SESSION_ID is preferred to the newest file (C2); TC-2 automated |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.4.0 | 2026-12-14 | A record waits for its own command and ignores mentions (SRC-19) |
 | 0.3.1 | 2026-12-14 | as built (#2): the session named by CLAUDE_CODE_SESSION_ID is preferred to the newest file (C2); TC-2 automated |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |

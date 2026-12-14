@@ -1,6 +1,6 @@
 ---
 title: "Features: Plugin packaging and shared infrastructure"
-def_version: 0.3.0
+def_version: 0.4.0
 status: draft
 updated: 2026-12-14
 page_id: FEAT.PLUG
@@ -104,6 +104,8 @@ written as shared blocks hold as built; triggers in `sdd.json` and the agent cou
 
 | Version | Date | Change |
 |---|---|---|
+| 0.4.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |

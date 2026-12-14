@@ -27,7 +27,7 @@ F-LIFE-10 | requirements | active | 0.2.0 r0 | FEAT.LIFE | Skills and agents for
 F-LIFE-11 | requirements | active | 0.2.0 r0 | FEAT.LIFE | Publish a documentation site
 F-LIFE-2 | requirements | active | 0.2.0 r0 | FEAT.LIFE | Bootstrap an implementation from a template
 F-LIFE-3 | requirements | active | 0.2.0 r0 | FEAT.LIFE | Read the project and an issue's context
-F-LIFE-4 | requirements | active | 0.2.0 r0 | FEAT.LIFE | Change document items under change control
+F-LIFE-4 | requirements | active | 0.4.0 r1 | FEAT.LIFE | Change document items under change control
 F-LIFE-5 | requirements | active | 0.2.0 r0 | FEAT.LIFE | Hand changes downstream and reconcile with upstream
 F-LIFE-6 | requirements | active | 0.2.0 r0 | FEAT.LIFE | Record and ingest source documents
 F-LIFE-7 | requirements | active | 0.2.0 r0 | FEAT.LIFE | Verify, correct and deliver
@@ -35,8 +35,8 @@ F-LIFE-8 | requirements | active | 0.2.0 r0 | FEAT.LIFE | Coverage, queue plan a
 F-LIFE-9 | requirements | active | 0.2.0 r0 | FEAT.LIFE | Read a graduated prototype
 F-PLUG-1 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Build and release the plugins with one command
 F-PLUG-2 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Shared sources with one home, shipped under each plugin's command names
-F-PLUG-3 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Commands that run from anywhere, and a setup check
-F-PLUG-4 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Policies loaded on demand and enforced by a guard
+F-PLUG-3 | requirements | active | 0.4.0 r1 | FEAT.PLUG | Commands that run from anywhere, and a setup check
+F-PLUG-4 | requirements | active | 0.4.0 r1 | FEAT.PLUG | Policies loaded on demand and enforced by a guard
 F-PLUG-5 | requirements | active | 0.3.0 r1 | FEAT.PLUG | Model allocation and delegation of self-contained work
 F-PLUG-6 | requirements | active | 0.3.0 r1 | FEAT.PLUG | Token cost per task, issue and requirement
 F-PLUG-7 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Install a plugin into OpenCode
@@ -57,9 +57,9 @@ F-VIBE-1 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Create a prototype rep
 F-VIBE-10 | requirements | active | 0.2.0 r0 | FEAT.VIBE | One vio command for every verb
 F-VIBE-2 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Adopt an existing repository as a prototype
 F-VIBE-3 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Turn prompts and documents into queued issues
-F-VIBE-4 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Run the build queue under play, pause and stop
+F-VIBE-4 | requirements | active | 0.4.0 r1 | FEAT.VIBE | Run the build queue under play, pause and stop
 F-VIBE-5 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Linked documentation and code commits
-F-VIBE-6 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Health signals and audits
+F-VIBE-6 | requirements | active | 0.4.0 r1 | FEAT.VIBE | Health signals and audits
 F-VIBE-7 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Status and answers to waiting questions
 F-VIBE-8 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Graduate a prototype into SpecItOut
 F-VIBE-9 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Worktree guard and session context
