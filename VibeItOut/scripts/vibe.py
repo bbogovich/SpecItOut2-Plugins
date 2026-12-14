@@ -14,7 +14,9 @@ health and graduation.
                       run control in the untracked .specitout/run.json; status adds the queue's counts;
                       next: the issue the runner takes next (planned entries are dispatched to the run)
     vio commit ISSUE --summary S [--no-doc-change REASON] [--spec-ref ID ...] [--refactor]
-                      the docs commit, then the code commit carrying Issue:, Docs: and Spec-Ref: trailers
+                      the docs commit, then the code commit carrying Issue:, Docs: and Spec-Ref: trailers.
+                      [--code PATH ...] [--docs PATH ...]: with neither, every changed file of both worktrees;
+                      with one, only that side is committed and the other side's changes stay (left_uncommitted)
     vio health [--run-tests] [--mark-audit]
                       decay signals from git and files; status green|amber|red with advice
     vio graduate --check [--run-tests] | --freeze [--known-gap T ...] [--apply]
@@ -693,7 +695,8 @@ def cmd_commit(a) -> dict:
     code_paths = [rel_to(proto.main, q) for q in a.code or []]
     doc_paths = [rel_to(proto.docs, q) for q in a.docs or []]
     with commit_lock(proto):
-        code = selected(dirty(proto.main), code_paths)
+        # one side named commits only that side (R-VIBE-012 C6): the other side's changes stay, listed
+        code = [] if (doc_paths and not code_paths) else selected(dirty(proto.main), code_paths)
         if any(DOC_PATH.match(rel) for rel in code):
             raise Refusal("documentation tiers were written under main: " + ", ".join(
                 rel for rel in code if DOC_PATH.match(rel)) + f" — they belong in {proto.docs}")
@@ -701,10 +704,12 @@ def cmd_commit(a) -> dict:
         if b.returncode:
             raise Refusal(f"vio-docs build failed in the docs worktree: {(b.stderr or b.stdout).strip()[-500:]}")
         # named document paths take the compiled site with them (the build just rewrote it)
-        doc = selected(dirty(proto.docs), doc_paths + ["docs", "mkdocs.yml"] if doc_paths else None)
+        doc = [] if (code_paths and not doc_paths) else selected(
+            dirty(proto.docs), doc_paths + ["docs", "mkdocs.yml"] if doc_paths else None)
         if code and not doc and not a.no_doc_change:
-            raise Refusal("code changed but no document did. Update the as-built records, the implementation pages "
-                          "or the ledger — or pass --no-doc-change \"<reason>\"")
+            hint = (" — name the documents to commit with --docs PATH, " if code_paths and not doc_paths else
+                    ". Update the as-built records, the implementation pages or the ledger — ")
+            raise Refusal("code changed but no document did" + hint + "or pass --no-doc-change \"<reason>\"")
         if not code and not doc:
             raise Refusal("nothing to commit in either worktree")
         chk = docs_tool(proto.docs, "check")
@@ -1186,10 +1191,11 @@ def parser() -> Parser:
     s.add_argument("--no-doc-change", metavar="REASON"); s.add_argument("--spec-ref", action="append")
     s.add_argument("--refactor", action="store_true")
     s.add_argument("--code", action="append", metavar="PATH",
-                   help="commit only these code paths (files or folders); repeatable. Default: every changed file")
+                   help="commit only these code paths (files or folders); repeatable. Alone, no document is committed. "
+                        "Default (neither option): every changed file")
     s.add_argument("--docs", action="append", metavar="PATH",
                    help="commit only these document paths (item folders, pages); repeatable. The compiled site "
-                        "goes with them. Default: every changed file")
+                        "goes with them. Alone, no code is committed. Default (neither option): every changed file")
     s = sub.add_parser("health", help="decay signals; green, amber or red")
     s.add_argument("--run-tests", action="store_true"); s.add_argument("--mark-audit", action="store_true")
     s = sub.add_parser("graduate", help="readiness, freeze, SpecItOut repositories")

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-proposal.41 — 2026-12-14
+- **`vio commit` with one side named commits only that side** (issue #1, R-VIBE-012 C6 and R-VIBE-010 C5). `--docs` alone also committed every changed code file, and `--code` alone every changed document. Now `--docs` alone commits no code and `--code` alone no document; the other side's changes stay and are listed in `left_uncommitted`. `--code` alone is refused without `--no-doc-change`, and the message says to name the documents with `--docs`. With neither option the default is unchanged: every changed file of both worktrees. Option helps, the module docstring, policy vibe-flow and the site-auditor and planning texts follow.
+
 ## 0.1.0-proposal.40 — 2026-11-29
 - **Generated component diagrams render.** Labels taken from `uses` clauses and titles no longer carry backticks or double quotes (Mermaid read a backtick as a Markdown string and failed the whole diagram), and a long label is cut at a word with an ellipsis instead of mid-word.
 - **`<!-- diagram: components page -->`** draws only the elements placed on that page and the elements they use; `<!-- diagram: components -->` still draws the whole tier. Policy docs-sites names both.

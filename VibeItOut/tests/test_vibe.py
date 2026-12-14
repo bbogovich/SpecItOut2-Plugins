@@ -212,6 +212,39 @@ class VibeFlow(unittest.TestCase):
         settings.write_text(before)
         self.assertEqual(self.git(self.repo, "status", "--porcelain"), "")
 
+    def test_06c_one_side_named_commits_only_that_side(self):
+        # R-VIBE-012 TC-3: --docs alone leaves the code, --code alone leaves the documents
+        code = self.repo / "src" / "acme" / "cli.py"
+        page = self.docs / "implementation" / "narrative" / "index.md"
+        with open(code, "a") as f:
+            f.write("\n# one side\n")
+        with open(page, "a") as f:
+            f.write("\nOne side.\n")
+        head = self.git(self.repo, "rev-parse", "HEAD")
+        _, d = self.sio("commit", "1", "--summary", "Docs only", "--docs", "implementation/narrative/index.md")
+        self.assertIn("docs_commit", d)
+        self.assertNotIn("code_commit", d)
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), head)
+        self.assertIn("src/acme/cli.py", d.get("left_uncommitted") or [])
+        with open(page, "a") as f:
+            f.write("\nMore.\n")
+        docs_head = self.git(self.docs, "rev-parse", "HEAD")
+        # --code alone without a reason is refused, naming --docs
+        rc, d = self.sio("commit", "1", "--summary", "Code only", "--code", "src/acme/cli.py", ok=False)
+        self.assertEqual(rc, 1)
+        self.assertIn("--docs", d["error"])
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), head)
+        self.assertEqual(self.git(self.docs, "rev-parse", "HEAD"), docs_head)
+        # with a reason, only the code is committed
+        _, d = self.sio("commit", "1", "--summary", "Code only", "--code", "src/acme/cli.py",
+                        "--no-doc-change", "tests only")
+        self.assertIn("code_commit", d)
+        self.assertNotIn("docs_commit", d)
+        self.assertEqual(self.git(self.docs, "rev-parse", "HEAD"), docs_head)
+        self.assertIn("implementation/narrative/index.md", d.get("left_uncommitted") or [])
+        self.sio("commit", "1", "--summary", "The rest")
+        self.assertEqual(self.git(self.repo, "status", "--porcelain"), "")
+
     def test_07_commit_refuses_failing_check(self):
         bad = self.docs / "definition" / "features" / "F-1"
         bad.mkdir(parents=True)

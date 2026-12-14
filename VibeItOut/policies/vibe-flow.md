@@ -88,7 +88,9 @@ code with the trailers `Issue: #n`, `Docs: <docs sha>` and `Spec-Ref:` (the issu
 marks a refactor. One lock covers both worktrees' indexes.
 
 It commits only what it is told: `--code PATH` and `--docs PATH` (repeatable; files or folders, the
-compiled site goes with the documents). Without them it takes every changed file. `.claude/`,
+compiled site goes with the documents). With neither it takes every changed file of both worktrees; with
+only one, it commits only that side and lists the other side's changes in `left_uncommitted` (`--code`
+alone needs `--no-doc-change`, or `--docs` too). `.claude/`,
 `.specitout/costs.jsonl` and `.specitout/run.json` are never committed, and files it left behind are
 listed in `left_uncommitted`. When other sessions or auditors work at the same time, always name the paths.
 
