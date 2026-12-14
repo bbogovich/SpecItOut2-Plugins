@@ -1,8 +1,8 @@
 ---
 title: "Plugin packaging and shared infrastructure"
-spec_version: 0.2.0
+spec_version: 0.3.0
 status: draft
-updated: 2026-11-29
+updated: 2026-12-14
 page_id: PLUG.1
 ---
 
@@ -208,6 +208,9 @@ within its own authority or asks the developer.
 The cost recorder reads Claude Code's transcript format; marks are the commands themselves, so nothing is
 stored between calls.
 
+A subagent has its own transcript file beside the session's, with its own marks and records; before 0.3.0 those
+were ignored, so each subagent's record counted the whole session since its last record again.
+
 ---
 
 ### R-PLUG-023 — OpenCode installer
@@ -221,4 +224,6 @@ to the host-neutral policy guard commands (R-PLUG-016.C6).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |

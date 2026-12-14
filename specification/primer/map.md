@@ -100,7 +100,7 @@ M-PLUG-1 | model | active | 0.2.0 r0 | ARCH.PLUG | Plugin manifest (plugin.json)
 M-PLUG-2 | model | active | 0.2.0 r0 | ARCH.PLUG | Policy registry (registry.json)
 M-PLUG-3 | model | active | 0.2.0 r0 | ARCH.PLUG | Release folder and marketplace
 M-PLUG-4 | model | active | 0.2.0 r0 | ARCH.PLUG | Delegation run folder
-M-PLUG-5 | model | active | 0.2.0 r0 | ARCH.PLUG | Cost record
+M-PLUG-5 | model | active | 0.3.0 r1 | ARCH.PLUG | Cost record
 M-REF-1 | model | active | 0.2.0 r0 | ARCH.REF | Book and section
 M-VAULT-1 | model | active | 0.2.0 r0 | ARCH.VAULT | Note
 M-VAULT-2 | model | active | 0.2.0 r0 | ARCH.VAULT | Link
@@ -185,10 +185,10 @@ R-LIFE-017 | requirements | active | 0.2.0 r0 | LIFE.1 | Corrections in the laye
 R-LIFE-018 | requirements | active | 0.2.0 r0 | LIFE.1 | Release readiness and release record
 R-LIFE-019 | requirements | active | 0.2.0 r0 | LIFE.1 | Specification coverage
 R-LIFE-020 | requirements | active | 0.2.0 r0 | LIFE.1 | Queue plan in waves
-R-LIFE-021 | requirements | active | 0.2.0 r0 | LIFE.1 | Global configuration
+R-LIFE-021 | requirements | active | 0.3.0 r1 | LIFE.1 | Global configuration
 R-LIFE-022 | requirements | active | 0.2.0 r0 | LIFE.1 | Graduated prototype status
 R-LIFE-023 | requirements | active | 0.2.0 r0 | LIFE.1 | Prototype evidence and coverage
-R-LIFE-024 | requirements | active | 0.2.0 r0 | LIFE.1 | Skills and agents
+R-LIFE-024 | requirements | active | 0.3.0 r1 | LIFE.1 | Skills and agents
 R-LIFE-025 | requirements | active | 0.2.0 r0 | LIFE.1 | Host files and setup check
 R-LIFE-026 | requirements | active | 0.2.0 r0 | LIFE.1 | Command routing by project kind
 R-LIFE-027 | requirements | active | 0.2.0 r0 | LIFE.1 | Publishing the documentation site
@@ -200,8 +200,8 @@ R-PLUG-004 | requirements | active | 0.2.0 r0 | PLUG.1 | Policy registry merge
 R-PLUG-005 | requirements | active | 0.2.0 r0 | PLUG.1 | Stripping and validating the staged plugins
 R-PLUG-006 | requirements | active | 0.2.0 r0 | PLUG.1 | Release folders, immutable versions and current links
 R-PLUG-007 | requirements | active | 0.2.0 r0 | PLUG.1 | The generated marketplace
-R-PLUG-008 | requirements | active | 0.2.0 r0 | PLUG.1 | SpecItOut build step
-R-PLUG-009 | requirements | active | 0.2.0 r0 | PLUG.1 | VibeItOut build step
+R-PLUG-008 | requirements | active | 0.3.0 r1 | PLUG.1 | SpecItOut build step
+R-PLUG-009 | requirements | active | 0.3.0 r1 | PLUG.1 | VibeItOut build step
 R-PLUG-010 | requirements | active | 0.2.0 r0 | PLUG.1 | SIO-Vault build step
 R-PLUG-011 | requirements | active | 0.2.0 r0 | PLUG.1 | Launchers and the sio dispatcher
 R-PLUG-012 | requirements | active | 0.2.0 r0 | PLUG.1 | Routing commands by project kind
@@ -212,9 +212,9 @@ R-PLUG-016 | requirements | active | 0.2.0 r0 | PLUG.1 | Guarding commands
 R-PLUG-017 | requirements | active | 0.2.0 r0 | PLUG.1 | Guarding edits
 R-PLUG-018 | requirements | active | 0.2.0 r0 | PLUG.1 | Policy markers and hooks
 R-PLUG-019 | requirements | active | 0.2.0 r0 | PLUG.1 | Policy audit
-R-PLUG-020 | requirements | active | 0.2.0 r0 | PLUG.1 | Delegation modes and model lookup
+R-PLUG-020 | requirements | active | 0.3.0 r1 | PLUG.1 | Delegation modes and model lookup
 R-PLUG-021 | requirements | active | 0.2.0 r0 | PLUG.1 | External delegation runs
-R-PLUG-022 | requirements | active | 0.2.0 r0 | PLUG.1 | Recording and reporting token cost
+R-PLUG-022 | requirements | active | 0.3.0 r1 | PLUG.1 | Recording and reporting token cost
 R-PLUG-023 | requirements | active | 0.2.0 r0 | PLUG.1 | OpenCode installer
 R-REF-001 | requirements | active | 0.2.0 r0 | REF.1 | Building the library index
 R-REF-002 | requirements | active | 0.2.0 r0 | REF.1 | Sections from EPUB and PDF books
@@ -260,9 +260,9 @@ R-VIBE-006 | requirements | active | 0.2.0 r0 | VIBE.1 | Adopting an existing re
 R-VIBE-007 | requirements | active | 0.2.0 r0 | VIBE.1 | Run state transitions
 R-VIBE-008 | requirements | active | 0.2.0 r0 | VIBE.1 | Choosing the next issue
 R-VIBE-009 | requirements | active | 0.2.0 r0 | VIBE.1 | Run status
-R-VIBE-010 | requirements | active | 0.2.0 r0 | VIBE.1 | Commit preconditions and refusals
+R-VIBE-010 | requirements | active | 0.3.0 r1 | VIBE.1 | Commit preconditions and refusals
 R-VIBE-011 | requirements | active | 0.2.0 r0 | VIBE.1 | Commit order and trailers
-R-VIBE-012 | requirements | active | 0.2.0 r0 | VIBE.1 | Commit path selection
+R-VIBE-012 | requirements | active | 0.3.0 r1 | VIBE.1 | Commit path selection
 R-VIBE-013 | requirements | active | 0.2.0 r0 | VIBE.1 | Commit lock
 R-VIBE-014 | requirements | active | 0.2.0 r0 | VIBE.1 | Health: code signals
 R-VIBE-015 | requirements | active | 0.2.0 r0 | VIBE.1 | Health: document and process signals
@@ -274,4 +274,4 @@ R-VIBE-020 | requirements | active | 0.2.0 r0 | VIBE.1 | Session-start context l
 R-VIBE-021 | requirements | active | 0.2.0 r0 | VIBE.1 | Worktree guard
 R-VIBE-022 | requirements | active | 0.2.0 r0 | VIBE.1 | Verb routing in bin/vio
 R-VIBE-023 | requirements | active | 0.2.0 r0 | VIBE.1 | Output, exit codes and project discovery
-R-VIBE-024 | requirements | active | 0.2.0 r0 | VIBE.1 | Skills and agents
+R-VIBE-024 | requirements | active | 0.3.0 r1 | VIBE.1 | Skills and agents

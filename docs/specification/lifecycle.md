@@ -1,8 +1,8 @@
 ---
 title: "SpecItOut lifecycle and workflows"
-spec_version: 0.2.0
+spec_version: 0.3.0
 status: draft
-updated: 2026-11-29
+updated: 2026-12-14
 page_id: LIFE.1
 ---
 
@@ -270,4 +270,6 @@ text is in `shared/policies/`.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |

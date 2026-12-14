@@ -1,8 +1,8 @@
 ---
 title: "Architecture: Plugin packaging and shared infrastructure"
-spec_version: 0.2.0
+spec_version: 0.3.0
 status: draft
-updated: 2026-11-29
+updated: 2026-12-14
 page_id: ARCH.PLUG
 ---
 
@@ -242,6 +242,7 @@ One line of `costs.jsonl` per task and model, written by `sio-cost record` and b
 | F8 | tokens: object — `input`, `output`, `cache_read`, `cache_write`, `requests` (and `subagent_requests` from `record`) |
 | F9 | usd: number — only when a price is configured |
 | F10 | seconds, tokens_known — on delegation records |
+| F11 | agent: string — the agent type that spent the tokens, `main` for the session itself; absent in records written before version 0.3.0 and on delegation records |
 | I1 | Each line of the costs file MUST be one JSON object; lines are only appended. |
 
 ## Decisions
@@ -343,4 +344,6 @@ commands in the bundled runtime's messages (R-PLUG-009.C2).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |

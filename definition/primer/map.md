@@ -37,8 +37,8 @@ F-PLUG-1 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Build and release the 
 F-PLUG-2 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Shared sources with one home, shipped under each plugin's command names
 F-PLUG-3 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Commands that run from anywhere, and a setup check
 F-PLUG-4 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Policies loaded on demand and enforced by a guard
-F-PLUG-5 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Model allocation and delegation of self-contained work
-F-PLUG-6 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Token cost per task, issue and requirement
+F-PLUG-5 | requirements | active | 0.3.0 r1 | FEAT.PLUG | Model allocation and delegation of self-contained work
+F-PLUG-6 | requirements | active | 0.3.0 r1 | FEAT.PLUG | Token cost per task, issue and requirement
 F-PLUG-7 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Install a plugin into OpenCode
 F-PLUG-8 | requirements | active | 0.2.0 r0 | FEAT.PLUG | Generated agents and skills, checked at build
 F-REF-1 | requirements | active | 0.2.0 r0 | FEAT.REF | An index of the developer's book library
