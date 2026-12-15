@@ -22,17 +22,13 @@ reading the top section. Grades: 0/1/2 per (query, note or section), pooled acro
 from __future__ import annotations
 
 import argparse
-import concurrent.futures as cf
 import json
 import os
-import random
-import re
 import statistics
-import subprocess
 import sys
-import threading
 import time
-import urllib.request
+
+import eval_common as C
 
 EXP = os.path.expanduser("~/.specitout/exp-project")
 
@@ -106,29 +102,12 @@ def load_cases(exp):
     return json.load(open(os.path.join(exp, "sets", "real.json")))
 
 
-def _save_label(exp, label, info):
-    p = os.path.join(exp, "rows", "labels.json")
-    meta = json.load(open(p)) if os.path.exists(p) else {}
-    meta[label] = {**info, "ts": time.strftime("%Y-%m-%dT%H:%M:%S")}
-    json.dump(meta, open(p, "w"), indent=1)
-
-
 def cmd_vault(a):
     cases = load_cases(a.exp)
-    os.makedirs(os.path.join(a.exp, "rows"), exist_ok=True)
-    tmp = os.path.join(a.exp, "rows", f".{a.label}.cases.json")
-    json.dump(cases, open(tmp, "w"))
-    out = os.path.join(a.exp, "rows", f"{a.label}.json")
-    env = dict(os.environ)
-    for kv in a.env or []:
-        k, v = kv.split("=", 1)
-        env[k] = v
-    t0 = time.time()
     log_db = os.path.join(a.exp, "rows", ".throwaway-log.sqlite")
-    subprocess.run([sys.executable, "-c", VAULT_WORKER, a.pkg, a.db, tmp, out, log_db], env=env, check=True)
-    os.remove(tmp)
-    _save_label(a.exp, a.label, {"kind": "vault", "pkg": a.pkg, "db": a.db, "env": a.env or [],
-                                 "seconds": round(time.time() - t0, 1)})
+    out, t0 = C.run_cases(a.exp, a.label, cases, VAULT_WORKER, a.pkg, a.db, a.env, extra=(log_db,))
+    C.save_label(a.exp, a.label, {"kind": "vault", "pkg": a.pkg, "db": a.db, "env": a.env or [],
+                                  "seconds": round(time.time() - t0, 1), "ts": C.now()})
     print(f"{a.label}: {len(cases)} queries in {time.time() - t0:.0f} s")
 
 
@@ -149,7 +128,7 @@ def cmd_ref(a):
                      "ms": round(ms, 1), "weak": s.get("match_mode") != "all terms", "mode": s.get("match_mode")})
     out = os.path.join(a.exp, "rows", f"{a.label}.json")
     json.dump(rows, open(out, "w"))
-    _save_label(a.exp, a.label, {"kind": "ref", "pkg": a.pkg, "db": a.db})
+    C.save_label(a.exp, a.label, {"kind": "ref", "pkg": a.pkg, "db": a.db, "ts": C.now()})
     print(f"{a.label}: {len(rows)} queries")
 
 
@@ -166,24 +145,18 @@ Return only JSON: {"grades": [{"n": <number>, "g": <0|1|2>}, ...]} with one entr
 
 
 def _cards(vault_db, ref_db, keys):
-    import sqlite3
     cards = {}
     vk = [k for k in keys if not k.startswith("ref:")]
     rk = [k for k in keys if k.startswith("ref:")]
     if vk:
-        con = sqlite3.connect(f"file:{vault_db}?mode=ro", uri=True)
-        con.row_factory = sqlite3.Row
+        con = C.open_ro(vault_db)
         for p in vk:
-            n = con.execute("SELECT title, type, project, summary FROM nodes WHERE path = ?", (p,)).fetchone()
-            f = con.execute("SELECT body FROM node_fts WHERE path = ?", (p,)).fetchone()
-            body = " ".join(((f["body"] if f else "") or "").split())[:700]
-            cards[p] = (f"{n['title'] if n else p} (vault note {p}; type {(n['type'] if n else '') or '-'}; "
-                        f"project {(n['project'] if n else '') or '-'})\n    summary: {(n['summary'] if n else '')[:240]}\n"
-                        f"    opening: {body}")
+            n = C.note_fields(con, p)
+            cards[p] = (f"{n['title']} (vault note {p}; type {n['type'] or '-'}; project {n['project'] or '-'})\n"
+                        f"    summary: {n['summary']}\n    opening: {n['body']}")
         con.close()
     if rk:
-        con = sqlite3.connect(f"file:{ref_db}?mode=ro", uri=True)
-        con.row_factory = sqlite3.Row
+        con = C.open_ro(ref_db)
         for k in rk:
             key, _, o = k[4:].rpartition("/")
             r = con.execute("SELECT s.chain, s.text, b.title FROM sections s JOIN books b ON b.id = s.book_id"
@@ -196,72 +169,26 @@ def _cards(vault_db, ref_db, keys):
 
 def cmd_judge(a):
     cases = {c["id"]: c for c in load_cases(a.exp)}
-    qp = os.path.join(a.exp, "qrels.json")
-    qrels = json.load(open(qp)) if os.path.exists(qp) else {}
-    pool: dict = {}
-    for f in sorted(os.listdir(os.path.join(a.exp, "rows"))):
-        if not f.endswith(".json") or f.startswith(".") or f == "labels.json":
-            continue
-        for r in json.load(open(os.path.join(a.exp, "rows", f))):
-            s = pool.setdefault(r["id"], [])
-            for p in r["matches"][:5] + r["linked"][:7]:
-                if p not in s:
-                    s.append(p)
-    todo = [(q, [p for p in ps if p not in qrels.get(q, {})]) for q, ps in pool.items() if q in cases]
-    todo = [(q, ps) for q, ps in todo if ps]
-    print(f"{sum(len(ps) for _, ps in todo)} pairs to judge over {len(todo)} queries", flush=True)
-    lock = threading.Lock()
+    qp, qrels = C.load_qrels(a.exp)
+    pool = C.pool_rows(a.exp, lambda r: r["matches"][:5] + r["linked"][:7])
 
-    def work(item):
-        qid, keys = item
+    def prepare(qid, keys):
         c = cases[qid]
         cards = _cards(a.vault_db, a.ref_db, keys)
-        for i in range(0, len(keys), 12):
-            chunk = keys[i:i + 12]
-            scope = c.get("project") or c.get("keyword") or "none"
+        scope = c.get("project") or c.get("keyword") or "none"
+
+        def user_of(chunk):
             lines = [f"Repository the agent works in: {c['project_ctx']}" if c.get("project_ctx")
                      else f"Search scope (project or keyword): {scope}", f"Query typed: {c['query']}",
                      f"What the agent needed: {c['questions'][0]}", "", "Results:"]
             lines += [f"[{n}] {cards[k]}" for n, k in enumerate(chunk, 1)]
-            body = {"model": a.model, "temperature": 0, "max_tokens": 600, "reasoning_effort": "none",
-                    "messages": [{"role": "system", "content": JUDGE_SYSTEM}, {"role": "user", "content": "\n".join(lines)}],
-                    "response_format": {"type": "json_schema", "json_schema": {"name": "g", "strict": True, "schema": {
-                        "type": "object", "required": ["grades"], "properties": {"grades": {"type": "array", "items": {
-                            "type": "object", "required": ["n", "g"], "properties": {"n": {"type": "integer"},
-                                                                                    "g": {"type": "integer"}}}}}}}}}
-            for _ in range(3):
-                try:
-                    req = urllib.request.Request(a.url, data=json.dumps(body).encode(),
-                                                 headers={"Content-Type": "application/json"})
-                    with urllib.request.urlopen(req, timeout=600) as r:
-                        txt = json.loads(r.read())["choices"][0]["message"]["content"]
-                    grades = {g["n"]: max(0, min(2, int(g["g"])))
-                              for g in json.loads(re.search(r"\{.*\}", txt, re.S).group(0))["grades"]}
-                    with lock:
-                        qq = qrels.setdefault(qid, {})
-                        for n, k in enumerate(chunk, 1):
-                            if n in grades:
-                                qq[k] = grades[n]
-                    break
-                except Exception:
-                    time.sleep(3)
-        with lock:
-            json.dump(qrels, open(qp, "w"))
+            return "\n".join(lines)
+        return user_of
 
-    with cf.ThreadPoolExecutor(max_workers=a.workers) as ex:
-        for i, _ in enumerate(ex.map(work, todo), 1):
-            if i % 20 == 0:
-                print(f"  {i}/{len(todo)} queries judged", flush=True)
-    json.dump(qrels, open(qp, "w"))
-    print(f"qrels: {sum(len(v) for v in qrels.values())} grades over {len(qrels)} queries")
+    C.judge_loop(pool, cases, qrels, qp, a, JUDGE_SYSTEM, prepare)
 
 
 # ── metrics ──────────────────────────────────────────────────────────────────
-
-def _dcg(gs):
-    import math
-    return sum((2 ** g - 1) / math.log2(i + 2) for i, g in enumerate(gs))
-
 
 def per_query(rows, cases, qrels, vault_only_ideal=True):
     out = {}
@@ -282,7 +209,7 @@ def per_query(rows, cases, qrels, vault_only_ideal=True):
              "p3": (sum(g(p) >= 1 for p in top) / len(top)) if top else 0.0,
              "any_answer": int(any(g(p) >= 1 for p in answer)),
              "rel": sum(g(p) >= 1 for p in answer), "nonrel": sum(g(p) == 0 for p in answer),
-             "ndcg5": (_dcg([g(p) for p in answer[:5]]) / _dcg(ideal)) if ideal and _dcg(ideal) > 0 else 0.0,
+             "ndcg5": (C.dcg([g(p) for p in answer[:5]]) / C.dcg(ideal)) if ideal and C.dcg(ideal) > 0 else 0.0,
              "tokens": r["tokens"], "ms": r["ms"], "weak": int(r.get("weak", False)), "empty": int(not top)}
         out[r["id"]] = m
     return out
@@ -294,21 +221,6 @@ METRICS = [("s1", "top result relevant", "%"), ("s1_strong", "top result answers
            ("ndcg5", "nDCG@5 of the answer (graded)", "f"), ("rel", "relevant items per answer", "f"),
            ("nonrel", "not-relevant items per answer", "f"), ("weak", "flagged weak", "%"),
            ("tokens", "answer tokens (mean)", "i"), ("ms", "latency ms (mean, warm)", "i")]
-
-
-def _fmt(v, kind):
-    if v is None:
-        return "—"
-    return f"{100 * v:.1f}" if kind == "%" else (f"{v:.0f}" if kind == "i" else f"{v:.3f}")
-
-
-def _boot(a, b, n=4000):
-    random.seed(7)
-    d = [y - x for x, y in zip(a, b)]
-    if not d:
-        return None
-    ms = sorted(statistics.fmean(random.choices(d, k=len(d))) for _ in range(n))
-    return statistics.fmean(d), ms[int(0.025 * n)], ms[int(0.975 * n)]
 
 
 def cmd_report(a):
@@ -324,33 +236,25 @@ def cmd_report(a):
         n = sum(1 for c in cases.values() if kind is None or c["kind"] == kind)
         lines.append(f"\n### {'All queries' if kind is None else kind} (n={n})\n")
         cols = list(rows)
-        lines.append("| Metric | " + " | ".join(cols) + " |")
-        lines.append("|---|" + "---|" * len(cols))
+        lines += C.table_header(cols)
         mets = METRICS if kind is None else METRICS[:7] + METRICS[10:11]
         for key, desc, k in mets:
             cells = []
             for l in cols:
                 ids = [q for q, m in pq[l].items() if kind is None or m["kind"] == kind]
                 v = statistics.fmean(pq[l][q][key] for q in ids) if ids else None
-                cell = _fmt(v, k)
+                cell = C.fmt(v, k)
                 if l != base and key not in ("ms",) and l in labels:
                     both = [q for q in ids if q in pq[base]]
-                    bt = _boot([pq[base][q][key] for q in both], [pq[l][q][key] for q in both])
-                    if bt:
-                        mul = 100 if k == "%" else 1
-                        sig = "*" if bt[1] > 0 or bt[2] < 0 else ""
-                        cell += f" ({bt[0] * mul:+.1f}{sig})" if k in ("%", "i") else f" ({bt[0]:+.3f}{sig})"
+                    cell = C.delta_cell(cell, k, C.boot([pq[base][q][key] for q in both],
+                                                       [pq[l][q][key] for q in both]))
                 cells.append(cell)
             lines.append(f"| {desc} | " + " | ".join(cells) + " |")
     for l in rows:
-        xs = sorted(m["ms"] for m in pq[l].values())
-        lines.append(f"\n{l}: latency p50 {xs[len(xs) // 2]:.0f} ms, p95 {xs[int(.95 * len(xs))]:.0f} ms, n={len(xs)}")
+        lines.append(C.latency_line(l, pq[l]))
     lines.append(f"\n(+x) = change from {base}, mean of paired differences; * = 95% bootstrap interval excludes 0. "
                  "Relevance: pooled local-LLM grades; unjudged items count as not relevant.")
-    text = "\n".join(lines)
-    print(text)
-    if a.out:
-        open(a.out, "w").write(text + "\n")
+    C.emit(lines, a.out)
 
 
 def main():
@@ -366,8 +270,8 @@ def main():
     r.add_argument("--pkg", required=True)
     r.add_argument("--db", default=os.path.expanduser("~/.specitout/ref.sqlite"))
     j = sub.add_parser("judge")
-    j.add_argument("--model", default="google/gemma-4-31b-qat")
-    j.add_argument("--url", default="http://127.0.0.1:1235/v1/chat/completions")
+    j.add_argument("--model", default=C.DEFAULT_JUDGE_MODEL)
+    j.add_argument("--url", default=C.DEFAULT_JUDGE_URL)
     j.add_argument("--workers", type=int, default=4)
     j.add_argument("--vault-db", default=os.path.expanduser("~/.specitout/exp/base.sqlite"))
     j.add_argument("--ref-db", default=os.path.expanduser("~/.specitout/ref.sqlite"))
