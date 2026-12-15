@@ -1,8 +1,8 @@
 ---
 title: "Architecture: SIO-Vault knowledge vault"
-spec_version: 0.5.9
+spec_version: 0.6.1
 status: draft
-updated: 2026-12-14
+updated: 2026-12-15
 page_id: ARCH.VAULT
 ---
 
@@ -167,6 +167,8 @@ What was asked, what came back, what helped, and what the curator should do abou
 Migrated from A-VAULT-3 (telemetry writer) of the earlier specification (SRC-17), extended with the query-log
 database and the ledger.
 
+The evaluation harness (R-VAULT-030) lives in `runtime/eval/`, outside the shipped plugins. Its two staged comparison scripts share one helper module; what really differs between them (the worker source, the judge prompts and cards, `per_query`, the metric lists and the report layout) stays in each script.
+
 **Level.** module · **Realizes.** F-VAULT-8 · **Decisions.** ADR-VAULT-4
 
 | | Statement |
@@ -174,6 +176,7 @@ database and the ledger.
 | P1 | provides: `record`, `feedback`, `record_read`, `record_capture`, `stats`, `recent`, `backfill_captures` (`runtime/specitout/vault/querylog.py`) |
 | P2 | provides: `publish_event`, `query_event`, `note_created_event`, `collect_results`, `collect_match` (`telemetry.py`) |
 | P3 | provides: `curation_report` (`curation.py`) and the proposals ledger `add`, `set_status`, `assess`, `listing`, `show`, `runs` (`proposals.py`) |
+| P4 | provides: the evaluation scripts' shared helper `runtime/eval/eval_common.py` (the judge loop, qrels and label files, `dcg`, `fmt`, `boot`, report output) for `stage_eval.py` and `project_eval.py`, which keep their workers, prompts, `per_query` and metric lists; development only, not shipped |
 | U1 | uses A-VAULT-2 — the index, read-only, for the curation report |
 | U2 | uses A-VAULT-5 — `similar_unlinked` for the curation report |
 | D1 | owns: M-VAULT-5 (`~/.specitout/vault-log.sqlite`), the daily event logs `vault-YYYY-MM-DD.jsonl` and the ledger `proposals.jsonl` |
@@ -436,8 +439,10 @@ kept for seven days.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6.1 | 2026-12-15 | as built (#22): the evaluation scripts' shared helper eval_common.py |
 | 0.5.9 | 2026-12-14 | as built (#20): the hybrid label is built in query_search.py; the facade carries no copy |
 | 0.5.7 | 2026-12-14 | as built (#17): the query engine is split into query_search, query_context, query_graph, query_read and a leaf query_util behind the query.py façade |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.9 | 2026-12-14 | as built (#20): the hybrid label is built in query_search.py; the facade carries no copy |
 | 0.5.7 | 2026-12-14 | as built (#17): the query engine is split into query_search, query_context, query_graph, query_read and a leaf query_util behind the query.py façade |
 | 0.2.0 | 2026-11-29 | Page created |
