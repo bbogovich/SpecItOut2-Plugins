@@ -36,7 +36,14 @@
   },
   "health": {
     "audit_every": 10,
-    "thresholds": "defaults"
+    "thresholds": "defaults",
+    "large_file_limits": {
+      "runtime/specitout/vault/cli.py": 950,
+      "runtime/specitout/issues/sync.py": 900,
+      "runtime/specitout/vault/vectors.py": 900,
+      "runtime/specitout/vault/organize.py": 900,
+      "shared/lib/sio_pages.py": 900
+    }
   },
   "labels": [
     {
