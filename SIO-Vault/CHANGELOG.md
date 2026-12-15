@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.6 — 2026-12-14
+- The bundled runtime carries the split of the issue client's `api.py` into `_ctx`, `issue_write`, `queue_api` and `notes` (issue #16, A-ISSUE-2, A-ISSUE-7; no behaviour change).
+
 ## 0.13.5 — 2026-12-14
 - **SIO-Vault stands alone** (issue #10, R-VAULT-002 C12). `vault-capture` no longer mentions `sio-delegate`, `vault-maintain` no longer asks for a session-start model override, the librarian and curator no longer cite `agent-contract`, and the build stamps each agent's `plugin_version` with the plugin's version and fails on `sio-policy`, `sio-delegate`, `vio-delegate` or `agent-contract` in a skill, agent or policy.
 

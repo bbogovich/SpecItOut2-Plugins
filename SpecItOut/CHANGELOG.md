@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-proposal.56 — 2026-12-14
+- **Refactor** (issue #16, A-ISSUE-2, A-ISSUE-7; no behaviour, output, option, route, stored-file, commit-message or error-text changes). The bundled issue client's `runtime/specitout/issues/api.py` (1414 lines) is split: `_ctx.py` (`Context` and the helpers the others share), `issue_write.py` (create, comment, label, edit, edit_comment, close, reopen), `queue_api.py` (the work queue: queue, queue_check, enqueue, dispatch, start, finish, cancel, resume) and `notes.py` (page notes); `api.py` (275 lines) keeps the reads, label provisioning and sync and re-exports every name it had, so `sio.py`, the HTTP server, `migrate.py` and the tests call `api.<name>` unchanged. The imports run one way (`_ctx` to `issue_write` to `queue_api` and `notes` to `api`); no module imports `api`.
+- Tests: unchanged; verified against the previous build by running both clients on copies of an issues branch (outputs and branch contents identical).
+
 ## 2.0.0-proposal.55 — 2026-12-14
 - **Refactor** (issue #19, A-LIFE-1; no behaviour, output, option or exit-code changes). The helpers `lifecycle_init.py`, `lifecycle_change.py` and `lifecycle_sources.py` share (`ROOT`, `TT`, `SIO`, `TEMPLATES`, `run`, `docs`, `sio`, `find_project`, `env`, `tier_roots`, `docs_root`, `is_prototype`) move to `scripts/lifecycle_common.py`, which imports no sibling. The temporary `sys.modules['lifecycle']` stand-in in `lifecycle.py` is gone; `lifecycle.py` still re-exports every name.
 - Tests: unchanged.

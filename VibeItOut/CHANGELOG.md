@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.55 — 2026-12-14
+- **Refactor** (issue #16, A-ISSUE-2, A-ISSUE-7; no behaviour, output, option, route, stored-file, commit-message or error-text changes). The bundled issue client's `runtime/specitout/issues/api.py` (1414 lines) is split: `_ctx.py` (`Context` and the helpers the others share), `issue_write.py` (create, comment, label, edit, edit_comment, close, reopen), `queue_api.py` (the work queue: queue, queue_check, enqueue, dispatch, start, finish, cancel, resume) and `notes.py` (page notes); `api.py` (275 lines) keeps the reads, label provisioning and sync and re-exports every name it had, so `sio.py`, the HTTP server, `migrate.py` and the tests call `api.<name>` unchanged. The imports run one way (`_ctx` to `issue_write` to `queue_api` and `notes` to `api`); no module imports `api`.
+- Tests: unchanged; verified against the previous build by running both clients on copies of an issues branch (outputs and branch contents identical).
+
 ## 0.1.0-proposal.54 — 2026-12-14
 - **Refactor** (issue #19, A-LIFE-1; no behaviour change). The shared `scripts/lifecycle.py` gets `lifecycle_common.py` for the helpers its modules share, in place of a `sys.modules` stand-in; see SpecItOut 2.0.0-proposal.55.
 - Tests: `tests/test_vibe.py` unchanged.
