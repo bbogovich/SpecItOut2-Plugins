@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.54 — 2026-12-14
+- **Refactor** (issue #19, A-LIFE-1; no behaviour change). The shared `scripts/lifecycle.py` gets `lifecycle_common.py` for the helpers its modules share, in place of a `sys.modules` stand-in; see SpecItOut 2.0.0-proposal.55.
+- Tests: `tests/test_vibe.py` unchanged.
+
 ## 0.1.0-proposal.53 — 2026-12-14
 - **Refactor** (issue #15, A-LIFE-1; no behaviour, output or command line changes). The shared `scripts/lifecycle.py` is split into `lifecycle_init.py`, `lifecycle_change.py` and `lifecycle_sources.py`, with `lifecycle.py` as the entry point (`bin/vio`) and re-exporting their names (`vibe_init.py` and `vibe_graduate.py` import it as before); see SpecItOut 2.0.0-proposal.54.
 - Tests: `tests/test_vibe.py` unchanged.

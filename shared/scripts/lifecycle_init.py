@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lifecycle import ROOT, TEMPLATES, docs, run  # the helpers stay in lifecycle.py
+from lifecycle_common import ROOT, TEMPLATES, docs, run
 
 
 # ---------------------------------------------------------------------------

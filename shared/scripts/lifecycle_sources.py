@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lifecycle import env, find_project  # the helpers stay in lifecycle.py
+from lifecycle_common import env, find_project
 
 
 # ---------------------------------------------------------------------------

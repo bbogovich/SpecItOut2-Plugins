@@ -8,7 +8,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from lifecycle import TT, docs, docs_root, env, find_project, is_prototype, run, sio  # the helpers stay in lifecycle.py
+from lifecycle_common import TT, docs, docs_root, env, find_project, is_prototype, run, sio
 from lifecycle_init import DOC_TIERS, SRC_DIR
 
 
