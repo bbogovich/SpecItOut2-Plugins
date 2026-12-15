@@ -43,7 +43,7 @@ A-VAULT-2 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Graph index and inde
 A-VAULT-3 | architecture | active | 0.5.9 r2 | ARCH.VAULT | Query engine
 A-VAULT-4 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Write path
 A-VAULT-5 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Vector layer, embedder and enrichment
-A-VAULT-6 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Query log, telemetry and curation
+A-VAULT-6 | architecture | active | 0.6.1 r1 | ARCH.VAULT | Query log, telemetry and curation
 A-VAULT-7 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Session integration
 A-VAULT-8 | architecture | active | 0.2.0 r0 | ARCH.VAULT | HTTP server and watcher
 A-VIBE-1 | architecture | active | 0.5.2 r1 | ARCH.VIBE | Prototype command modules (scripts/vibe.py and vibe_*.py)

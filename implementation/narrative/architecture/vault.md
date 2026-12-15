@@ -2,7 +2,7 @@
 title: "SIO-Vault knowledge vault"
 impl_version: 0.1.0
 status: draft
-updated: 2026-12-14
+updated: 2026-12-15
 page_id: IMPL.VAULT
 ---
 
@@ -30,7 +30,7 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `SIO-Vault/scripts/vault_hook.py`, `hooks/hooks.json`, `policies/`, `skills/`, `agents/`, `bin/` | A-VAULT-7 | Session hooks, policies, skills, agents, launchers |
 | `SIO-Vault/native/vg-embed/main.swift`, `native/vg-embed-py/vg_embed.py`, `scripts/setup_embedder.sh` | A-VAULT-5 | The optional embedders and their installer |
 | `SIO-Vault/templates/vault-postgres/` | A-VAULT-2 | Docker template for the PostgreSQL store |
-| `runtime/eval/` (`make_dataset.py`, `run_eval.py`, `relational_eval.py`, `bootstrap.py`, `perf.py`, `capture_eval.py`, `stage_eval.py`, `project_eval.py`, calibration and enrichment helpers; `README.md`) | R-VAULT-028 | Retrieval and capture evaluation: a local-LLM test set built from the private vault, hit@k and MRR runs per method, paired bootstrap, latency. Not shipped in a plugin; its data lives outside the repository (`~/.specitout/eval`). |
+| `runtime/eval/` (`make_dataset.py`, `run_eval.py`, `relational_eval.py`, `bootstrap.py`, `perf.py`, `capture_eval.py`, `stage_eval.py`, `project_eval.py` with their shared helper `eval_common.py`, calibration and enrichment helpers; `README.md`) | R-VAULT-028 | Retrieval and capture evaluation: a local-LLM test set built from the private vault, hit@k and MRR runs per method, paired bootstrap, latency. Not shipped in a plugin; its data lives outside the repository (`~/.specitout/eval`). `stage_eval.py` and `project_eval.py` share `eval_common.py` (judge loop with request, retry and qrels handling, `dcg`/`fmt`/`boot`, label and rows writing, report output) and keep their workers, judge prompts, `per_query` and metric lists apart; `enrich_questions.py` stays standalone (standard library only), so it keeps its own copy of the enrichment schema and cleaning. |
 
 ## Key symbols
 
@@ -160,3 +160,4 @@ hooks, the HTTP server's statuses and the watcher have none.
 | 0.2.0 | 2026-11-29 | Page created |
 | 0.2.1 | 2026-12-14 | Evaluation scripts under `runtime/eval/` listed (audit #12) |
 | 0.2.2 | 2026-12-14 | The hybrid label is built in `query_search.py`; its test reads that module, the façade's docstring no longer quotes it (#20) |
+| 0.2.3 | 2026-12-15 | The evaluation scripts share `eval_common.py` (#22) |
