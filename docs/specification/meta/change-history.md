@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.5.9 | 2026-12-14 | `ARCH.VAULT` | A-VAULT-3 as built: where the hybrid label is built (#20) |
 | 0.5.8 | 2026-12-14 | `ARCH.PLUG` | A-PLUG-1, A-PLUG-2 as built: shared build_common helper (#18) |
 | 0.5.7 | 2026-12-14 | `ARCH.VAULT` | as built (#17): query engine split into modules behind the query.py façade (A-VAULT-3) |
 | 0.5.6 | 2026-12-14 | `ARCH.ISSUE` | refactor (#16): api.py split into _ctx, issue_write, queue_api and notes |

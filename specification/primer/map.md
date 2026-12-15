@@ -40,7 +40,7 @@ A-PLUG-8 | architecture | active | 0.2.0 r0 | ARCH.PLUG | Client command line
 A-REF-1 | architecture | active | 0.2.0 r0 | ARCH.REF | sio-ref library client
 A-VAULT-1 | architecture | active | 0.2.0 r0 | ARCH.VAULT | sio-vault command-line client
 A-VAULT-2 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Graph index and indexer
-A-VAULT-3 | architecture | active | 0.5.7 r1 | ARCH.VAULT | Query engine
+A-VAULT-3 | architecture | active | 0.5.9 r2 | ARCH.VAULT | Query engine
 A-VAULT-4 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Write path
 A-VAULT-5 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Vector layer, embedder and enrichment
 A-VAULT-6 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Query log, telemetry and curation

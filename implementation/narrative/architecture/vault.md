@@ -2,7 +2,7 @@
 title: "SIO-Vault knowledge vault"
 impl_version: 0.1.0
 status: draft
-updated: 2026-11-29
+updated: 2026-12-14
 page_id: IMPL.VAULT
 ---
 
@@ -44,6 +44,7 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `RELATIONS`, `LEGACY_RELS`, `is_hub` | `semantics.py` | closed vocabulary with weight, inverse, group; hub rule (R-VAULT-008.C1) |
 | `_Scope` | `query_search.py` | exclusions, daily logs, keyword scope, hubs skipped (reported in `hubs_skipped`) |
 | `search` / `_search_pass` | `query_search.py` | bm25 AND then OR (or coverage), tag rows, exact file name, score factors (R-VAULT-007) |
+| `_vector_list` | `query_search.py` | the vector candidates and the label `hybrid: full-text <ranking> + chunk vectors, …` that names the ranking; `HybridLabelTests` reads this module, and `query.py` holds no copy of the label |
 | `_hybrid_seeds_one` | `query_context.py` | full-text list (50) + vector list (300 hits, floor) fused by RRF k = 60; weak match; reranker |
 | `neighborhood` | `query_context.py` | best-first expansion, hop decay 0.6, `relates-to` cap 0.5, `--skip` (R-VAULT-009) |
 | `context` | `query_context.py` | recency branch for handoff questions, else hybrid seeds; expansion depth 1, limit 10; `next` |
@@ -158,3 +159,4 @@ hooks, the HTTP server's statuses and the watcher have none.
 |---|---|---|
 | 0.2.0 | 2026-11-29 | Page created |
 | 0.2.1 | 2026-12-14 | Evaluation scripts under `runtime/eval/` listed (audit #12) |
+| 0.2.2 | 2026-12-14 | The hybrid label is built in `query_search.py`; its test reads that module, the façade's docstring no longer quotes it (#20) |

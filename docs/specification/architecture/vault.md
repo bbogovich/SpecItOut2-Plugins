@@ -1,6 +1,6 @@
 ---
 title: "Architecture: SIO-Vault knowledge vault"
-spec_version: 0.5.7
+spec_version: 0.5.9
 status: draft
 updated: 2026-12-14
 page_id: ARCH.VAULT
@@ -99,6 +99,8 @@ Search, expansion, paths and routes, reading and the health reports. Every const
 defaults, windows, boosts) records the measurement that set it in a code comment.
 
 The code is `query.py`, a façade that re-exports every name its importers use, over four modules (search, context, graph, read) and a leaf of shared helpers. Imports run one way: the leaf first, then search and read, then context and graph.
+
+The label that names the hybrid ranking (`hybrid: full-text <ranking> + chunk vectors …`) is built in `query_search.py`, where the vector list is made; the façade carries no copy of it, and the test of the label (`runtime/tests/test_vault_assessment_2026_11_18.py`) reads that module.
 
 **Level.** module · **Realizes.** F-VAULT-3, F-VAULT-4, F-VAULT-9 · **Decisions.** ADR-VAULT-3
 
@@ -434,6 +436,8 @@ kept for seven days.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5.9 | 2026-12-14 | as built (#20): the hybrid label is built in query_search.py; the facade carries no copy |
 | 0.5.7 | 2026-12-14 | as built (#17): the query engine is split into query_search, query_context, query_graph, query_read and a leaf query_util behind the query.py façade |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.7 | 2026-12-14 | as built (#17): the query engine is split into query_search, query_context, query_graph, query_read and a leaf query_util behind the query.py façade |
 | 0.2.0 | 2026-11-29 | Page created |

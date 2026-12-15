@@ -2,8 +2,8 @@
 id: A-VAULT-3
 title: Query engine
 status: active
-version: 0.5.7
-rev: 1
+version: 0.5.9
+rev: 2
 page: ARCH.VAULT
 slot: elements
 order: 3
@@ -11,7 +11,7 @@ level: module
 realizes: [F-VAULT-3, F-VAULT-4, F-VAULT-9]
 decisions: [ADR-VAULT-3]
 reverse_engineered: true
-hash: 7e61f9bbc994
+hash: 700e66f3e596
 refs: [A-VAULT-2, A-VAULT-5]
 ---
 
