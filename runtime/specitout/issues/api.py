@@ -388,7 +388,7 @@ def _queue_guard(ctx: Context, p, n: int, run: str | None, what: str) -> None:
 
 def create(ctx: Context, *, project=None, title: str, issue_type: str, body: str = "",
            labels=None, spec_refs=None, spec_version=None, links=None, anchor=None, actor=None,
-           priority=None, depends_on=None, _held_store: LocalStore | None = None) -> dict:
+           priority=None, depends_on=None, milestone=None, _held_store: LocalStore | None = None) -> dict:
     """`_held_store`: a caller already holding that project's lock (note promotion)."""
     actor = m.require_actor(actor)
     title = _single_line(title)
@@ -449,7 +449,7 @@ def create(ctx: Context, *, project=None, title: str, issue_type: str, body: str
         ts = now()
         values = {
             "id": n, "title": title, "type": issue_type, "state": "open", "state-reason": None,
-            "labels": labels, "assignees": [], "milestone": None, "locked": False,
+            "labels": labels, "assignees": [], "milestone": milestone or None, "locked": False,
             "priority": priority, "depends-on": depends_on,
             "spec-version": spec_version, "spec-refs": spec_refs, "links": links or [],
             "created": ts, "created-by": actor, "modified": ts, "modified-by": [actor],

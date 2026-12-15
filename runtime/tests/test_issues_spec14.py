@@ -135,7 +135,7 @@ class TestDeclaredLabels(LocalBase):
         self.assertEqual((out["kind"], out["source"], out["count"]), ("implementation", "sdd.json", 2))
         self.assertIn("in-progress", out["lifecycle"])
         self.assertIn("triage", out["lifecycle"])
-        # Shared since 1.9.0: an agent-filed issue waits for a person in either repository.
+        # Shared since 1.9.0; no issue opens there any more (R-ISSUE-008 C3), but it stays valid.
         self.assertIn("under-review", out["lifecycle"])
         self.assertNotIn("applied", out["lifecycle"])
 
@@ -145,12 +145,12 @@ class TestDeclaredLabels(LocalBase):
             api.label(self.ctx, project=self.P, n=1, add=["UI"], actor="agent:claude")
         with self.assertRaisesRegex(IssueError, "user-interface not declared"):
             self.feature(labels=["user-interface"])
-        self.assertEqual(api.show(self.ctx, project=self.P, n=1)["labels"], ["under-review"])
+        self.assertEqual(api.show(self.ctx, project=self.P, n=1)["labels"], ["triage"])
 
     def test_declared_labels_add_and_remove_leave_lifecycle(self):
         self.feature(labels=["docs"])
         api.label(self.ctx, project=self.P, n=1, add=["ui"], remove=["docs"], actor="agent:claude")
-        self.assertEqual(api.show(self.ctx, project=self.P, n=1)["labels"], ["under-review", "ui"])
+        self.assertEqual(api.show(self.ctx, project=self.P, n=1)["labels"], ["triage", "ui"])
 
     def test_a_project_declaring_no_labels_says_how_to(self):
         sdd = json.loads((self.proj / ".specitout" / "sdd.json").read_text())
@@ -399,7 +399,7 @@ class TestNotes(SpecBase):
         self.assertEqual(shown["anchor"], ANCHOR)
         self.assertEqual(shown["links"], [{"rel": "promoted-from", "target": "note:1"}])
         self.assertEqual(shown["body"].strip(), "The diagram needs its own panel.")
-        self.assertEqual(shown["labels"], ["under-review", "app"])
+        self.assertEqual(shown["labels"], ["triage", "app"])
         self.assertEqual(out["note"]["promoted_to"], n)
         note_after = (self.notes_dir() / "note-00001.md").read_text()
         self.assertEqual(note_after, note_before.replace("\npromoted-to:\n", f"\npromoted-to: {n}\n"),

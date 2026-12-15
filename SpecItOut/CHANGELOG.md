@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-proposal.50 — 2026-12-14
+- **Starting label** (issue #9, R-ISSUE-008 C3 C12). Every issue opens at `triage`, whoever files it; in an implementation project an agent's issue with an `implemented-by` link still opens at `implemented`, and `--label ready` still moves a complete issue on at creation. `under-review` stays a valid label for issues that carry it. `issues create --milestone M` sets the milestone as `issues edit --milestone` does. Tests that stated the old rule now expect `triage`: `runtime/tests` `test_issues_tiers`, `test_issues_spec14`, `test_issues_priority`, `test_issues_spec22`, `test_issues_local`, `test_issues_forge`.
+- **Approval gate of `sio change apply`** (R-LIFE-012 C2 C3). The review policy is taken for each tier holding a pending record or a new item (`review.define`, `review.design`, `review.specify`, else `review.default`, else the preset's) and the strictest wins; an unknown value, or a change whose tier cannot be told, counts as required (`policies/review-policy.md` names the keys).
+- **`sdd-review-issues`** also collects open issues at `under-review` (R-LIFE-024 C16). The `issues-client` policy states the starting label.
+- Tests: `tests/test_change_gate.py` (R-LIFE-012 TC-2, R-LIFE-024 TC-4, R-ISSUE-008 TC-8)
+
 ## 2.0.0-proposal.49 — 2026-12-14
 - **Policy guard** (issue #8, R-PLUG-015 C7, R-PLUG-016 C3 C8, R-PLUG-017 C6, R-PLUG-018 C2 C3 C6 C9 C10, R-PLUG-019 C8).
   - Only a simple command that is itself `sio-policy need|show …` is exempt from the guard and marks; the rest of the line is judged as if it were absent, so `sio-policy need x; sio issues comment …` no longer passes for a command x does not cover, and quoted text that mentions a load neither exempts nor marks. A line that loads a topic and runs a command that topic governs is refused with "run the load on its own".

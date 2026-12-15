@@ -34,8 +34,8 @@ class TestStartingLabel(LocalBase):
         out = api.create(self.ctx, project=self.P, title="Crash", issue_type="bug", actor="agent:claude")
         self.assertEqual(out["created"]["lifecycle"], "triage")
 
-    def test_an_agents_feature_still_opens_at_under_review(self):
-        self.assertEqual(self.feature()["created"]["lifecycle"], "under-review")
+    def test_an_agents_feature_opens_at_triage(self):
+        self.assertEqual(self.feature()["created"]["lifecycle"], "triage")
 
     def test_a_humans_issue_opens_at_triage(self):
         self.assertEqual(self.feature(actor="human:brian")["created"]["lifecycle"], "triage")
@@ -63,7 +63,7 @@ class TestApprovedOnlyFromInReview(LocalBase):
         n = self.feature()["created"]["id"]
         with self.assertRaisesRegex(IssueError, "in-review"):
             api.label(self.ctx, project=self.P, n=n, set_label="approved", actor="human:dev")
-        self.assertEqual(api.show(self.ctx, project=self.P, n=n)["lifecycle"], "under-review")
+        self.assertEqual(api.show(self.ctx, project=self.P, n=n)["lifecycle"], "triage")
 
     def test_human_approved_from_in_review_succeeds(self):
         n = self.feature()["created"]["id"]
@@ -123,8 +123,11 @@ class TestCli(LocalBase):
         self.assertEqual((code, out["created"]["lifecycle"]), (0, "implemented"))
         code, out = self.run_cli("issues", "create", "--title", "G", "--type", "feature",
                                  "--spec-ref", "app/x.md")
-        self.assertEqual((code, out["created"]["lifecycle"]), (0, "under-review"))
+        self.assertEqual((code, out["created"]["lifecycle"]), (0, "triage"))
         g = out["created"]["id"]
+        code, out = self.run_cli("issues", "create", "--title", "H", "--type", "feature", "--spec-ref", "app/x.md",
+                                 "--milestone", "Stage 1")
+        self.assertEqual((code, out["created"]["lifecycle"]), (0, "triage"))      # `create --milestone` is accepted
         code, _ = self.run_cli("issues", "label", str(g), "--set", "approved", actor="human:dev")
         self.assertNotEqual(code, 0)
         code, _ = self.run_cli("issues", "label", str(g), "--set", "implemented")

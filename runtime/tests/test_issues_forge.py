@@ -290,7 +290,7 @@ class ForgeBase:
         from specitout.issues.sync import parse_metadata
         posted = [parse_metadata(strip_meta(c["body"])[0]) for c in self.forge.comments[3]]
         self.assertEqual([p["spec-refs"] for p in posted if p], [["app/workspaces.md"]])
-        expected = ["under-review"] if self.kind == "github" else [7]
+        expected = ["triage"] if self.kind == "github" else [1]
         self.assertEqual(post["body"]["labels"], expected)
         self.assertTrue((self.wt() / "issue-00003.md").exists(), "branch history refreshed after the write")
         self.assertNotIn("sync", api.show(self.ctx, project=self.P, n=3), "nothing left pending")
@@ -420,8 +420,8 @@ class LabelProvisioningMixin:
             self.assertIn(expected.lstrip("#"), (colour or "").lstrip("#"), name)
 
     def test_creating_an_issue_names_the_missing_labels_and_the_fix(self):
-        self.forge.labels.pop("under-review", None)
-        with self.assertRaisesRegex(IssueError, r"does not define: under-review.*labels --provision"):
+        self.forge.labels.pop("triage", None)
+        with self.assertRaisesRegex(IssueError, r"does not define: triage.*labels --provision"):
             api.create(self.ctx, project=self.P, title="x", issue_type="feature",
                        spec_refs=["app/x.md"], actor="agent:claude")
 

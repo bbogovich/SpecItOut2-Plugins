@@ -139,7 +139,7 @@ class TestSettleOnRead(QueueBase):
         self.assertFalse(entry["stopped_without_completing"])
 
     def test_a_label_that_predates_the_entry_is_not_evidence(self):
-        n = self.feature()["created"]["id"]            # under-review: an outcome of review
+        n = self.feature()["created"]["id"]            # triage: not yet reviewed
         api.enqueue(self.ctx, project=self.P, ids=[n], action="review", actor="human:brian",
                     run=wq.new_run_id(api.now(), pid=dead_pid()))
         entry = api.queue(self.ctx, project=self.P)["entries"][0]

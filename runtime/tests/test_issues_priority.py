@@ -1,7 +1,7 @@
 """Spec 1.9.0 issue-client rules: priority, dependencies, and the state an issue starts in.
 
-An agent-filed issue starts `under-review` — it is waiting on a person, and having an
-agent review what an agent wrote adds nothing. A human-filed issue still starts `triage`.
+Every issue starts `triage`, whoever files it (R-ISSUE-008 C3); `under-review` stays a valid label
+for the issues that carry it.
 
 Run: cd python && python3 -m unittest discover -s tests -v
 """
@@ -21,9 +21,15 @@ from specitout.issues.model import IssueError  # noqa: E402
 
 
 class TestStartState(LocalBase):
-    def test_agent_filed_issue_waits_for_a_person(self):
+    def test_agent_filed_issue_starts_in_triage_like_any_other(self):
         out = self.feature(actor="agent:claude")
-        self.assertEqual(out["created"]["lifecycle"], "under-review")
+        self.assertEqual(out["created"]["lifecycle"], "triage")
+
+    def test_create_stores_the_milestone(self):        # R-ISSUE-008 C12
+        self.feature(milestone="Stage 1")
+        self.assertIn("milestone: Stage 1", (self.wt() / "issue-00001.md").read_text())
+        self.feature()
+        self.assertNotIn("milestone: Stage", (self.wt() / "issue-00002.md").read_text())
 
     def test_human_filed_issue_starts_in_triage(self):
         out = self.feature(actor="human:brian")
@@ -31,7 +37,7 @@ class TestStartState(LocalBase):
 
     def test_the_start_state_is_written_to_the_file_not_only_the_index(self):
         self.feature(actor="agent:claude")
-        self.assertIn("labels: [under-review]", (self.wt() / "issue-00001.md").read_text())
+        self.assertIn("labels: [triage]", (self.wt() / "issue-00001.md").read_text())
 
     def test_an_agent_files_a_well_defined_issue_at_ready(self):
         out = self.feature(labels=["ready"], actor="agent:claude", body="Do X. Done when Y.")

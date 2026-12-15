@@ -66,8 +66,9 @@ S["vibe-run"] = ("Use to build a VibeItOut prototype's queue, or one issue: play
 3. Loop: `vio run next` names the next issue whose dependencies are done, or why there is none
    (paused, stopped, empty, blocked). Delegate `prototype-implementer` with the issue number and the run
    id; its model: policy vibe-queue (`sonnet` for a refactor, only when no override is listed); read its result line. A failed issue stays failed; `vio run next` moves on.
-4. When it returns no issue, stop the loop. If `vio health` is amber or red, or an audit is due,
-   suggest `vibe-audit`. Only red (code signals) holds back feature issues; document signals never stop the run.
+4. When it returns no issue, stop the loop. On `held_by_health`, report the held features and suggest
+   `vibe-audit` or a refactor; pass `--allow-red` only when the developer asked for it. If `vio health`
+   reports `audit_due`, suggest `vibe-audit`.
 5. Report the issues done, failed and waiting on a question.""")
 
 S["vibe-answer"] = ("Use when a VibeItOut prototype has questions waiting (issues at needs-clarification) or the developer answers one: records the answer and re-queues the issue.",
@@ -79,7 +80,7 @@ S["vibe-answer"] = ("Use when a VibeItOut prototype has questions waiting (issue
 4. When the answer changes what a feature or requirement says, run `vibe-change` with it instead.
 5. Report what was re-queued and what still waits.""")
 
-S["vibe-audit"] = ("Use when a VibeItOut prototype's audit is due, its health is amber or red, before graduation, or on request: runs the auditors and queues refactors.",
+S["vibe-audit"] = ("Use when `vio health` reports audit_due, before graduation, or on request: runs the auditors and queues refactors.",
 f"""1. `vio-policy need vibe-flow vibe-audit cost`. {COST} The code is the truth: the audit brings the
    documents in line with it.
 2. `vio health`; keep its JSON for the auditors.

@@ -2,8 +2,9 @@
 
 ## Cadence
 
-An audit is due every `health.audit_every` completed issues (default 10), whenever `vio health` turns
-amber or red, before graduation, and on request. `vibe-audit` runs the auditors as parallel
+An audit is due when `vio health` reports `audit_due`: `health.audit_every` completed issues (default 10)
+since the last, or code signals worse than at the last audit (`code_status`); document signals never make it
+due. Also before graduation and on request. `vibe-audit` runs the auditors as parallel
 subagents (`design-auditor` only when the prototype has a design tier); each commits its own fixes with
 `vio commit`. Afterwards, `vio health --mark-audit`.
 

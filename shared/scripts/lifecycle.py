@@ -474,6 +474,57 @@ def drafts(proj: Path) -> list[Path]:
     return sorted(p.parent for p in proj.rglob(".draft") if p.is_dir() and "docs" not in p.parts)
 
 
+GATE_RANK = {"none": 0, "auto": 1, "required": 2}
+GATE_KEY = {"definition": "define", "design": "design", "specification": "specify"}
+ITEM_FILES = ("requirement.md", "element.md", "entity.md", "decision.md", "design.md", "view.md")
+
+
+def pending_tiers(e: dict) -> set | None:
+    """The tiers holding a pending record or a new (draft) item, or None when that cannot be told: an item
+    outside every tier's source, or no pending item at all (R-LIFE-012 C2)."""
+    roots = {}
+    for name, t in e["tiers"].items():
+        src = t.get("source") or SRC_DIR.get(name)
+        if name in GATE_KEY and src:
+            roots[name] = Path(t["repository"]) / src
+    found, seen = set(), False
+    for repo in {Path(t["repository"]) for t in e["tiers"].values()}:
+        for dp, dns, fns in os.walk(repo):
+            dns[:] = [d for d in dns if d not in (".git", ".draft", "docs", "node_modules", "__pycache__")]
+            for fn in fns:
+                f = Path(dp) / fn
+                if fn.startswith("CR-") and fn.endswith(".md"):
+                    pending = "version: pending" in f.read_text()[:400]
+                else:
+                    pending = fn in ITEM_FILES and re.search(r"^status:\s*draft\s*$", f.read_text()[:1500], re.M)
+                if not pending:
+                    continue
+                seen = True
+                tier = next((n for n, r in roots.items() if f.is_relative_to(r)), None)
+                if tier is None:
+                    return None
+                found.add(tier)
+    return found if seen else None
+
+
+def change_gate(e: dict) -> str:
+    """The review policy `change apply` holds: for each pending tier its `review` key (define, design, specify),
+    else `default`, else the preset's (auto for full-automatic and prototype, required otherwise); the strictest
+    wins. A value this does not know, and a change whose tier cannot be determined, count as required."""
+    rv = e.get("review") or {}
+    if not isinstance(rv, dict):
+        return "required"
+    tiers = pending_tiers(e)
+    if not tiers:
+        return "required"
+    base = rv.get("default", "auto" if rv.get("preset") in ("full-automatic", "prototype") else "required")
+    gates = []
+    for t in tiers:
+        g = rv.get(GATE_KEY[t], base)
+        gates.append(g if isinstance(g, str) and g in GATE_RANK else "required")
+    return max(gates, key=GATE_RANK.__getitem__)
+
+
 def cmd_change(a) -> None:
     code = find_project()
     proj = docs_root(code)           # the documents: the project itself, or a prototype's docs worktree
@@ -534,11 +585,8 @@ def cmd_change(a) -> None:
         e = env(code)
         if drafts(proj):
             raise SystemExit("open drafts remain — record or discard them first (sio change validate)")
-        rv = e.get("review") or {}
-        # The preset decides (review-policy); per-stage keys override it. Automatic presets need no `approved`.
-        # the `prototype` preset and kind are VibeItOut's (no gates in a prototype)
-        policy = rv.get("specify", rv.get("default", "auto" if rv.get("preset") in ("full-automatic", "prototype") else "required"))
-        if policy not in ("none", "auto") and "prototype" not in e["kind"]:
+        policy = "auto" if "prototype" in e["kind"] else change_gate(e)       # a prototype has no gates
+        if policy not in ("none", "auto"):
             shown = sio("issues", "show", str(a.issue), "--project", str(code))
             labels = (shown.get("issue") or shown).get("labels") or []
             if "approved" not in labels:

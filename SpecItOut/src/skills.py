@@ -54,11 +54,11 @@ S["sdd-issue-create"] = ("Use when the developer wants to file an issue in a Spe
 4. `sio issues create --project <p> --actor human:<alias> --type … --title … --body … [--spec-ref …]`.
 5. Report the new issue's number and label. Filing only: never draft wording.""")
 
-S["sdd-review-issues"] = ("Use when the developer asks to review a project's issues — listed ids or all at triage or feedback-provided — or what to work on next. Plans the queue, then reviews each issue in order.",
+S["sdd-review-issues"] = ("Use when the developer asks to review a project's issues — listed ids or all at triage, under-review or feedback-provided — or what to work on next. Plans the queue, then reviews each issue in order.",
 """1. `sio-policy need issues-client lifecycle agent-contract forge delegation`.
 2. `sio issues sync --project <p>`; `sio plan` (waves, cycles, `next`). Asked only what is next: report
    `next` with its wave and stop. More than a handful open: delegate ordering to `queue-analyst`.
-3. Queue one review run: `sio issues enqueue <ids…> --action review` and note the run id.
+3. Collect the open issues at `triage`, `feedback-provided` or `under-review`. Queue one review run: `sio issues enqueue <ids…> --action review` and note the run id.
 4. If `sio-delegate which triage` names a delegate, it takes the first pass (duplicates, missing
    information). For each issue in queue order: `sio issues start <id> --run <run>`; delegate
    `issue-reviewer` with the id and run (it triages every type and diagnoses bugs). Model: when

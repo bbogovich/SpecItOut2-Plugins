@@ -17,10 +17,10 @@ pausing or empty run.
 - A failed issue stays failed; the issues that depend on it wait (`vio run next` reports them blocked);
   independent issues continue.
 - Refactor issues (priority high) go ahead of new features but never interrupt the current issue.
-- While `vio health` is red, take no new feature issue until a refactor has run, unless the developer
-  overrides. Only code signals turn it red (failing tests, files over their limit, duplication, TODOs).
-  Document signals (suspect citations, unstable items, untested requirements, an audit due) are amber
-  at most and never pause the queue.
+- While `code_status` (`vio health`) is red, `vio run next` passes over features not labelled `refactor` and
+  returns the next bug or refactor; with only features ready it returns none, listed in `held_by_health`.
+  Only the developer overrides, with `vio run play --allow-red` for that run: never pass it unasked. Only
+  code signals turn it red; document signals and an audit due are amber and never hold the queue.
 
 ## One issue, one clean context
 

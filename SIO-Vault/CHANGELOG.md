@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.4 — 2026-12-14
+- The bundled runtime carries the issue client's starting-label change (every issue opens at `triage`; `issues create --milestone`), issue #9, R-ISSUE-008 C3 C12.
+
 ## 0.13.3 — 2026-12-14
 - `vault-maintain` no longer asks for a `sio-delegate model` lookup before starting `vault-curator`: it passes the `model` the session start lists as that agent's override, else none (issue #8, R-LIFE-024 C2).
 

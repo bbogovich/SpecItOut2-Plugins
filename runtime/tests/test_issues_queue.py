@@ -122,7 +122,7 @@ class TestEnqueue(QueueBase):
         self.assertEqual(self.entries(), [])
 
     def test_an_action_the_lifecycle_cannot_take_is_refused(self):
-        n = self.feature()["created"]["id"]          # under-review, not ready
+        n = self.feature()["created"]["id"]          # triage, not ready
         with self.assertRaises(IssueError) as err:
             api.enqueue(self.ctx, project=self.P, ids=[n], action="implement", actor="human:brian")
         self.assertIn("'ready'", str(err.exception))

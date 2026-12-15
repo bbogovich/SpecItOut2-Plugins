@@ -126,8 +126,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--title", required=True); sp.add_argument("--type", dest="issue_type", required=True)
     sp.add_argument("--body", default=""); sp.add_argument("--body-file")
     sp.add_argument("--label", action="append", default=[]); sp.add_argument("--spec-ref", action="append", default=[])
-    sp.add_argument("--spec-version"); sp.add_argument("--link", action="append", default=[],
-                                                      help="rel:target, e.g. filed-from:SpecItOut#12 or relates-to:vault:Memory/x.md")
+    sp.add_argument("--spec-version"); sp.add_argument("--milestone")
+    sp.add_argument("--link", action="append", default=[], help="rel:target, e.g. filed-from:SpecItOut#12 or relates-to:vault:Memory/x.md")
     sp.add_argument("--anchor-json", help="where in the spec the issue was raised: {page, heading-path, "
                                           "block: {type, index}, quote, spec-version} — docs-commit "
                                           "in place of spec-version on an implementation site")
@@ -401,7 +401,8 @@ def run(argv: list[str]) -> tuple[int, dict]:
                                  body=_body(args.body, args.body_file) or "", labels=args.label,
                                  spec_refs=args.spec_ref, spec_version=args.spec_version,
                                  links=_links(args.link), anchor=_anchor(args.anchor_json),
-                                 priority=args.priority, depends_on=args.depends_on, actor=args.actor)
+                                 priority=args.priority, depends_on=args.depends_on,
+                                 milestone=args.milestone, actor=args.actor)
         if c == "comment":
             return 0, api.comment(ctx, project=pr, n=args.id, body=_body(args.body, args.body_file) or "",
                                   actor=args.actor)

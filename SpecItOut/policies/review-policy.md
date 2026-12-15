@@ -1,8 +1,10 @@
 # Review policy
 
 Each stage's gate is `required` (a person decides), `auto` (approved by policy, recorded as
-`policy:<workspace>/<gate>`), or `none`. The manifest's `review` names a preset and per-stage
-overrides: `"review": {"preset": "standard", "specify": "required"}`.
+`policy:<workspace>/<gate>`), or `none`. The manifest's `review` names a preset and per-tier
+overrides `define`, `design`, `specify` and `default`: `"review": {"preset": "standard", "specify": "auto"}`.
+`change apply` takes the gate of each tier with a pending record or new item, the strictest winning; an
+unknown value, or a tier it cannot tell, counts as `required`.
 
 | Preset | Gates | Reviewer agents | Use |
 |---|---|---|---|

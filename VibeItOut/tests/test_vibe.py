@@ -307,6 +307,101 @@ class VibeFlow(unittest.TestCase):
         self.assertIn("untested_requirements", h)
         self.git(self.repo, "checkout", "-q", ".specitout/sdd.json")
 
+    def set_health(self, audit_every=10, **thresholds):
+        m = json.loads((self.repo / ".specitout" / "sdd.json").read_text())
+        m["health"]["thresholds"] = thresholds or "defaults"
+        m["health"]["audit_every"] = audit_every
+        (self.repo / ".specitout" / "sdd.json").write_text(json.dumps(m, indent=2) + "\n")
+
+    def test_10b_audit_due_follows_code_status_and_cadence(self):
+        # R-VIBE-015 C9, R-VIBE-016 C4/C5 (TC-4): audit_due and code_status
+        if not self.client:
+            self.skipTest("issue client unavailable")
+        _, h = self.sio("health", "--mark-audit")
+        self.assertEqual(h["audit_marked"]["code_status"], h["code_status"])
+        base = h["code_status"]
+        _, h = self.sio("health")
+        self.assertFalse(h["audit_due"], h)
+        self.assertIn(h["code_status"], ("green", "amber", "red"))
+        self.set_health(dup_amber=1, dup_red=1000)            # code signals worse than at the last audit
+        _, h = self.sio("health")
+        self.assertEqual(h["code_status"], "amber", h)
+        self.assertEqual(h["audit_due"], base == "green", h)
+        self.sio("health", "--mark-audit")
+        _, h = self.sio("health")
+        self.assertFalse(h["audit_due"], h)                   # the same signals as the mark
+        self.set_health(dup_amber=1, dup_red=2)
+        _, h = self.sio("health")
+        self.assertEqual((h["code_status"], h["audit_due"]), ("red", True), h)
+        self.sio("health", "--mark-audit")
+        self.set_health(audit_every=1)                        # ten issues in the default; one here
+        _, h = self.sio("health")
+        self.assertFalse(h["audit_due"], h)
+        with open(self.repo / "README.md", "a") as f:
+            f.write("\nAn issue commit.\n")
+        self.sio("commit", "1", "--summary", "One more", "--no-doc-change", "readme")
+        _, h = self.sio("health")
+        self.assertTrue(h["audit_due"], h)
+        self.assertIn("audit due", h["advice"])
+        self.sio("health", "--mark-audit")
+        self.git(self.repo, "checkout", "-q", ".specitout/sdd.json")
+
+    def test_10c_red_health_holds_features(self):
+        # R-VIBE-007 C8, R-VIBE-008 C9-C11 (TC-3, TC-4)
+        if not self.client:
+            self.skipTest("issue client unavailable")
+        _, st = self.sio("run", "status")
+        run = st["run"]
+        self.sio("issues", "finish", "1", "--run", run, "--result", "done")
+        self.sio("issues", "close", "1", "--reason", "completed", "--run", run)
+        self.sio("issues", "create", "--title", "Tidy totals", "--type", "feature", "--spec-ref", "A-EXP-001",
+                 "--body", "Merge the duplicated totals.", "--label", "refactor", "--label", "ready")
+        self.sio("issues", "enqueue", "3", "--action", "implement", "--plan")
+        self.set_health(dup_amber=1, dup_red=2)
+        _, d = self.sio("run", "next")
+        self.assertEqual(d["issue"], 3, d)                    # the refactor goes ahead of the held feature
+        self.sio("issues", "start", "3", "--run", run)
+        _, d = self.sio("run", "next")
+        self.assertEqual((d["issue"], d.get("held")), (3, True), d)       # an entry already held, whatever the health
+        self.sio("issues", "finish", "3", "--run", run, "--result", "done")
+        self.sio("issues", "close", "3", "--reason", "completed", "--run", run)
+        _, d = self.sio("run", "next")
+        self.assertIsNone(d["issue"])
+        self.assertEqual(d["held_by_health"], [2], d)
+        self.assertIn("duplicated blocks", " ".join(d["signals"]))
+        self.assertIn("--allow-red", d["override"])
+        self.assertEqual(d["state"], "playing")
+        self.assertNotIn("tests", json.dumps(d["signals"]))   # health ran without the tests
+        _, d = self.sio("run", "play", "--allow-red")
+        self.assertTrue(d["allow_red"], d)
+        _, d = self.sio("run", "status")
+        self.assertTrue(d["allow_red"], d)
+        _, d = self.sio("run", "next")
+        self.assertEqual(d["issue"], 2, d)
+        _, d = self.sio("run", "pause")
+        _, d = self.sio("run", "play")
+        _, d = self.sio("run", "status")
+        self.assertTrue(d["allow_red"], d)                    # a pause and play keep it
+        self.assertEqual(d["run"], run)
+        self.sio("run", "stop")
+        _, d = self.sio("run", "play")
+        self.assertNotEqual(d["run"], run)                    # a new run starts without it
+        self.assertNotIn("allow_red", d)
+        _, d = self.sio("run", "status")
+        self.assertNotIn("allow_red", d)
+        self.sio("issues", "create", "--title", "Import CSV", "--type", "feature", "--spec-ref", "R-EXP-003",
+                 "--body", "> Add CSV import", "--label", "ready")
+        self.sio("issues", "enqueue", "4", "--action", "implement", "--plan")
+        _, d = self.sio("run", "next")
+        self.assertEqual(d["held_by_health"], [4], d)         # red again, and the new run has no override
+        self.set_health(dup_amber=1, dup_red=1000)            # amber does not hold it
+        _, d = self.sio("run", "next")
+        self.assertEqual(d["issue"], 4, d)
+        rc, d = self.sio("run", "pause", "--allow-red", ok=False)
+        self.assertEqual(rc, 2)
+        self.git(self.repo, "checkout", "-q", ".specitout/sdd.json")
+        self.sio("run", "stop")
+
     # -- graduation ------------------------------------------------------------------------------------
 
     def test_11_graduate_check(self):
@@ -627,6 +722,26 @@ class Generated(unittest.TestCase):
                 named += 1
                 self.assertIn("the session start lists as that agent's override, else none", t, p.parent.name)
         self.assertGreater(named, 0)
+
+
+class GeneratedText(unittest.TestCase):
+    """The held-feature and audit-due wording of the generated skills and the policies (R-VIBE-024 C13, C14)."""
+
+    def read(self, rel: str) -> str:
+        return (ROOT / rel).read_text()
+
+    def test_vibe_run_stops_on_held_by_health_and_never_overrides_unasked(self):
+        run = self.read("skills/vibe-run/SKILL.md")
+        self.assertIn("held_by_health", run)
+        self.assertIn("--allow-red", run)
+        self.assertIn("only when the developer asked", run)
+
+    def test_audit_is_due_when_health_says_so(self):
+        self.assertIn("audit_due", self.read("skills/vibe-audit/SKILL.md"))
+        self.assertIn("`audit_due`", self.read("policies/vibe-audit.md"))
+        queue = self.read("policies/vibe-queue.md")
+        self.assertIn("held_by_health", queue)
+        self.assertIn("--allow-red", queue)
 
 
 if __name__ == "__main__":

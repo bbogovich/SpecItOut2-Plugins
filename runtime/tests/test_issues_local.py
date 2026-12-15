@@ -90,9 +90,9 @@ class TestCreateAndFormat(LocalBase):
     def test_create_writes_issue_file_on_orphan_branch(self):
         out = self.feature(body="The re-run is missing.")
         self.assertEqual(out["created"]["id"], 1)
-        self.assertEqual(out["created"]["lifecycle"], "under-review")
+        self.assertEqual(out["created"]["lifecycle"], "triage")
         text = (self.wt() / "issue-00001.md").read_text()
-        for field in ("id: 1", "type: feature", "state: open", "labels: [under-review]",
+        for field in ("id: 1", "type: feature", "state: open", "labels: [triage]",
                       "created-by: agent:claude", "modified-by: [agent:claude]", "  - app/monitoring.md#r-mon-003"):
             self.assertIn(field, text)
         self.assertIn("The re-run is missing.", text)

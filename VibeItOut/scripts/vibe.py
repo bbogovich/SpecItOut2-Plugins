@@ -10,9 +10,10 @@ health and graduation.
                       product has a UI, specification, implementation) on an orphan `docs` branch checked
                       out at ../N.docs, an orphan `issues` branch (dry run unless --apply); --existing adopts the
                       repository at D instead (its own files kept; docs at ../<folder>.docs)
-    vio run play|pause|stop|status|next
+    vio run play [--allow-red]|pause|stop|status|next
                       run control in the untracked .specitout/run.json; status adds the queue's counts;
-                      next: the issue the runner takes next (planned entries are dispatched to the run)
+                      next: the issue the runner takes next (planned entries are dispatched to the run); red code
+                      health holds features back (held_by_health) unless play --allow-red
     vio commit ISSUE --summary S [--no-doc-change REASON] [--spec-ref ID ...] [--refactor]
                       the docs commit, then the code commit carrying Issue:, Docs: and Spec-Ref: trailers.
                       [--code PATH ...] [--docs PATH ...]: with neither, every changed file of both worktrees;
@@ -48,6 +49,7 @@ TIERS = ("definition", "specification", "implementation")
 ITEM_TIERS = ("definition", "design", "specification")     # tiers of items and change records; design is optional
 DESIGN_PREFIXES = ["UC-", "FL-", "SCR-", "DLG-", "JR-", "APP-", "PAT-", "ST-", "UXR-", "TOK-", "CMP-", "LIB-", "UXD-", "UXQ-"]
 NO_UI_KINDS = ("library", "cli", "service")
+RANK = {"green": 0, "amber": 1, "red": 2}
 HEALTH_DEFAULTS = {
     "audit_every": 10, "churn_window": 40, "churn_hot_share": 0.25, "churn_hot_min": 5,
     "large_file_lines": 800, "large_red": 3, "dup_window": 6, "dup_amber": 5, "dup_red": 20,
@@ -584,10 +586,11 @@ def dispatch(proto: Proto, run_id: str) -> tuple[int, str | None]:
     return (len(d.get("started") or []), None) if ok else (0, str(d.get("error") or d)[:400])
 
 
-def deps_done(proto: Proto, n: int) -> tuple[bool, list[str]]:
+def deps_done(proto: Proto, n: int) -> tuple[bool, list[str], dict]:
+    """Whether issue n's dependencies are all done, what it waits for, and the issue itself."""
     ok, d = client("issues", "show", str(n), "--project", str(proto.main))
     if not ok:
-        return False, [f"#{n} unreadable"]
+        return False, [f"#{n} unreadable"], {}
     waiting = []
     for dep in d.get("depends_on") or []:
         proj, _, num = str(dep).rpartition("#")
@@ -597,7 +600,7 @@ def deps_done(proto: Proto, n: int) -> tuple[bool, list[str]]:
         ok2, d2 = client("issues", "show", num, "--project", str(proto.main))
         if not ok2 or d2.get("state") != "closed" or d2.get("state_reason") == "not_planned":
             waiting.append(f"#{num}")
-    return not waiting, waiting
+    return not waiting, waiting, d.get("issue", d)
 
 
 def run_next(proto: Proto, st: dict) -> dict:
@@ -618,13 +621,23 @@ def run_next(proto: Proto, st: dict) -> dict:
     if held:
         return {"issue": held[0]["issue"], "run": st["run"], "held": True,
                 "reason": "this run already holds it: continue or recover it (vibe-queue)"}
-    blocked = []
+    blocked, passed, health = [], [], None
     for e in mine:
         if e.get("state") == "waiting":
-            done, waiting = deps_done(proto, e["issue"])
-            if done:
-                return {"issue": e["issue"], "run": st["run"], "dispatched": dispatched}
-            blocked.append({"issue": e["issue"], "waits_for": waiting})
+            done, waiting, issue = deps_done(proto, e["issue"])
+            if not done:
+                blocked.append({"issue": e["issue"], "waits_for": waiting})
+                continue
+            if issue.get("type") == "feature" and "refactor" not in (issue.get("labels") or []) and not st.get("allow_red"):
+                health = health or code_signals(proto, proto.health_cfg())     # no test run (R-VIBE-008 C11)
+                if health["status"] == "red":
+                    passed.append(e["issue"])
+                    continue
+            return {"issue": e["issue"], "run": st["run"], "dispatched": dispatched}
+    if passed:        # red code holds new features until a bug or a refactor has run; only the developer overrides
+        return {"issue": None, "reason": "red health holds new features: file a refactor or run an audit first",
+                "held_by_health": passed, "signals": health["red"], "blocked": blocked,
+                "override": "the developer's `vio run play --allow-red`"}
     if blocked:
         return {"issue": None, "reason": "every waiting issue depends on unfinished work", "blocked": blocked}
     st["state"] = "stopped"
@@ -639,6 +652,8 @@ def cmd_run(a) -> dict:
     if a.op == "status":
         return {"project": proto.name, **{k: v for k, v in st.items() if k != "history"},
                 **proto.versions(), "completed_since_audit": since_audit(proto), **queue_summary(proto)}
+    if a.allow_red and a.op != "play":
+        raise Usage("--allow-red goes with `play`")
     if st.get("frozen") and a.op == "play":
         raise Refusal(f"the prototype is frozen at {st['frozen'].get('tag')}; nothing more runs here")
     if a.op == "next":
@@ -651,10 +666,14 @@ def cmd_run(a) -> dict:
     if a.op == "play":
         resume = before in ("interrupted", "pausing")
         if before != "playing":
-            st["run"] = st.get("run") if resume and st.get("run") else f"vibe-{dt.datetime.now():%Y%m%d-%H%M%S}"
+            if not (resume and st.get("run")):
+                st["run"] = f"vibe-{dt.datetime.now():%Y%m%d-%H%M%S}"
+                st.pop("allow_red", None)
         st["state"] = "playing"
+        if a.allow_red:
+            st["allow_red"] = True
         n, err = dispatch(proto, st["run"])
-        res = {"resume_first": resume, "dispatched": n,
+        res = {"resume_first": resume, "dispatched": n, **({"allow_red": True} if st.get("allow_red") else {}),
                "next": f"vio issues resume --project {proto.main}" if resume else "vio run next"}
         if err:
             res["dispatch_error"] = err
@@ -820,9 +839,9 @@ def duplicates(files: dict[str, list[str]], window: int) -> tuple[int, list[str]
     return runs, examples
 
 
-def cmd_health(a) -> dict:
-    proto = find_proto()
-    cfg = proto.health_cfg()
+def code_signals(proto: Proto, cfg: dict, run_tests: bool = False) -> dict:
+    """The code signals of R-VIBE-014 alone and their status (`code_status`). `vio run next` asks for this
+    without the test run (R-VIBE-008 C11)."""
     tracked = [f for f in git(proto.main, "ls-files").splitlines() if f]
     code = {}
     for f in tracked:
@@ -847,6 +866,43 @@ def cmd_health(a) -> dict:
     large = sorted(([f, len(ls)] for f, ls in code.items() if len(ls) > limit(f)), key=lambda x: -x[1])
     dups, dup_ex = duplicates({f: code[f] for f in src}, int(cfg["dup_window"]))
     todo = sum(len(re.findall(r"\b(TODO|FIXME|XXX|HACK)\b", ln)) for ls in code.values() for ln in ls)
+    test_info: dict = {"files": len(tests), "source_files": len(src),
+                       "ratio": round(len(tests) / len(src), 2) if src else None}
+    if run_tests:
+        cmd = (proto.manifest.get("implementation") or {}).get("test")
+        if cmd:
+            r = subprocess.run(cmd, shell=True, cwd=proto.main, capture_output=True, text=True, timeout=1800)
+            test_info["run"] = {"command": cmd, "passed": r.returncode == 0, "tail": (r.stdout + r.stderr).strip()[-300:]}
+        else:
+            test_info["run"] = {"command": None, "passed": None}
+    amber, red = [], []
+    if hot:
+        amber.append(f"{len(hot)} churn hot spot(s): refactor candidates")
+    if len(large) >= cfg["large_red"]:
+        red.append(f"{len(large)} files over their line limit ({cfg['large_file_lines']} unless large_file_limits says otherwise)")
+    elif large:
+        amber.append(f"{len(large)} file(s) over their line limit")
+    if dups >= cfg["dup_red"]:
+        red.append(f"{dups} duplicated blocks")
+    elif dups >= cfg["dup_amber"]:
+        amber.append(f"{dups} duplicated blocks")
+    if todo >= cfg["todo_red"]:
+        red.append(f"{todo} TODO/FIXME markers")
+    elif todo >= cfg["todo_amber"]:
+        amber.append(f"{todo} TODO/FIXME markers")
+    if len(src) >= 5 and (test_info["ratio"] or 0) < cfg["test_ratio_min"]:
+        amber.append(f"few test files ({len(tests)} for {len(src)} source files)")
+    if (test_info.get("run") or {}).get("passed") is False:
+        red.append("tests fail")
+    return {"hot": hot, "large": large, "dups": dups, "dup_ex": dup_ex, "todo": todo, "tests": test_info, "src": src,
+            "amber": amber, "red": red, "status": "red" if red else "amber" if amber else "green"}
+
+
+def cmd_health(a) -> dict:
+    proto = find_proto()
+    cfg = proto.health_cfg()
+    cs = code_signals(proto, cfg, a.run_tests)
+    src = cs["src"]
     allc = commits(proto.main, names=True)
     cited = {f for c in allc if re.search(r"^Spec-Ref: ", c["body"], re.M) for f in c["files"]}
     uncited = sorted(f for f in src if f not in cited)
@@ -873,62 +929,37 @@ def cmd_health(a) -> dict:
             if not any(req.parent.glob("TC-*.md")):
                 untested.append(req.parent.name)
     sa = since_audit(proto)
-    test_info: dict = {"files": len(tests), "source_files": len(src),
-                       "ratio": round(len(tests) / len(src), 2) if src else None}
-    if a.run_tests:
-        cmd = (proto.manifest.get("implementation") or {}).get("test")
-        if cmd:
-            r = subprocess.run(cmd, shell=True, cwd=proto.main, capture_output=True, text=True, timeout=1800)
-            test_info["run"] = {"command": cmd, "passed": r.returncode == 0, "tail": (r.stdout + r.stderr).strip()[-300:]}
-        else:
-            test_info["run"] = {"command": None, "passed": None}
-    amber, red, advice = [], [], []
-
-    def flag(level: list, text: str) -> None:
-        level.append(text)
-        advice.append(text)
-
+    amber, red, advice = list(cs["amber"]), list(cs["red"]), []
     if sa >= 2 * cfg["audit_every"]:
-        flag(amber, f"audit overdue ({sa} issues since the last)")
+        advice.append(f"audit overdue ({sa} issues since the last)")
     elif sa >= cfg["audit_every"]:
-        flag(amber, f"audit due ({sa} issues)")
-    if hot:
-        flag(amber, f"{len(hot)} churn hot spot(s): refactor candidates")
-    if len(large) >= cfg["large_red"]:
-        flag(red, f"{len(large)} files over their line limit ({cfg['large_file_lines']} unless large_file_limits says otherwise)")
-    elif large:
-        flag(amber, f"{len(large)} file(s) over their line limit")
-    if dups >= cfg["dup_red"]:
-        flag(red, f"{dups} duplicated blocks")
-    elif dups >= cfg["dup_amber"]:
-        flag(amber, f"{dups} duplicated blocks")
-    if todo >= cfg["todo_red"]:
-        flag(red, f"{todo} TODO/FIXME markers")
-    elif todo >= cfg["todo_amber"]:
-        flag(amber, f"{todo} TODO/FIXME markers")
-    if len(src) >= 5 and (test_info["ratio"] or 0) < cfg["test_ratio_min"]:
-        flag(amber, f"few test files ({len(tests)} for {len(src)} source files)")
+        advice.append(f"audit due ({sa} issues)")
+    amber += advice
     # Document signals are information in a prototype (vibe-flow: the code is the truth; the documents are brought
     # in line with it at the audit). They are amber at most and never stop the queue.
+    docs_amber = []
     if suspects:
-        flag(amber, f"{suspects} suspect citation(s): documents behind the code; the next audit settles them "
-                    "(vio-docs repin --all after review)")
+        docs_amber.append(f"{suspects} suspect citation(s): documents behind the code; the next audit settles them "
+                          "(vio-docs repin --all after review)")
     if len(untested) >= cfg["untested_amber"]:
-        flag(amber, f"{len(untested)} requirement(s) without test cases: backfill TC-n files")
+        docs_amber.append(f"{len(untested)} requirement(s) without test cases: backfill TC-n files")
     if unstable:
-        flag(amber, f"{len(unstable)} unstable item(s) (≥{cfg['unstable_changes']} change records)")
-    if (test_info.get("run") or {}).get("passed") is False:
-        flag(red, "tests fail")
+        docs_amber.append(f"{len(unstable)} unstable item(s) (≥{cfg['unstable_changes']} change records)")
+    amber += docs_amber
+    advice += cs["amber"] + cs["red"] + docs_amber
+    last = proto.run_state().get("last_audit") or {}
+    audit_due = sa >= cfg["audit_every"] or RANK[cs["status"]] > RANK[last.get("code_status") or "green"]
     status = "red" if red else "amber" if amber else "green"
     out = {"project": proto.name, "since_audit": sa, "since_refactor": since_ref, "issues_committed": len(issue_commits),
-           "churn_hot": hot, "large_files": large, "duplicate_blocks": dups, "duplicate_examples": dup_ex, "todo": todo,
-           "tests": test_info, "suspects": suspects, "unstable_items": unstable,
+           "churn_hot": cs["hot"], "large_files": cs["large"], "duplicate_blocks": cs["dups"],
+           "duplicate_examples": cs["dup_ex"], "todo": cs["todo"], "tests": cs["tests"], "suspects": suspects, "unstable_items": unstable,
            "untested_requirements": sorted(untested), "uncited_files": len(uncited),
-           "status": status, "advice": "; ".join(advice) or "nothing to do"}
+           "code_status": cs["status"], "audit_due": audit_due, "status": status, "advice": "; ".join(advice) or "nothing to do"}
     if a.mark_audit:
         st = proto.run_state()
         st["last_audit"] = {"at": dt.datetime.now().isoformat(timespec="seconds"),
-                            "head": git(proto.main, "rev-parse", "HEAD"), "status": status}
+                            "head": git(proto.main, "rev-parse", "HEAD"), "status": status,
+                            "code_status": cs["status"]}
         proto.save_run(st)
         out["audit_marked"] = st["last_audit"]
     return out
@@ -1186,6 +1217,7 @@ def parser() -> Parser:
     s.add_argument("--test", help="the test command (overrides the template's)")
     s = sub.add_parser("run", help="run control: play, pause, stop, status")
     s.add_argument("op", choices=["play", "pause", "stop", "status", "next"])
+    s.add_argument("--allow-red", action="store_true", help="with play: the developer lets this run take features while health is red")
     s = sub.add_parser("commit", help="the docs commit, then the linked code commit")
     s.add_argument("issue", type=int); s.add_argument("--summary", required=True)
     s.add_argument("--no-doc-change", metavar="REASON"); s.add_argument("--spec-ref", action="append")

@@ -21,9 +21,8 @@ DEF_TYPES = ("feature", "change-request", "correction", "clarification", "spike"
 DESIGN_TYPES = ("design", "design-request", "revision", "correction", "clarification")
 TYPES = tuple(dict.fromkeys(SPEC_TYPES + IMPL_TYPES + DEF_TYPES + DESIGN_TYPES))
 
-# `under-review` is shared since 1.9.0: an agent-filed issue starts there in either
-# repository — it is waiting on a person, and asking an agent to review what an agent
-# wrote is a round trip that adds nothing.
+# `under-review` stays a valid label for issues that already carry it; no issue opens
+# there any more (R-ISSUE-008 C3).
 SHARED_LIFECYCLE = ("triage", "needs-clarification", "feedback-provided", "under-review",
                     "approved", "blocked", "deferred")
 SPEC_LIFECYCLE = ("applied",)
@@ -85,7 +84,7 @@ AFTER_APPROVED = {"applied": ("approved",), "verified": ("approved", "implemente
 
 # In an implementation project `approved` means only a change signed off after `in-review`,
 # so the client refuses it from any other label, from any actor (R-ISSUE-008, 1.22.0).
-# Accepting an agent-filed issue at `under-review` moves it to `ready` instead (R-ISSUE-020).
+# Accepting an issue at `under-review` moves it to `ready` instead (R-ISSUE-020).
 IMPL_APPROVED_FROM = ("in-review",)
 
 # `implemented` says the change exists; the `implemented-by` link names the commit that
@@ -336,19 +335,14 @@ def validate_links(links) -> list[dict]:
 
 
 def starting_label(actor: str, issue_type: str, kind: str, links=None) -> str:
-    """The lifecycle label `create` opens an issue at (R-ISSUE-008; process/issue-labels.md
-    #transitions-worth-stating-explicitly). It follows the actor — `triage` for a person,
-    `under-review` for an agent, who has already assessed what it files — with two exceptions
-    for an agent in an implementation project: a `bug` opens at `triage`, because it cannot
-    arrive diagnosed, and an issue filed with an `implemented-by` link opens at `implemented`,
-    because the work already exists."""
-    if not is_agent(actor):
-        return "triage"
-    if kind == "implementation" and has_implemented_by(links):
+    """The lifecycle label `create` opens an issue at (R-ISSUE-008 C3): `triage` for every
+    issue, whoever files it, except that in an implementation project an agent's issue
+    filed with an `implemented-by` link opens at `implemented`, because the work already
+    exists. A complete issue is moved on at creation (`--label ready`), under the rules of
+    `issues label --set`."""
+    if is_agent(actor) and kind == "implementation" and has_implemented_by(links):
         return IMPLEMENTED_LABEL
-    if kind == "implementation" and issue_type == "bug":
-        return "triage"
-    return "under-review"
+    return "triage"
 
 
 def check_lifecycle_transition(current: str | None, new: str, actor: str,
