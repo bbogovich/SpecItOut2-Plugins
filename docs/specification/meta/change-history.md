@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.5.7 | 2026-12-14 | `ARCH.VAULT` | as built (#17): query engine split into modules behind the query.py façade (A-VAULT-3) |
 | 0.5.6 | 2026-12-14 | `ARCH.ISSUE` | refactor (#16): api.py split into _ctx, issue_write, queue_api and notes |
 | 0.5.5 | 2026-12-14 | `ARCH.LIFE` | as built (#19): lifecycle_common.py holds the shared helpers |
 | 0.5.4 | 2026-12-14 | `ARCH.LIFE` | as built (#15): lifecycle.py split into lifecycle_init, lifecycle_change and lifecycle_sources |

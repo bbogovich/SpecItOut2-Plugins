@@ -1,8 +1,8 @@
 ---
 title: "Architecture: SIO-Vault knowledge vault"
-spec_version: 0.2.0
+spec_version: 0.5.7
 status: draft
-updated: 2026-11-29
+updated: 2026-12-14
 page_id: ARCH.VAULT
 ---
 
@@ -98,12 +98,14 @@ Migrated from A-VAULT-2 of the earlier specification (SRC-17), extended with the
 Search, expansion, paths and routes, reading and the health reports. Every constant here (hop decay, context
 defaults, windows, boosts) records the measurement that set it in a code comment.
 
+The code is `query.py`, a façade that re-exports every name its importers use, over four modules (search, context, graph, read) and a leaf of shared helpers. Imports run one way: the leaf first, then search and read, then context and graph.
+
 **Level.** module · **Realizes.** F-VAULT-3, F-VAULT-4, F-VAULT-9 · **Decisions.** ADR-VAULT-3
 
 | | Statement |
 |---|---|
-| P1 | provides: `search`, `search_signal`, `recency_search`, `context`, `neighborhood`, `find_path`, `route` (`runtime/specitout/vault/query.py`) |
-| P2 | provides: `read_note`, `node_detail`, `list_tags`, `list_keywords`, `list_area`, `list_recent`, `stats`, `doctor`, `session_check`, `resolve_path` |
+| P1 | provides: `search`, `search_signal`, `recency_search`, `context`, `neighborhood`, `find_path`, `route` (`query_search.py`: `search`, `search_signal`, `recency_search`; `query_context.py`: `context`, `neighborhood`; `query_graph.py`: `find_path`, `route`; all re-exported by the façade `query.py`, which keeps every name its importers use) |
+| P2 | provides: `read_note`, `node_detail`, `list_tags`, `list_keywords`, `list_area`, `list_recent`, `stats`, `doctor`, `session_check`, `resolve_path` (`query_read.py`, also re-exported by `query.py`; `query_util.py` is the leaf the four share) |
 | P3 | provides: `brief_context` and `wants_brief` (`brief.py`) |
 | P4 | provides: `tree`, `schema`, `run_sql` (`inspection.py`) |
 | U1 | uses A-VAULT-2 — a read-only connection to the index |
@@ -432,4 +434,6 @@ kept for seven days.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5.7 | 2026-12-14 | as built (#17): the query engine is split into query_search, query_context, query_graph, query_read and a leaf query_util behind the query.py façade |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |

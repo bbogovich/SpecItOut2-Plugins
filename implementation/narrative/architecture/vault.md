@@ -21,7 +21,8 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `indexer.py` | A-VAULT-2 | Walk, parse, upsert nodes, edges, tags, keywords, projects, issues, full text; chunks via `vectors` |
 | `frontmatter.py`, `semantics.py`, `jscompat.py` | A-VAULT-2 | Front-matter subset of YAML, wikilinks, tags; the closed vocabulary; JS-compatible JSON, rounding and collation |
 | `db.py`, `pgstore.py`, `pgwire.py` | A-VAULT-2 | SQLite schema and migrations; PostgreSQL translation, full text and vectors; the protocol-3 client |
-| `query.py`, `brief.py`, `inspection.py` | A-VAULT-3 | Search, hybrid seeds, expansion, path, route, read, inventories, stats, doctor, session check; `--brief`; tree, schema, sql |
+| `query.py` (façade), `query_util.py`, `query_search.py`, `query_context.py`, `query_graph.py`, `query_read.py` | A-VAULT-3 | `query.py` re-exports every name its importers use; the leaf holds `with_db`, option and JSON helpers; search holds scope, full-text passes and the vector list; context holds hybrid seeds, rerank, `context`, `neighborhood`; graph holds path and route; read holds inventories, notes, stats, doctor. Imports run one way: util, then search and read, then context and graph |
+| `brief.py`, `inspection.py` | A-VAULT-3 | `--brief`; tree, schema, sql |
 | `capture.py`, `edit.py`, `meta.py`, `organize.py`, `staleness.py`, `projects.py` | A-VAULT-4 | Every write: capture, links, edit, meta, move, delete, merge, relink, inbox, terms, superseding, projects |
 | `vectors.py`, `enrich.py`, `enrich_prompt.md` | A-VAULT-5 | Chunks, the embedder client, thresholds, near-copy check, similar pairs, reranker; enrichment keys |
 | `querylog.py`, `telemetry.py`, `curation.py`, `proposals.py` | A-VAULT-6 | Query transactions and feedback; daily event log and publishing; the curation report; the proposals ledger |
@@ -41,13 +42,13 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `index_vault(cfg, full, paths, embedder, backfill)` | `indexer.py` | one transaction per note; whole-vault pass removes vanished notes and runs the vector catch-up |
 | `resolve_link(target, source, name_index)` | `indexer.py` | relative, path, suffix, file name, longest shared folder prefix (R-VAULT-004.C7) |
 | `RELATIONS`, `LEGACY_RELS`, `is_hub` | `semantics.py` | closed vocabulary with weight, inverse, group; hub rule (R-VAULT-008.C1) |
-| `_Scope` | `query.py` | exclusions, daily logs, keyword scope, hubs skipped (reported in `hubs_skipped`) |
-| `search` / `_search_pass` | `query.py` | bm25 AND then OR (or coverage), tag rows, exact file name, score factors (R-VAULT-007) |
-| `_hybrid_seeds_one` | `query.py` | full-text list (50) + vector list (300 hits, floor) fused by RRF k = 60; weak match; reranker |
-| `neighborhood` | `query.py` | best-first expansion, hop decay 0.6, `relates-to` cap 0.5, `--skip` (R-VAULT-009) |
-| `context` | `query.py` | recency branch for handoff questions, else hybrid seeds; expansion depth 1, limit 10; `next` |
-| `route` | `query.py` | Dijkstra on `−ln(weight × decay)`, `ROUTE_MIN_LINK` 0.6, `ROUTE_MIN_STRENGTH` 0.02 |
-| `read_note` | `query.py` | `[VAULT-START …]` fencing, `--section`, `--raw` hash |
+| `_Scope` | `query_search.py` | exclusions, daily logs, keyword scope, hubs skipped (reported in `hubs_skipped`) |
+| `search` / `_search_pass` | `query_search.py` | bm25 AND then OR (or coverage), tag rows, exact file name, score factors (R-VAULT-007) |
+| `_hybrid_seeds_one` | `query_context.py` | full-text list (50) + vector list (300 hits, floor) fused by RRF k = 60; weak match; reranker |
+| `neighborhood` | `query_context.py` | best-first expansion, hop decay 0.6, `relates-to` cap 0.5, `--skip` (R-VAULT-009) |
+| `context` | `query_context.py` | recency branch for handoff questions, else hybrid seeds; expansion depth 1, limit 10; `next` |
+| `route` | `query_graph.py` | Dijkstra on `−ln(weight × decay)`, `ROUTE_MIN_LINK` 0.6, `ROUTE_MIN_STRENGTH` 0.02 |
+| `read_note` | `query_read.py` | `[VAULT-START …]` fencing, `--section`, `--raw` hash |
 | `capture_note` | `capture.py` | routing, links check, near-copy check, write, backlinks, supersede, reindex, warnings |
 | `check_link_targets`, `_check_relates_to` | `capture.py` | R-VAULT-017.C1–C2, before any write |
 | `edit_note` | `edit.py` | hash check, link validation of added links only, near-copy check |
@@ -70,7 +71,7 @@ flowchart LR
     H[vault_hook.py session-start] -->|stats, vectors status| CLI
     A[agent] -->|context / capture / feedback| CLI[sio-vault cli.py]
   end
-  CLI -->|reads| Q[query.py]
+  CLI -->|reads| Q[query.py façade]
   CLI -->|writes| W[capture / edit / meta / organize]
   W -->|reindex paths| IX[indexer.py]
   IX --> DB[(index: SQLite or PostgreSQL)]
