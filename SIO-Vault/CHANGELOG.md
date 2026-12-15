@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.7 — 2026-12-14
+- **Refactor** (issue #17, A-VAULT-3; no behaviour or output change). The bundled runtime's `specitout/vault/query.py` (1805 lines) is split: `query_util.py` (leaf: `with_db`, option and JSON helpers, keyword lists), `query_search.py` (scope, full-text passes, recency and coverage, the vector candidate list), `query_read.py` (inventories, note reads, stats, doctor, path resolution), `query_context.py` (neighborhood, hybrid seeds, rerank, `context`) and `query_graph.py` (path, route); `query.py` (115 lines) re-exports every name its importers use. Imports run one way (util, then search and read, then context and graph).
+- Tests: unchanged; retrieval output verified byte-identical against the previous SIO-Vault build on a copy of the real index (context, search, neighborhood, node, read, path, route, recent, keywords, tags, area, projects, stats, with and without `--brief`, `--keyword`, `--project`).
+
 ## 0.13.6 — 2026-12-14
 - The bundled runtime carries the split of the issue client's `api.py` into `_ctx`, `issue_write`, `queue_api` and `notes` (issue #16, A-ISSUE-2, A-ISSUE-7; no behaviour change).
 

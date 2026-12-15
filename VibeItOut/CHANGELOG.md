@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.56 — 2026-12-14
+- **Refactor** (issue #17, A-VAULT-3; no behaviour or output change). The bundled runtime's `specitout/vault/query.py` (1805 lines) is split: `query_util.py` (leaf: `with_db`, option and JSON helpers, keyword lists), `query_search.py` (scope, full-text passes, recency and coverage, the vector candidate list), `query_read.py` (inventories, note reads, stats, doctor, path resolution), `query_context.py` (neighborhood, hybrid seeds, rerank, `context`) and `query_graph.py` (path, route); `query.py` (115 lines) re-exports every name its importers use. Imports run one way (util, then search and read, then context and graph).
+- Tests: unchanged; retrieval output verified byte-identical against the previous SIO-Vault build on a copy of the real index (context, search, neighborhood, node, read, path, route, recent, keywords, tags, area, projects, stats, with and without `--brief`, `--keyword`, `--project`).
+
 ## 0.1.0-proposal.55 — 2026-12-14
 - **Refactor** (issue #16, A-ISSUE-2, A-ISSUE-7; no behaviour, output, option, route, stored-file, commit-message or error-text changes). The bundled issue client's `runtime/specitout/issues/api.py` (1414 lines) is split: `_ctx.py` (`Context` and the helpers the others share), `issue_write.py` (create, comment, label, edit, edit_comment, close, reopen), `queue_api.py` (the work queue: queue, queue_check, enqueue, dispatch, start, finish, cancel, resume) and `notes.py` (page notes); `api.py` (275 lines) keeps the reads, label provisioning and sync and re-exports every name it had, so `sio.py`, the HTTP server, `migrate.py` and the tests call `api.<name>` unchanged. The imports run one way (`_ctx` to `issue_write` to `queue_api` and `notes` to `api`); no module imports `api`.
 - Tests: unchanged; verified against the previous build by running both clients on copies of an issues branch (outputs and branch contents identical).
