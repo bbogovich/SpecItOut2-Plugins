@@ -48,6 +48,24 @@ def text_lines(p: Path) -> list[str] | None:
     return raw.decode("utf-8", "replace").splitlines()
 
 
+_IMPORT_RES = [re.compile(x) for x in (
+    r"import\s+(?!\()\S.*",                              # Python, Java, Kotlin, Swift, Go, JS/TS: `import …`
+    r"from\s+\S+\s+import\s+\S.*",                        # Python
+    r"#\s*(include|import)\b\s*\S.*",                       # C, C++, Objective-C
+    r"@import\s+\S.*",                                    # CSS, Objective-C
+    r"using\s+(static\s+)?(\w+\s*=\s*)?[\w.:<>,]+\s*;",      # C#: a namespace, not a `using (…)` block or declaration
+    r"(pub(\([\w: ]+\))?\s+)?use\s+[\w:{}*, ]+;",           # Rust
+)]
+
+
+def is_import_line(line: str) -> bool:
+    """R-VIBE-014 C12: a complete one-line import statement, which is not duplicated code."""
+    s = line.strip()
+    if any(s.count(a) != s.count(b) for a, b in ("()", "{}", "[]")):
+        return False
+    return any(r.fullmatch(s) for r in _IMPORT_RES)
+
+
 def duplicates(files: dict[str, list[str]], window: int) -> tuple[int, list[str]]:
     """Duplicated blocks by normalized-line hashing: runs of `window` consecutive meaningful lines that
     occur in more than one place. Each duplicated run counts once per copy."""
@@ -56,7 +74,7 @@ def duplicates(files: dict[str, list[str]], window: int) -> tuple[int, list[str]
         keep = []
         for i, ln in enumerate(lines, 1):
             s = re.sub(r"\s+", " ", ln.strip())
-            if len(s) >= 4 and re.search(r"\w", s):
+            if len(s) >= 4 and re.search(r"\w", s) and not is_import_line(s):
                 keep.append((i, s))
         norm[f] = keep
     where: dict[str, list[tuple[str, int]]] = {}
@@ -103,7 +121,9 @@ def code_signals(proto: Proto, cfg: dict, run_tests: bool = False) -> dict:
     def limit(f: str) -> int:
         return max([int(n) for g, n in limits.items() if fnmatch.fnmatchcase(f, g)], default=cfg["large_file_lines"])
     large = sorted(([f, len(ls)] for f, ls in code.items() if len(ls) > limit(f)), key=lambda x: -x[1])
-    dups, dup_ex = duplicates({f: code[f] for f in src}, int(cfg["dup_window"]))
+    excl = cfg.get("dup_exclude") or []   # globs: copies kept on purpose, left out of the duplicate count only
+    dups, dup_ex = duplicates({f: code[f] for f in src if not any(fnmatch.fnmatchcase(f, g) for g in excl)},
+                              int(cfg["dup_window"]))
     todo = sum(len(re.findall(r"\b(TODO|FIXME|XXX|HACK)\b", ln)) for ls in code.values() for ln in ls)
     test_info: dict = {"files": len(tests), "source_files": len(src),
                        "ratio": round(len(tests) / len(src), 2) if src else None}

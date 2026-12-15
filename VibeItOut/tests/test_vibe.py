@@ -305,7 +305,39 @@ class VibeFlow(unittest.TestCase):
         _, h = self.sio("health")
         self.assertNotIn("src/acme/a.py", [f for f, _ in h["large_files"]])
         self.assertIn("untested_requirements", h)
+        # dup_exclude (R-VIBE-014 C10, C11): an excluded file leaves only the duplicate count
+        def health_with(**th):
+            m["health"]["thresholds"] = th
+            (self.repo / ".specitout" / "sdd.json").write_text(json.dumps(m, indent=2) + "\n")
+            return self.sio("health")[1]
+        h = health_with(dup_exclude=["src/acme/a.py"])
+        self.assertEqual(h["duplicate_blocks"], 0)
+        self.assertEqual(h["duplicate_examples"], [])
+        h = health_with(dup_exclude=["src/other/*"])
+        self.assertGreaterEqual(h["duplicate_blocks"], 2)
+        n = health_with()["tests"]["source_files"]
+        h = health_with(dup_exclude=["src/acme/a.py"], large_file_lines=5, large_red=1)
+        self.assertEqual(h["tests"]["source_files"], n)
+        self.assertIn("src/acme/a.py", [f for f, _ in h["large_files"]])
         self.git(self.repo, "checkout", "-q", ".specitout/sdd.json")
+
+    def test_10b_import_lines_are_not_duplicated_code(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import vibe_health
+        imports = [f"import module_{i}" for i in range(8)]
+        code = [f"total_{i} = compute_value(items, index={i})" for i in range(8)]
+        self.assertEqual(vibe_health.duplicates({"a.py": imports + ["x = 1"], "b.py": imports + ["y = 2"]}, 6)[0], 0)
+        self.assertEqual(vibe_health.duplicates({"a.py": code + ["x = 1"], "b.py": code + ["y = 2"]}, 6)[0], 2)
+        for ln in ("import os", "import os, sys as s", "from a.b import c", "from a import (b)", "import {a, b} from 'x';",
+                   "import x from 'y'", "import 'x';", "import * as x from \"y\"", "import java.util.*;",
+                   "import Foundation", "#include <stdio.h>", "#import \"A.h\"", "@import url(\"a.css\");",
+                   "using System.Linq;", "using static System.Math;", "using A = B.C;", "use std::io;",
+                   "pub use crate::a::{b, c};", "  from x import y  "):
+            self.assertTrue(vibe_health.is_import_line(ln), ln)
+        for ln in ("important = 1", "using (var f = Open())", "using (var f = Open()) {", "using var f = Open();",
+                   "user = load()", "import (", "from x import (", "import {", "const x = import('y')",
+                   "import_all()", "usage = 1"):
+            self.assertFalse(vibe_health.is_import_line(ln), ln)
 
     def set_health(self, audit_every=10, **thresholds):
         m = json.loads((self.repo / ".specitout" / "sdd.json").read_text())

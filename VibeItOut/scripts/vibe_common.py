@@ -19,7 +19,7 @@ HEALTH_DEFAULTS = {
     "audit_every": 10, "churn_window": 40, "churn_hot_share": 0.25, "churn_hot_min": 5,
     "large_file_lines": 800, "large_red": 3, "dup_window": 6, "dup_amber": 5, "dup_red": 20,
     "todo_amber": 25, "todo_red": 75, "test_ratio_min": 0.25, "suspects_amber": 1,
-    "unstable_changes": 5, "large_file_limits": {}, "untested_amber": 1,
+    "unstable_changes": 5, "large_file_limits": {}, "untested_amber": 1, "dup_exclude": [],
 }
 
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.58 — 2026-12-15
+- **Feature** (issue #21, F-VIBE-6 AC7 and AC8, R-VIBE-014 C5, C10, C11, C12, R-VIBE-016 C1). `vio health` gets `dup_exclude` (a list of globs, default `[]`, in `health.thresholds` or directly under `health`): a matching source file is left out of the duplicate count and its examples only; every other signal still reads it. Import lines (`import …`, `from … import …`, `#include`, `#import`, `@import`, `using <name>;`, `use <path>;`, one line each) no longer count as meaningful lines of a duplicated block; a C# `using (…)` block and lines that merely start with those letters are code.
+- Tests: `test_10_health_thresholds_from_manifest` extended (TC-4), `test_10b_import_lines_are_not_duplicated_code` added (TC-5).
+
 ## 0.1.0-proposal.57 — 2026-12-14
 - **Refactor** (issue #20, A-VAULT-3; no behaviour change). The docstring of the bundled runtime's `specitout/vault/query.py` no longer quotes the hybrid label's source text; the label is built in `query_search.py`, and its test now reads that module.
 - **Refactor** (issue #18; no shipped change). Its build step shares `build_common.py` with SpecItOut's; see SpecItOut 2.0.0-proposal.58. Generated agents and skills are byte-identical apart from the version strings.
