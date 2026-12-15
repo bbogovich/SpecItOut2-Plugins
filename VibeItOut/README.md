@@ -26,7 +26,8 @@ bin/vio           OWN dispatcher: run|commit|health|graduate and init --layout p
                   other lifecycle verbs → scripts/lifecycle.py; templates; everything else → scripts/issues.py
 bin/vio-*         shared (bin/sio-* renamed by the build): vio-docs, vio-policy, vio-delegate, vio-cost, _py.sh
 lib/              shared: sio_docs.py · built: specitout/ (issue and vault clients, from ../runtime)
-scripts/          OWN: vibe.py, issues.py (the issue-client shim); build_vibeitout.py (source only)
+scripts/          OWN: vibe.py (run, commit, hooks, parser), vibe_init.py, vibe_health.py, vibe_graduate.py,
+                  vibe_common.py (shared plumbing), issues.py (the issue-client shim); build_vibeitout.py (source only)
                   shared: lifecycle.py, templates.py, policy.py, cost.py, delegate.py
 hooks/            hooks.json (shared: the policy guard) · vibe-hooks.json (OWN: session line, worktree guard)
 policies/         OWN: vibe-flow, vibe-queue, vibe-audit, graduation · shared: the common topics + impl-*

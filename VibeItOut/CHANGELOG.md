@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.51 — 2026-12-14
+- **Refactor** (issue #13, A-VIBE-1; no behaviour, output or command line changes). `scripts/vibe.py` (1270 lines) is split along its command seams: `vibe_init.py` (`vio init`, its templates), `vibe_health.py` (`vio health`, the code signals, `since_audit`), `vibe_graduate.py` (`vio graduate`) and `vibe_common.py` (errors, `emit`, git and tool helpers, `Proto`, `find_proto`, `dirty`, `source_record`). `vibe.py` keeps run control, `commit`, the hooks and the parser. `bin/vio` and the hooks still call `scripts/vibe.py`.
+- Tests: `tests/test_vibe.py` unchanged.
+
 ## 0.1.0-proposal.50 — 2026-12-14
 - **Audit workflow** (issue #11, R-VIBE-024 C12). `vibe-audit` files one audit issue and gives its number to every auditor; none files its own (`definition-auditor` and `design-auditor` no longer say to). `code-auditor` only reads code and runs alongside the others; the four that commit share one docs worktree and run one after another: definition, design, specification, site. The skill closes the issue at the end; the policy no longer says the auditors run in parallel and names the `patch` release of an audit's corrections (versioning).
 - **Prototype-only wording**: `issues-client` no longer mentions the `implemented-by` link opening at `implemented`, and `agent-contract` rule 10 says a prototype has no reviewer agents.
