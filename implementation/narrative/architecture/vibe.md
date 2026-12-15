@@ -29,9 +29,9 @@ Realizes **A-VIBE-1** – **A-VIBE-5**, stores **M-VIBE-1** – **M-VIBE-3**; re
 | `Refusal`, `Usage`, `emit`, `main` | One JSON document per call; refusal → exit 1, usage → exit 2 (R-VIBE-023). |
 | `run`, `git`, `ident`, `docs_tool`, `client` | Subprocess helpers: git with a fallback identity (R-VIBE-002.C7), `vio-docs`, and the issue client parsed as JSON. |
 | `cmd_init`, `ns_impl`, `tier_template`, `vio_text`, `docs_config`, `site_yml`, `merged_settings`, `on_github`, `source_record` | Initialization and adoption (R-VIBE-001 – R-VIBE-006). `vio_text` rewrites `sio…` command names in shared templates to `vio…`. |
-| `cmd_run`, `run_next`, `dispatch`, `deps_done`, `queue_summary` | Run control (R-VIBE-007 – R-VIBE-009). |
+| `cmd_run`, `run_next`, `dispatch`, `deps_done`, `queue_summary` | Run control (R-VIBE-007 – R-VIBE-009). `play --allow-red` records `allow_red` in the run state (dropped when a new run id starts); `run_next` passes over ready features (type `feature`, no `refactor` label) while `code_signals` is red, computing it lazily and without the tests, and answers `held_by_health`, `signals` and `override` when only those are ready (R-VIBE-008.C9 – C11). |
 | `cmd_commit`, `selected`, `stage`, `commit_lock`, `rel_to`, `issue_refs`, `NEVER_STAGED`, `DOC_PATH` | Linked commits (R-VIBE-010 – R-VIBE-013). |
-| `cmd_health`, `commits`, `since_audit`, `text_lines`, `duplicates`, `HEALTH_DEFAULTS`, `CODE_EXT`, `TEST_RE` | Health (R-VIBE-014 – R-VIBE-016). |
+| `code_signals`, `cmd_health`, `commits`, `since_audit`, `text_lines`, `duplicates`, `HEALTH_DEFAULTS`, `RANK`, `CODE_EXT`, `TEST_RE` | Health (R-VIBE-014 – R-VIBE-016). `code_signals` holds the code signals of R-VIBE-014 and their status (`code_status`); `cmd_health` adds the process and document signals, `audit_due` (R-VIBE-015.C9) and the `code_status` of `--mark-audit`. |
 | `cmd_graduate`, `readiness`, `freeze_tags`, `tag_exists` | Graduation (R-VIBE-017 – R-VIBE-019). |
 | `hook` | `session-start` line and `pre-tool` guard (R-VIBE-020, R-VIBE-021). |
 
@@ -108,10 +108,12 @@ run. `VibeItOut/scripts/build_vibeitout.py` checks the generated skills and agen
 - The worktree guard denies hand edits to the docs worktree's `requirements.txt` and `.github/workflows/`,
   which only `vio init` and `vio-docs build` then write.
 - No automated tests yet for the commit lock, the session-start line, `vio run next`'s no-issue
-  reasons, or the freeze refusals.
+  reasons other than `held_by_health`, or the freeze refusals.
+- `vibe.py` is over the 800-line limit; `code_signals` was split out of `cmd_health` so that `run_next` can use it.
 
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.0.7 | 2026-12-14 | `code_signals`, `audit_due`, `code_status`, `held_by_health` and `play --allow-red` described (#9) |

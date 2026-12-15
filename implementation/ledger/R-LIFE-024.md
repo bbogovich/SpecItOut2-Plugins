@@ -4,7 +4,7 @@ title: Skills and agents
 status: implemented
 version: 0.5.0
 date: 2026-12-14
-issue: 8
+issue: 9
 ---
 
 # R-LIFE-024 — Skills and agents
@@ -13,6 +13,7 @@ issue: 8
 
 | Version | Date | Status | Issue | Change in the code | Pages |
 |---|---|---|---|---|---|
+| 0.5.0 | 2026-12-14 | implemented | #9 | sdd-review-issues collects open issues at under-review (C16) | [Plugin packaging and shared infrastructure](../narrative/architecture/packaging.md) |
 | 0.5.0 | 2026-12-14 | implemented | #8 | skills name the session start's override instead of a model lookup (#8) | [Plugin packaging and shared infrastructure](../narrative/architecture/packaging.md) |
 | 0.3.0 | 2026-12-14 | implemented | #7 | sdd-implement and delegation policy as built (#7) | [Plugin packaging and shared infrastructure](../narrative/architecture/packaging.md) |
 | 0.3.0 | 2026-12-14 | implemented | #3 | Model, effort and window table in the registry; forked sdd-trace and sdd-build; review-issues routing | [Plugin packaging and shared infrastructure](../narrative/architecture/packaging.md) |

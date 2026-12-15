@@ -39,6 +39,7 @@ subcommand, or `python -m specitout.sio` (the issue client) for anything else (R
 | `cmd_init` | lifecycle | builds a `{repository: {path: text}}` plan, prints it (dry run) or writes it, scaffolds, commits, adds the docs worktree, builds sites, joins a shared design, ingests the brief |
 | `cmd_context` | lifecycle | issue + `sio-docs lens`/`show` per spec reference (R-LIFE-009) |
 | `cmd_change`, `drafts` | lifecycle | the change-control steps (R-LIFE-010 – R-LIFE-012) |
+| `change_gate`, `pending_tiers`, `GATE_KEY`, `GATE_RANK` | lifecycle | the approval gate of `change apply`: the tiers holding a pending record (`version: pending`) or a draft item are found in each tier's source; each takes `review.define`, `design` or `specify`, else `default`, else the preset's; the strictest wins; an unknown value, no pending tier or a record outside every tier's source gives `required` (R-LIFE-012.C2). A prototype is not gated. |
 | `file_intake`, `changed_items`, `no_ui` | lifecycle | handoff and reconcile intake issues (R-LIFE-013) |
 | `source_dir`, `write_source`, `extract`, `_xlsx`, `_xml_paras`, `office_media`, `iwork_assets` | lifecycle | sources and extraction (R-LIFE-014, R-LIFE-015) |
 | `catalogue`, `context`, `fill`, `render`, `merge`, `merge_lines`, `gitignore`, `settings`, `match` | templates | R-LIFE-004, R-LIFE-005 |
@@ -94,10 +95,10 @@ each result is reported in `scaffold_run`.
 
 ## Tests
 
-`SpecItOut/tests/test_init_layouts.py`, `test_init_design.py`, `test_templates.py`, `test_proto.py`,
+`SpecItOut/tests/test_change_gate.py` (the gate per tier, R-LIFE-012 TC-2), `SpecItOut/tests/test_init_layouts.py`, `test_init_design.py`, `test_templates.py`, `test_proto.py`,
 `test_launchers.py`, `test_stages.py` (skipped unless `SPECITOUT_EXAMPLES` points at the example projects), and
 `VibeItOut/tests/test_vibe.py` for sources in a prototype's docs worktree. `sio env`, `sio context`, `sio change
-start|record|validate|apply`, `sio reconcile` and `publish_pages.sh` have no automated test.
+start|record|validate` and the rest of `apply` (release, merge, tag), `sio reconcile` and `publish_pages.sh` have no automated test.
 
 ## Known debt
 
@@ -116,3 +117,4 @@ start|record|validate|apply`, `sio reconcile` and `publish_pages.sh` have no aut
 | Version | Date | Change |
 |---|---|---|
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.0.7 | 2026-12-14 | `change apply` gate per tier (#9) |

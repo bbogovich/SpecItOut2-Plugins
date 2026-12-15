@@ -135,3 +135,4 @@ The plugin tests run against the staged plugin during `./build.sh`; `runtime/tes
 | 0.2.0 | 2026-11-29 | Page created |
 | 0.0.2 | 2026-12-14 | Cost recorder symbols and tests as built (#2) |
 | 0.0.6 | 2026-12-14 | Policy guard: load-only exemption, compaction in subagents, `profiles`, model rule, `cost` and `forge` topics, audit of governed commands (#8) |
+| 0.0.7 | 2026-12-14 | `sdd-review-issues` collects `under-review` issues; `vibe-run` and `vibe-audit` wording for `held_by_health` and `audit_due` (#9) |

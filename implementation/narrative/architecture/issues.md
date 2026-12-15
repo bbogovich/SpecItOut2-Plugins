@@ -37,7 +37,7 @@ The policy agents follow is `shared/policies/issues-client.md` (`vio-policy need
 
 | Function | Notes |
 |---|---|
-| `api.create` | validates actor, title, type for kind; `migrate.require_decided`; spec refs (R-ISSUE-008.C2); `starting_label`, then an optional move to a given label; on a forge `client.create_issue` first, then the file with a baseline and `mark_written`, then `_push_issue` |
+| `api.create` | `milestone` (R-ISSUE-008.C12); validates actor, title, type for kind; `migrate.require_decided`; spec refs (R-ISSUE-008.C2); `starting_label`, then an optional move to a given label; on a forge `client.create_issue` first, then the file with a baseline and `mark_written`, then `_push_issue` |
 | `api._mutate_local` | the write template: lock → read → `sync.prepare_write` → change → `modified`/`modified-by` → `mark_written` → commit → `_reindex_one` → optional `after` (outcome finish) → unlock → push |
 | `api._queue_guard` | R-ISSUE-017.C1; called by `label`, `edit`, `close`, `reopen` |
 | `api._finish_on_outcome` | R-ISSUE-018.C5, under the label write's lock |
@@ -103,7 +103,7 @@ raising.
 ## Tests
 
 `runtime/tests/test_issues_local.py` (store, enforcement, CLI contract), `test_issues_spec14.py` (kinds,
-labels, feedback, anchors, notes), `test_issues_spec22.py` (starting labels, `approved`, `implemented`),
+labels, feedback, anchors, notes), `test_issues_spec22.py` (starting labels, `approved`, `implemented`, `create --milestone`),
 `test_issues_spec124.py` (unsupported backend, settle on read, commit indicator, notes on implementation
 sites), `test_issues_priority.py`, `test_issues_tiers.py`, `test_issues_queue.py`, `test_issues_planned.py`,
 `test_issues_forge.py` (GitHub and Gitea against a stub forge), `test_issues_sync.py`,
@@ -115,8 +115,8 @@ sites), `test_issues_priority.py`, `test_issues_tiers.py`, `test_issues_queue.py
 - The forge clients and sync are exercised only against a stub forge (`UNVERIFIED AGAINST REAL SERVERS` in
   `forge.py` and `sync.py`); there is no rate-limit or `Retry-After` handling beyond a 1 s pause between
   migration creations on GitHub.
-- `under-review` is still the agent's starting label and a review outcome, although
-  `shared/policies/issues-client.md` lists it as retired.
+- `under-review` is no longer set at creation (`model.starting_label` gives `triage`, or `implemented` for an agent's
+  `implemented-by` link) but stays a valid label, a review outcome in `workqueue`, and collected by `sdd-review-issues`.
 - `workqueue.ACTION_OUTCOMES` and `LATER` carry a `verify` action that `ACTIONS` does not offer.
 - The HTTP API's `POST /issues` and `PATCH /issues/{n}` do not pass `priority` or `depends_on`, and
   `GET /issues` ignores the `priority` and `sync` filters the CLI has.
@@ -130,3 +130,4 @@ sites), `test_issues_priority.py`, `test_issues_tiers.py`, `test_issues_queue.py
 | Version | Date | Change |
 |---|---|---|
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.0.7 | 2026-12-14 | Starting label and `create --milestone` as built (#9) |

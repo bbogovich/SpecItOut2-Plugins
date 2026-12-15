@@ -4,7 +4,18 @@
 
 Specification .. A requirement is **outdated** when the specification changed it after the version recorded here; `vio-docs ledger diff <ID>` shows the clauses to apply.
 
-## Implemented (164)
+## Changes pending (6)
+
+| Requirement | Title | Implemented | Specification | Date | Issue |
+|---|---|---|---|---|---|
+| R-LIFE-021 | Global configuration | 0.3.0 | 0.5.0 | 2026-12-14 | #4 |
+| R-LIFE-025 | Host files and setup check | 0.2.0 | 0.5.0 | 2026-11-29 |  |
+| R-PLUG-003 | VibeItOut command renaming | 0.2.0 | 0.5.0 | 2026-11-29 |  |
+| R-PLUG-011 | Launchers and the sio dispatcher | 0.2.0 | 0.5.0 | 2026-11-29 |  |
+| R-PLUG-013 | Setup check and the global context block | 0.2.0 | 0.5.0 | 2026-11-29 |  |
+| R-VAULT-002 | Policies, skills and agents | 0.4.1 | 0.5.0 | 2026-12-14 | #3 |
+
+## Implemented (158)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -42,7 +53,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-ISSUE-003 | Command-line output contract | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-ISSUE-006 | The issues branch store | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-ISSUE-007 | Loopback HTTP API | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-ISSUE-008 | Creation and approval gates | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-ISSUE-008 | Creation and approval gates | 0.5.0 | 0.5.0 | 2026-12-14 | #9 |
 | R-ISSUE-009 | Issue types and lifecycle labels per kind | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-ISSUE-010 | Topical labels and forge label provisioning | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-ISSUE-011 | Human comments are feedback on document-tier issues | 0.2.0 | 0.2.0 | 2026-11-29 |  |
@@ -73,7 +84,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-LIFE-009 | Issue context bundle | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-LIFE-010 | Change start and record | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-LIFE-011 | Change validate and outside drafts | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-LIFE-012 | Change apply | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-LIFE-012 | Change apply | 0.5.0 | 0.5.0 | 2026-12-14 | #9 |
 | R-LIFE-013 | Handoff and reconcile | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-LIFE-014 | Source records and ingest batches | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-LIFE-015 | Document text extraction and assets | 0.2.0 | 0.2.0 | 2026-11-29 |  |
@@ -82,36 +93,31 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-LIFE-018 | Release readiness and release record | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-LIFE-019 | Specification coverage | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-LIFE-020 | Queue plan in waves | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-LIFE-021 | Global configuration | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-LIFE-022 | Graduated prototype status | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-LIFE-023 | Prototype evidence and coverage | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-LIFE-024 | Skills and agents | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-LIFE-025 | Host files and setup check | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-LIFE-024 | Skills and agents | 0.5.0 | 0.5.0 | 2026-12-14 | #9 |
 | R-LIFE-026 | Command routing by project kind | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-LIFE-027 | Publishing the documentation site | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-LIFE-028 | Lifecycle policies | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-LIFE-028 | Lifecycle policies | 0.5.0 | 0.5.0 | 2026-12-14 | #8 |
 | R-PLUG-001 | Build sequence and failure handling | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-PLUG-002 | Staging a plugin from its folder and shared/ | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-PLUG-003 | VibeItOut command renaming | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-PLUG-004 | Policy registry merge | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-PLUG-005 | Stripping and validating the staged plugins | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-PLUG-006 | Release folders, immutable versions and current links | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-PLUG-007 | The generated marketplace | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-PLUG-008 | SpecItOut build step | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-PLUG-009 | VibeItOut build step | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-PLUG-008 | SpecItOut build step | 0.3.0 | 0.3.0 | 2026-12-14 | #3 |
+| R-PLUG-009 | VibeItOut build step | 0.3.0 | 0.3.0 | 2026-12-14 | #3 |
 | R-PLUG-010 | SIO-Vault build step | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-PLUG-011 | Launchers and the sio dispatcher | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-PLUG-012 | Routing commands by project kind | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-PLUG-013 | Setup check and the global context block | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-PLUG-014 | Client output contract | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-PLUG-015 | Printing policies on demand | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-PLUG-016 | Guarding commands | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-PLUG-017 | Guarding edits | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-PLUG-018 | Policy markers and hooks | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-PLUG-019 | Policy audit | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-PLUG-020 | Delegation modes and model lookup | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-PLUG-015 | Printing policies on demand | 0.5.0 | 0.5.0 | 2026-12-14 | #8 |
+| R-PLUG-016 | Guarding commands | 0.5.0 | 0.5.0 | 2026-12-14 | #8 |
+| R-PLUG-017 | Guarding edits | 0.5.0 | 0.5.0 | 2026-12-14 | #8 |
+| R-PLUG-018 | Policy markers and hooks | 0.5.0 | 0.5.0 | 2026-12-14 | #8 |
+| R-PLUG-019 | Policy audit | 0.5.0 | 0.5.0 | 2026-12-14 | #8 |
+| R-PLUG-020 | Delegation modes and model lookup | 0.3.0 | 0.3.0 | 2026-12-14 | #7 |
 | R-PLUG-021 | External delegation runs | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-PLUG-022 | Recording and reporting token cost | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-PLUG-022 | Recording and reporting token cost | 0.4.0 | 0.4.0 | 2026-12-14 | #5 |
 | R-PLUG-023 | OpenCode installer | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-REF-001 | Building the library index | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-REF-002 | Sections from EPUB and PDF books | 0.2.0 | 0.2.0 | 2026-11-29 |  |
@@ -119,7 +125,6 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-REF-004 | Catalog, contents and reading | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-REF-005 | Output, statistics and summaries | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-001 | Session-start context and the end-of-turn nudge | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-002 | Policies, skills and agents | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-003 | Every command prints one JSON object | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-004 | Note format and the closed relation vocabulary | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-005 | The index is derived, and incremental | 0.2.0 | 0.2.0 | 2026-11-29 |  |
@@ -154,16 +159,16 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VIBE-004 | Session files: settings, CLAUDE.md and .gitignore | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-005 | Pages workflow and the developer's description | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-006 | Adopting an existing repository | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VIBE-007 | Run state transitions | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VIBE-008 | Choosing the next issue | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-VIBE-007 | Run state transitions | 0.5.0 | 0.5.0 | 2026-12-14 | #9 |
+| R-VIBE-008 | Choosing the next issue | 0.5.0 | 0.5.0 | 2026-12-14 | #9 |
 | R-VIBE-009 | Run status | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VIBE-010 | Commit preconditions and refusals | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-VIBE-010 | Commit preconditions and refusals | 0.3.0 | 0.3.0 | 2026-12-14 | #1 |
 | R-VIBE-011 | Commit order and trailers | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VIBE-012 | Commit path selection | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-VIBE-012 | Commit path selection | 0.3.0 | 0.3.0 | 2026-12-14 | #1 |
 | R-VIBE-013 | Commit lock | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-014 | Health: code signals | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VIBE-015 | Health: document and process signals | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VIBE-016 | Health: configuration, test run and audit mark | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-VIBE-015 | Health: document and process signals | 0.5.0 | 0.5.0 | 2026-12-14 | #9 |
+| R-VIBE-016 | Health: configuration, test run and audit mark | 0.5.0 | 0.5.0 | 2026-12-14 | #9 |
 | R-VIBE-017 | Graduation readiness check | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-018 | Freezing a prototype | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-019 | Initializing the SpecItOut repositories | 0.2.0 | 0.2.0 | 2026-11-29 |  |
@@ -171,4 +176,4 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VIBE-021 | Worktree guard | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-022 | Verb routing in bin/vio | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-023 | Output, exit codes and project discovery | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VIBE-024 | Skills and agents | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-VIBE-024 | Skills and agents | 0.5.0 | 0.5.0 | 2026-12-14 | #9 |
