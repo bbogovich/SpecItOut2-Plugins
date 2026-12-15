@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.0-proposal.53 — 2026-12-14
+- **Refactor** (issue #14, A-DOCS-1..4; no behaviour, output, file format or hash changes). `lib/sio_docs.py` (2165 lines) is split along its section banners: `sio_items.py` (front matter, clauses, State/Item, bundle), `sio_changes.py` (change records), `sio_tiers.py` (tiers, pins, item loading, replay, change sets), `sio_build.py` (rendering, page plan, diagrams, build, check) and `sio_ledger.py` (the implementation ledger). `sio_docs.py` keeps the authoring and release commands, the parser and `main`, and re-exports the public names of the others, so `sio-docs`, `lifecycle.py` and `promote.py` are called as before.
+- Tests: unchanged.
 ## 2.0.0-proposal.52 — 2026-12-14
 - **Shared policies** (issue #11): `agent-contract` rule 10 (a reviewer's second failure) and `issues-client`'s `implemented-by` starting-label sentence are now marked as SpecItOut-only passages; the text SpecItOut ships is unchanged apart from line breaks.
 

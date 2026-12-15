@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-proposal.52 — 2026-12-14
+- **Refactor** (issue #14, A-DOCS-1..4; no behaviour, output, file format or hash changes). The shared `lib/sio_docs.py` (2165 lines) is split into `sio_items.py`, `sio_changes.py`, `sio_tiers.py`, `sio_build.py` and `sio_ledger.py`, with `sio_docs.py` as the entry point (`vio-docs`); see SpecItOut 2.0.0-proposal.53.
+- Tests: `tests/test_vibe.py` unchanged.
 ## 0.1.0-proposal.51 — 2026-12-14
 - **Refactor** (issue #13, A-VIBE-1; no behaviour, output or command line changes). `scripts/vibe.py` (1270 lines) is split along its command seams: `vibe_init.py` (`vio init`, its templates), `vibe_health.py` (`vio health`, the code signals, `since_audit`), `vibe_graduate.py` (`vio graduate`) and `vibe_common.py` (errors, `emit`, git and tool helpers, `Proto`, `find_proto`, `dirty`, `source_record`). `vibe.py` keeps run control, `commit`, the hooks and the parser. `bin/vio` and the hooks still call `scripts/vibe.py`.
 - Tests: `tests/test_vibe.py` unchanged.
