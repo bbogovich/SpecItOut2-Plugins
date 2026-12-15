@@ -1,6 +1,6 @@
 ---
 title: "Features: VibeItOut prototyping"
-def_version: 0.5.0
+def_version: 0.6.0
 status: draft
 updated: 2026-12-15
 page_id: FEAT.VIBE
@@ -124,8 +124,10 @@ skills and agents can parse results without guessing.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6.0 | 2026-12-15 | import lines are not duplicated code (#21) |
 | 0.5.0 | 2026-12-15 | dup_exclude leaves copies kept on purpose out of the duplicate count (#21) |
 | 0.4.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.0 | 2026-12-15 | dup_exclude leaves copies kept on purpose out of the duplicate count (#21) |
 | 0.4.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.2.0 | 2026-11-29 | Page created |

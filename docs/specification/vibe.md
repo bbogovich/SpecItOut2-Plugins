@@ -1,6 +1,6 @@
 ---
 title: "VibeItOut prototyping"
-spec_version: 0.6.0
+spec_version: 0.7.0
 status: draft
 updated: 2026-12-15
 page_id: VIBE.1
@@ -132,6 +132,10 @@ so they work for any prototype. Only these code signals can turn health red (ADR
 `dup_exclude` is for copies kept on purpose. An excluded file is not compared at all, so a copy of its text in
 a file that is not excluded is not counted either: keep the globs narrow.
 
+Files that use the same libraries begin with the same import lines; that is no copy worth removing, so import
+lines are skipped before runs are compared. The rule reads one line at a time: the inner lines of an import
+list spread over several lines still count.
+
 ---
 
 ### R-VIBE-015 — Health: document and process signals
@@ -207,11 +211,13 @@ in the policies (A-VIBE-5).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.7.0 | 2026-12-15 | import lines are not duplicated code (#21) |
 | 0.6.0 | 2026-12-15 | dup_exclude leaves copies kept on purpose out of the duplicate count (#21) |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built; audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19); vio commit with one side named commits only that side (SRC-20) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.6.0 | 2026-12-15 | dup_exclude leaves copies kept on purpose out of the duplicate count (#21) |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built; audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19); vio commit with one side named commits only that side (SRC-20) |

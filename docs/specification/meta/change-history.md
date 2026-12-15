@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.7.0 | 2026-12-15 | `VIBE.1` | import lines are not duplicated code (#21) |
 | 0.6.1 | 2026-12-15 | `ARCH.VAULT` | as built (#22): the evaluation scripts' shared helper is listed under A-VAULT-6 |
 | 0.6.0 | 2026-12-15 | `VIBE.1` | dup_exclude leaves copies kept on purpose out of the duplicate count (#21) |
 | 0.5.9 | 2026-12-14 | `ARCH.VAULT` | A-VAULT-3 as built: where the hybrid label is built (#20) |

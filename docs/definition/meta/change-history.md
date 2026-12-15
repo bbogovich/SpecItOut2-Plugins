@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.6.0 | 2026-12-15 | `FEAT.VIBE` | import lines are not duplicated code (#21) |
 | 0.5.0 | 2026-12-15 | `FEAT.VIBE` | dup_exclude leaves copies kept on purpose out of the duplicate count (#21) |
 | 0.4.1 | 2026-12-14 |  | definition audit: suspects settled (#12) |
 | 0.4.0 | 2026-12-14 | `FEAT.LIFE`, `FEAT.PLUG`, `FEAT.VIBE` | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |

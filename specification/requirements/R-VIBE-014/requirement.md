@@ -2,15 +2,15 @@
 id: R-VIBE-014
 title: "Health: code signals"
 status: active
-version: 0.6.0
-rev: 1
+version: 0.7.0
+rev: 2
 page: VIBE.1
 slot: reqs
 order: 14
-source: [F-VIBE-6, SRC-22]
+source: [F-VIBE-6, SRC-22, SRC-23]
 constrained_by: [ADR-VIBE-3]
 reverse_engineered: true
-hash: 3fd80d2bee93
+hash: 03876bb674b4
 ---
 
 C1: `vio health` MUST read as code the files tracked on main whose extension is in its code list (among them `.py`, `.swift`, `.js`, `.ts`, `.c`, `.cpp`, `.cs`, `.java`, `.kt`, `.go`, `.rs`, `.rb`, `.php`, `.sh`, `.css`, `.html`, `.sql`), skipping files over 2,000,000 bytes and files with a NUL byte in their first 8192 bytes.
@@ -24,3 +24,4 @@ C8: With `--run-tests`, a failing test command MUST be red.
 C9: The status MUST be `red` when a red signal holds, else `amber` when an amber signal holds, else `green`; `advice` MUST join the signals' texts with `; `, or be "nothing to do".
 C10: A source file whose path matches a `dup_exclude` glob, by the same matching as `large_file_limits`, MUST be left out of the duplicate count of C5 and its examples.
 C11: A source file matching a `dup_exclude` glob MUST still count for every other signal.
+C12: An import line MUST NOT be a meaningful line of C5: a line that, whitespace trimmed, is a one-line `import …`, `from … import …`, `#include …`, `#import …`, `@import …`, `using <name>;` or `use <path>;` statement.
