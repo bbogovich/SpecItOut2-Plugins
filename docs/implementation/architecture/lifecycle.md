@@ -15,7 +15,10 @@ R-LIFE-028.
 
 | Module | Element | Responsibility |
 |---|---|---|
-| `shared/scripts/lifecycle.py` | A-LIFE-1 | `sio env`, `init`, `context`, `change`, `handoff`, `reconcile`, `source` |
+| `shared/scripts/lifecycle.py` | A-LIFE-1 | The entry point (201 lines): the parser and `main`, `env` and `cmd_context`, the helpers every command shares (`run`, `docs`, `sio`, `find_project`, `tier_roots`, `docs_root`, `is_prototype`). Imports the three modules below and re-exports their names, so `stages.py`, `promote.py`, the tests and VibeItOut's `vibe_init.py` and `vibe_graduate.py` still say `lifecycle.<name>`; when it runs as a script or is loaded by path it stands in for `lifecycle` while they import it |
+| `shared/scripts/lifecycle_init.py` | A-LIFE-1 | `sio init` (338 lines): `LAYOUTS`, `layout_where`, `wants_design`, `tier_config`, `tier_files`, the profile tables, `impl_plan`, `cmd_init` |
+| `shared/scripts/lifecycle_change.py` | A-LIFE-1 | `sio change`, `handoff`, `reconcile` (283 lines): `drafts`, the approval gate (`pending_tiers`, `change_gate`), `cmd_change`, `changed_items`, `file_intake`, `cmd_handoff`, `cmd_reconcile` |
+| `shared/scripts/lifecycle_sources.py` | A-LIFE-1 | `sio source` (231 lines): `next_n`, `write_source`, the extractors (`extract`, `_xlsx`, `_xml_paras`, `office_media`, `iwork_assets`), `source_dir`, `cmd_source` |
 | `shared/scripts/templates.py`, `shared/templates/implementation/` | A-LIFE-2 | `sio templates`; rendering for init |
 | `SpecItOut/scripts/stages.py` | A-LIFE-3 | `sio items`, `correct`, `release`, `coverage`, `plan`, `config` |
 | `SpecItOut/scripts/promote.py` | A-LIFE-4 | `sio proto status`, `evidence`, `coverage` |
@@ -33,15 +36,15 @@ subcommand, or `python -m specitout.sio` (the issue client) for anything else (R
 |---|---|---|
 | `find_project` | lifecycle | nearest `.specitout/sdd.json`; a docs worktree maps to its main worktree via `git rev-parse --git-common-dir` (R-LIFE-008) |
 | `env` | lifecycle | the manifest as JSON; tier versions read from each `VERSION` |
-| `layout_where`, `LAYOUTS`, `wants_design` | lifecycle | tier placement (R-LIFE-001, R-LIFE-002) |
-| `tier_config`, `tier_files` | lifecycle | a tier's `docs.json` entry from `shared/templates/docs.<tier>.json`; its skeleton from `shared/templates/<tier>/` |
-| `impl_plan` | lifecycle | template choice, profiles (`KIND_PROFILE`, `LANGUAGE_PROFILE`, `PLATFORM_PROFILE`, `FRAMEWORK_PROFILE`), manifest block, ledger paths (R-LIFE-006) |
-| `cmd_init` | lifecycle | builds a `{repository: {path: text}}` plan, prints it (dry run) or writes it, scaffolds, commits, adds the docs worktree, builds sites, joins a shared design, ingests the brief |
+| `layout_where`, `LAYOUTS`, `wants_design` | lifecycle_init | tier placement (R-LIFE-001, R-LIFE-002) |
+| `tier_config`, `tier_files` | lifecycle_init | a tier's `docs.json` entry from `shared/templates/docs.<tier>.json`; its skeleton from `shared/templates/<tier>/` |
+| `impl_plan` | lifecycle_init | template choice, profiles (`KIND_PROFILE`, `LANGUAGE_PROFILE`, `PLATFORM_PROFILE`, `FRAMEWORK_PROFILE`), manifest block, ledger paths (R-LIFE-006) |
+| `cmd_init` | lifecycle_init | builds a `{repository: {path: text}}` plan, prints it (dry run) or writes it, scaffolds, commits, adds the docs worktree, builds sites, joins a shared design, ingests the brief |
 | `cmd_context` | lifecycle | issue + `sio-docs lens`/`show` per spec reference (R-LIFE-009) |
-| `cmd_change`, `drafts` | lifecycle | the change-control steps (R-LIFE-010 – R-LIFE-012) |
-| `change_gate`, `pending_tiers`, `GATE_KEY`, `GATE_RANK` | lifecycle | the approval gate of `change apply`: the tiers holding a pending record (`version: pending`) or a draft item are found in each tier's source; each takes `review.define`, `design` or `specify`, else `default`, else the preset's; the strictest wins; an unknown value, no pending tier or a record outside every tier's source gives `required` (R-LIFE-012.C2). A prototype is not gated. |
-| `file_intake`, `changed_items`, `no_ui` | lifecycle | handoff and reconcile intake issues (R-LIFE-013) |
-| `source_dir`, `write_source`, `extract`, `_xlsx`, `_xml_paras`, `office_media`, `iwork_assets` | lifecycle | sources and extraction (R-LIFE-014, R-LIFE-015) |
+| `cmd_change`, `drafts` | lifecycle_change | the change-control steps (R-LIFE-010 – R-LIFE-012) |
+| `change_gate`, `pending_tiers`, `GATE_KEY`, `GATE_RANK` | lifecycle_change | the approval gate of `change apply`: the tiers holding a pending record (`version: pending`) or a draft item are found in each tier's source; each takes `review.define`, `design` or `specify`, else `default`, else the preset's; the strictest wins; an unknown value, no pending tier or a record outside every tier's source gives `required` (R-LIFE-012.C2). A prototype is not gated. |
+| `file_intake`, `changed_items`, `no_ui` | lifecycle_change | handoff and reconcile intake issues (R-LIFE-013) |
+| `source_dir`, `write_source`, `extract`, `_xlsx`, `_xml_paras`, `office_media`, `iwork_assets` | lifecycle_sources | sources and extraction (R-LIFE-014, R-LIFE-015) |
 | `catalogue`, `context`, `fill`, `render`, `merge`, `merge_lines`, `gitignore`, `settings`, `match` | templates | R-LIFE-004, R-LIFE-005 |
 | `item_sets`, `item_state`, `summarize`, `write_index` | stages | verification items (R-LIFE-016) |
 | `chain`, `project_for` | stages | every project up the chain, by tiers and upstream |
@@ -88,7 +91,7 @@ manifest sets the change gate (`specify`, `default`, `preset`) and the release g
 
 ## Error handling
 
-`lifecycle.py` stops with `SystemExit(<message>)` (exit 1, message on standard error); a failed subprocess is
+`lifecycle.py` and its modules stop with `SystemExit(<message>)` (exit 1, message on standard error); a failed subprocess is
 reported as the first words of the command and its error. `stages.py` and `promote.py` print `{"error": …}` and
 exit 1; usage errors exit 2. `sio templates show` of an unknown ID exits 2. Scaffold commands never stop init:
 each result is reported in `scaffold_run`.

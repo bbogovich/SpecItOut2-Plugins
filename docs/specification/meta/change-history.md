@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.5.4 | 2026-12-14 | `ARCH.LIFE` | as built (#15): lifecycle.py split into lifecycle_init, lifecycle_change and lifecycle_sources |
 | 0.5.3 | 2026-12-14 | `ARCH.DOCS` | As built (#14): A-DOCS-1..4 name the modules the documents tool is split into |
 | 0.5.2 | 2026-12-14 | `ARCH.VIBE` | As built (#13): A-VIBE-1 names the split command modules |
 | 0.5.1 | 2026-12-14 | `LIFE.1`, `PLUG.1`, `VAULT.1`, `VIBE.1` | audit (#12): clauses and test cases as built |
