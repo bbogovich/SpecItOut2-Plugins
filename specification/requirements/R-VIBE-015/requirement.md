@@ -2,15 +2,15 @@
 id: R-VIBE-015
 title: "Health: document and process signals"
 status: active
-version: 0.5.0
-rev: 1
+version: 0.5.1
+rev: 2
 page: VIBE.1
 slot: reqs
 order: 15
 source: [F-VIBE-6, SRC-21]
 constrained_by: [ADR-VIBE-3, M-VIBE-3]
 reverse_engineered: true
-hash: 90dfa7088497
+hash: ed187e700af3
 ---
 
 C1: `since_audit` MUST count the commits on main with an `Issue: #<n>` trailer after the run state's `last_audit.head`, or all of them when that mark is missing or not a commit.

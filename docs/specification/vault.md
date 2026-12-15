@@ -1,6 +1,6 @@
 ---
 title: "SIO-Vault knowledge vault"
-spec_version: 0.5.0
+spec_version: 0.5.1
 status: draft
 updated: 2026-12-14
 page_id: VAULT.1
@@ -363,8 +363,10 @@ twelve-question set.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5.1 | 2026-12-14 | audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
 | 0.2.0 | 2026-11-29 | Page created |

@@ -12,6 +12,7 @@ constrained_by: [A-PLUG-7]
 requires: [R-PLUG-011]
 reverse_engineered: true
 hash: b48628883e00
+pins: [specification@0.5.1]
 ---
 
 C1: The OpenCode installer (`python -m specitout.hosts.opencode --plugin ROOT [--project DIR] [--config-dir D] [--check | --uninstall]`) MUST install `sio-vault` into the configuration folder (`--config-dir`, default `$OPENCODE_CONFIG_DIR` or `~/.config/opencode`) and its `opencode.json`, and any other plugin into `<DIR>/.opencode` and `<DIR>/opencode.json`.

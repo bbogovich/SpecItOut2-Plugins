@@ -2,15 +2,15 @@
 id: R-VIBE-016
 title: "Health: configuration, test run and audit mark"
 status: active
-version: 0.5.0
-rev: 1
+version: 0.5.1
+rev: 2
 page: VIBE.1
 slot: reqs
 order: 16
 source: [F-VIBE-6, SRC-21]
 constrained_by: [M-VIBE-1, M-VIBE-2]
 reverse_engineered: true
-hash: c1297eab15db
+hash: 05ea7b7bf06b
 refs: [R-VIBE-014]
 ---
 

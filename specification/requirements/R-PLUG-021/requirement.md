@@ -12,6 +12,7 @@ constrained_by: [A-PLUG-5, M-PLUG-4, M-PLUG-5]
 requires: [R-PLUG-020]
 reverse_engineered: true
 hash: 4b9525099734
+pins: [specification@0.5.1]
 ---
 
 C1: `sio-delegate run FUNCTION --prompt-file F [--input F…] [--issue N] [--requirements R,…] [--timeout S]` MUST create `.specitout/delegations/<YYYYmmdd-HHMMSS>-<function>/` in the nearest folder at or above the working directory that holds `.specitout` (else the working directory), and add `delegations/` to `.specitout/.gitignore` when it is not there.

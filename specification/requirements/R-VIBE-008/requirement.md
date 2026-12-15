@@ -2,15 +2,15 @@
 id: R-VIBE-008
 title: Choosing the next issue
 status: active
-version: 0.5.0
-rev: 1
+version: 0.5.1
+rev: 2
 page: VIBE.1
 slot: reqs
 order: 8
 source: [F-VIBE-4, SRC-21]
 requires: [R-VIBE-007]
 reverse_engineered: true
-hash: 3f93e6c61fb4
+hash: 439593403c72
 refs: [R-VIBE-016]
 ---
 
@@ -23,5 +23,5 @@ C6: When every waiting entry depends on unfinished work, it MUST return no issue
 C7: When the run has no waiting entry, it MUST set the run `stopped` and return the reason "queue empty: the run has stopped".
 C8: When `vio run next` changes the state, it MUST record `since` and a `history` entry.
 C9: While `code_status` (R-VIBE-016) is red and the run lacks `allow_red`, `vio run next` MUST pass over each ready waiting entry whose issue has type `feature` without the label `refactor`, and return the next one that is a bug or a refactor.
-C10: When only passed-over entries are ready, `vio run next` MUST return no issue, leave the run playing, list them in `held_by_health` with the red signals, and name `vio run play --allow-red` as the developer's override.
+C10: When only passed-over entries are ready, `vio run next` MUST return no issue, leave the run playing, list them in `held_by_health`, list the red signals in `signals`, and name `vio run play --allow-red` as the developer's override in `override`.
 C11: `vio run next` MUST compute health only when the entry it would return is such a feature, and MUST NOT run the project's tests for it.

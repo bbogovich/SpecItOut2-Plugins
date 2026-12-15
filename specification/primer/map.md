@@ -176,7 +176,7 @@ R-LIFE-008 | requirements | active | 0.2.0 r0 | LIFE.1 | Project discovery and s
 R-LIFE-009 | requirements | active | 0.2.0 r0 | LIFE.1 | Issue context bundle
 R-LIFE-010 | requirements | active | 0.2.0 r0 | LIFE.1 | Change start and record
 R-LIFE-011 | requirements | active | 0.2.0 r0 | LIFE.1 | Change validate and outside drafts
-R-LIFE-012 | requirements | active | 0.5.0 r1 | LIFE.1 | Change apply
+R-LIFE-012 | requirements | active | 0.5.1 r2 | LIFE.1 | Change apply
 R-LIFE-013 | requirements | active | 0.2.0 r0 | LIFE.1 | Handoff and reconcile
 R-LIFE-014 | requirements | active | 0.2.0 r0 | LIFE.1 | Source records and ingest batches
 R-LIFE-015 | requirements | active | 0.2.0 r0 | LIFE.1 | Document text extraction and assets
@@ -192,7 +192,7 @@ R-LIFE-024 | requirements | active | 0.5.0 r2 | LIFE.1 | Skills and agents
 R-LIFE-025 | requirements | active | 0.5.0 r1 | LIFE.1 | Host files and setup check
 R-LIFE-026 | requirements | active | 0.2.0 r0 | LIFE.1 | Command routing by project kind
 R-LIFE-027 | requirements | active | 0.2.0 r0 | LIFE.1 | Publishing the documentation site
-R-LIFE-028 | requirements | active | 0.5.0 r2 | LIFE.1 | Lifecycle policies
+R-LIFE-028 | requirements | active | 0.5.1 r3 | LIFE.1 | Lifecycle policies
 R-PLUG-001 | requirements | active | 0.2.0 r0 | PLUG.1 | Build sequence and failure handling
 R-PLUG-002 | requirements | active | 0.2.0 r0 | PLUG.1 | Staging a plugin from its folder and shared/
 R-PLUG-003 | requirements | active | 0.5.0 r1 | PLUG.1 | VibeItOut command renaming
@@ -208,10 +208,10 @@ R-PLUG-012 | requirements | active | 0.2.0 r0 | PLUG.1 | Routing commands by pro
 R-PLUG-013 | requirements | active | 0.5.0 r1 | PLUG.1 | Setup check and the global context block
 R-PLUG-014 | requirements | active | 0.2.0 r0 | PLUG.1 | Client output contract
 R-PLUG-015 | requirements | active | 0.5.0 r1 | PLUG.1 | Printing policies on demand
-R-PLUG-016 | requirements | active | 0.5.0 r1 | PLUG.1 | Guarding commands
+R-PLUG-016 | requirements | active | 0.5.1 r2 | PLUG.1 | Guarding commands
 R-PLUG-017 | requirements | active | 0.5.0 r1 | PLUG.1 | Guarding edits
 R-PLUG-018 | requirements | active | 0.5.0 r1 | PLUG.1 | Policy markers and hooks
-R-PLUG-019 | requirements | active | 0.5.0 r1 | PLUG.1 | Policy audit
+R-PLUG-019 | requirements | active | 0.5.1 r2 | PLUG.1 | Policy audit
 R-PLUG-020 | requirements | active | 0.3.0 r1 | PLUG.1 | Delegation modes and model lookup
 R-PLUG-021 | requirements | active | 0.2.0 r0 | PLUG.1 | External delegation runs
 R-PLUG-022 | requirements | active | 0.4.0 r3 | PLUG.1 | Recording and reporting token cost
@@ -222,7 +222,7 @@ R-REF-003 | requirements | active | 0.2.0 r0 | REF.1 | Searching sections
 R-REF-004 | requirements | active | 0.2.0 r0 | REF.1 | Catalog, contents and reading
 R-REF-005 | requirements | active | 0.2.0 r0 | REF.1 | Output, statistics and summaries
 R-VAULT-001 | requirements | active | 0.2.0 r0 | VAULT.1 | Session-start context and the end-of-turn nudge
-R-VAULT-002 | requirements | active | 0.5.0 r2 | VAULT.1 | Policies, skills and agents
+R-VAULT-002 | requirements | active | 0.5.1 r3 | VAULT.1 | Policies, skills and agents
 R-VAULT-003 | requirements | active | 0.2.0 r0 | VAULT.1 | Every command prints one JSON object
 R-VAULT-004 | requirements | active | 0.2.0 r0 | VAULT.1 | Note format and the closed relation vocabulary
 R-VAULT-005 | requirements | active | 0.2.0 r0 | VAULT.1 | The index is derived, and incremental
@@ -257,16 +257,16 @@ R-VIBE-003 | requirements | active | 0.2.0 r0 | VIBE.1 | Prototype manifest and 
 R-VIBE-004 | requirements | active | 0.2.0 r0 | VIBE.1 | Session files: settings, CLAUDE.md and .gitignore
 R-VIBE-005 | requirements | active | 0.2.0 r0 | VIBE.1 | Pages workflow and the developer's description
 R-VIBE-006 | requirements | active | 0.2.0 r0 | VIBE.1 | Adopting an existing repository
-R-VIBE-007 | requirements | active | 0.5.0 r1 | VIBE.1 | Run state transitions
-R-VIBE-008 | requirements | active | 0.5.0 r1 | VIBE.1 | Choosing the next issue
+R-VIBE-007 | requirements | active | 0.5.1 r2 | VIBE.1 | Run state transitions
+R-VIBE-008 | requirements | active | 0.5.1 r2 | VIBE.1 | Choosing the next issue
 R-VIBE-009 | requirements | active | 0.2.0 r0 | VIBE.1 | Run status
 R-VIBE-010 | requirements | active | 0.3.0 r1 | VIBE.1 | Commit preconditions and refusals
 R-VIBE-011 | requirements | active | 0.2.0 r0 | VIBE.1 | Commit order and trailers
 R-VIBE-012 | requirements | active | 0.3.0 r1 | VIBE.1 | Commit path selection
 R-VIBE-013 | requirements | active | 0.2.0 r0 | VIBE.1 | Commit lock
 R-VIBE-014 | requirements | active | 0.2.0 r0 | VIBE.1 | Health: code signals
-R-VIBE-015 | requirements | active | 0.5.0 r1 | VIBE.1 | Health: document and process signals
-R-VIBE-016 | requirements | active | 0.5.0 r1 | VIBE.1 | Health: configuration, test run and audit mark
+R-VIBE-015 | requirements | active | 0.5.1 r2 | VIBE.1 | Health: document and process signals
+R-VIBE-016 | requirements | active | 0.5.1 r2 | VIBE.1 | Health: configuration, test run and audit mark
 R-VIBE-017 | requirements | active | 0.2.0 r0 | VIBE.1 | Graduation readiness check
 R-VIBE-018 | requirements | active | 0.2.0 r0 | VIBE.1 | Freezing a prototype
 R-VIBE-019 | requirements | active | 0.2.0 r0 | VIBE.1 | Initializing the SpecItOut repositories

@@ -1,6 +1,6 @@
 ---
 title: "VibeItOut prototyping"
-spec_version: 0.5.0
+spec_version: 0.5.1
 status: draft
 updated: 2026-12-14
 page_id: VIBE.1
@@ -204,8 +204,10 @@ in the policies (A-VIBE-5).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built; audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19); vio commit with one side named commits only that side (SRC-20) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19); vio commit with one side named commits only that side (SRC-20) |
 | 0.2.0 | 2026-11-29 | Page created |

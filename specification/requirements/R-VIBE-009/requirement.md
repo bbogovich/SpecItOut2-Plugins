@@ -11,6 +11,7 @@ source: [F-VIBE-7]
 requires: [R-VIBE-007]
 reverse_engineered: true
 hash: 4802764399cc
+pins: [specification@0.5.1]
 ---
 
 C1: `vio run status` MUST report `project`, every run-state key except `history`, the version of each item tier (`definition`, `design` when present, `specification`) and `completed_since_audit`.

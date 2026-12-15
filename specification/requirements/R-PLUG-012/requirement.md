@@ -12,6 +12,7 @@ constrained_by: [A-PLUG-3]
 requires: [R-PLUG-011]
 reverse_engineered: true
 hash: 644393629eec
+pins: [specification@0.5.1]
 ---
 
 C1: `scripts/route.sh <command> [args…]` MUST look for the nearest `.specitout/sdd.json` from the working directory upwards.

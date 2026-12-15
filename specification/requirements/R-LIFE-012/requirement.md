@@ -2,15 +2,15 @@
 id: R-LIFE-012
 title: Change apply
 status: active
-version: 0.5.0
-rev: 1
+version: 0.5.1
+rev: 2
 page: LIFE.1
 slot: reqs
 order: 999
 source: [F-LIFE-4, SRC-18, SRC-21]
 requires: [R-LIFE-010, R-LIFE-011]
 reverse_engineered: true
-hash: 7fa5307ab195
+hash: 9b4f9be1c266
 ---
 
 C1: `sio change apply ISSUE` MUST refuse while any draft is open, with `open drafts remain — record or discard them first (sio change validate)`.

@@ -2,15 +2,15 @@
 id: R-VIBE-007
 title: Run state transitions
 status: active
-version: 0.5.0
-rev: 1
+version: 0.5.1
+rev: 2
 page: VIBE.1
 slot: reqs
 order: 7
 source: [F-VIBE-4, SRC-21]
 constrained_by: [M-VIBE-1]
 reverse_engineered: true
-hash: 4100f55ee550
+hash: 3f01aa9b8d08
 ---
 
 C1: `vio run` MUST keep the run state in `.specitout/run.json` of the main worktree, written by replacing a temporary file, and MUST read a missing or unreadable file as `{"state": "stopped"}`.
@@ -21,3 +21,4 @@ C5: `vio run pause` MUST change `playing` to `pausing` and leave any other state
 C6: `vio run stop` MUST set `interrupted` when the state was `playing` or `pausing` and an in-progress queue entry belongs to the run (or to no run), and `stopped` otherwise, reporting those entries in `held`.
 C7: Each play, pause and stop MUST set `since`, append `{at, from, to}` to `history`, keep the last 20 history entries, and report `project`, `state`, `was` and `run`.
 C8: `vio run play --allow-red` MUST record `allow_red: true` in the run state for that run id and report it; a new run id MUST start without it.
+C9: `vio run` MUST refuse `--allow-red` with any operation other than `play` as a usage error (exit 2).

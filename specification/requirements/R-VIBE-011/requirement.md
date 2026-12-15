@@ -12,6 +12,7 @@ requires: [R-VIBE-010]
 constrained_by: [M-VIBE-3, ADR-VIBE-2]
 reverse_engineered: true
 hash: 66ff4ebd2a2d
+pins: [specification@0.5.1]
 ---
 
 C1: The commit subject MUST be `--summary`, with ` (#<issue>)` appended unless the summary already contains `#<issue>`.

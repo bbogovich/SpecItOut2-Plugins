@@ -12,6 +12,7 @@ constrained_by: [A-PLUG-4, M-PLUG-2]
 requires: [R-PLUG-016]
 reverse_engineered: true
 hash: 2b684254d814
+pins: [specification@0.5.1]
 ---
 
 C1: The policy guard MUST deny an edit to a path under a generated prefix, each prefix being the `docs` folder of `.specitout/docs.json` (default `docs`) joined with a tier's `docs_prefix`, and to `mkdocs.yml` when such a prefix exists, naming `sio-docs build`.

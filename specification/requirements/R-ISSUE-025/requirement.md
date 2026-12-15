@@ -12,6 +12,7 @@ requires: [R-ISSUE-024, R-ISSUE-008]
 constrained_by: [A-ISSUE-9]
 order: 25
 reverse_engineered: true
+pins: [specification@0.5.1]
 ---
 
 C1: On a conflict, sync MUST keep the branch's value, leave the forge's value, record the forge's value under the issue's `conflicts`, and post on both sides a comment headed ``**Sync conflict on `<field>`.**`` with a unified diff of the local value against the remote one.
