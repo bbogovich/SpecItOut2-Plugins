@@ -203,7 +203,7 @@ class EntityLinkTests(VaultFixture):
 
 class HybridLabelTests(unittest.TestCase):
     def test_label_names_the_ranking(self):
-        from specitout.vault import query as Q
+        from specitout.vault import query_search as Q      # the module that builds the label (A-VAULT-3)
         src = Path(Q.__file__).read_text()
         self.assertNotIn('"hybrid: full-text coverage + chunk vectors', src)
         self.assertIn('f"hybrid: full-text {fts_ranking(opts)} + chunk vectors', src)

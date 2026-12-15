@@ -10,7 +10,7 @@ The code lives in four modules over a leaf (A-VAULT-3), imported one way only:
     query_graph    shortest path and typed-relation routes                             (util, search, read)
 
 Every function returns a plain dict destined for JSON. Ordering, rounding and the tie-break collation are fixed
-(see jscompat). The hybrid label is built where the seeds are chosen: f"hybrid: full-text {fts_ranking(opts)} + chunk vectors".
+(see jscompat). The hybrid label is built in query_search, where the seeds are chosen.
 """
 
 from __future__ import annotations

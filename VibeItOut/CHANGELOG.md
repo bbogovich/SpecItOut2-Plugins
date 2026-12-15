@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-proposal.57 — 2026-12-14
+- **Refactor** (issue #20, A-VAULT-3; no behaviour change). The docstring of the bundled runtime's `specitout/vault/query.py` no longer quotes the hybrid label's source text; the label is built in `query_search.py`, and its test now reads that module.
+- **Refactor** (issue #18; no shipped change). Its build step shares `build_common.py` with SpecItOut's; see SpecItOut 2.0.0-proposal.58. Generated agents and skills are byte-identical apart from the version strings.
+- Tests: one test changed on purpose (`HybridLabelTests` asserted where the code sits in the source, not what it does); the rest unchanged.
+
 ## 0.1.0-proposal.56 — 2026-12-14
 - **Refactor** (issue #17, A-VAULT-3; no behaviour or output change). The bundled runtime's `specitout/vault/query.py` (1805 lines) is split: `query_util.py` (leaf: `with_db`, option and JSON helpers, keyword lists), `query_search.py` (scope, full-text passes, recency and coverage, the vector candidate list), `query_read.py` (inventories, note reads, stats, doctor, path resolution), `query_context.py` (neighborhood, hybrid seeds, rerank, `context`) and `query_graph.py` (path, route); `query.py` (115 lines) re-exports every name its importers use. Imports run one way (util, then search and read, then context and graph).
 - Tests: unchanged; retrieval output verified byte-identical against the previous SIO-Vault build on a copy of the real index (context, search, neighborhood, node, read, path, route, recent, keywords, tags, area, projects, stats, with and without `--brief`, `--keyword`, `--project`).
