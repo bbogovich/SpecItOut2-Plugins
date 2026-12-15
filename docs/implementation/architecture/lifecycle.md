@@ -15,7 +15,8 @@ R-LIFE-028.
 
 | Module | Element | Responsibility |
 |---|---|---|
-| `shared/scripts/lifecycle.py` | A-LIFE-1 | The entry point (201 lines): the parser and `main`, `env` and `cmd_context`, the helpers every command shares (`run`, `docs`, `sio`, `find_project`, `tier_roots`, `docs_root`, `is_prototype`). Imports the three modules below and re-exports their names, so `stages.py`, `promote.py`, the tests and VibeItOut's `vibe_init.py` and `vibe_graduate.py` still say `lifecycle.<name>`; when it runs as a script or is loaded by path it stands in for `lifecycle` while they import it |
+| `shared/scripts/lifecycle.py` | A-LIFE-1 | The entry point (121 lines): the parser and `main` and `cmd_context`. Imports the four modules below and re-exports their names (the helpers too), so `stages.py`, `promote.py`, the tests and VibeItOut's `vibe_init.py` and `vibe_graduate.py` still say `lifecycle.<name>` |
+| `shared/scripts/lifecycle_common.py` | A-LIFE-1 | The helpers every command shares (85 lines; imports no sibling): `ROOT`, `TT`, `SIO`, `TEMPLATES`, `run`, `docs`, `sio`, `find_project`, `env`, `tier_roots`, `docs_root`, `is_prototype` |
 | `shared/scripts/lifecycle_init.py` | A-LIFE-1 | `sio init` (338 lines): `LAYOUTS`, `layout_where`, `wants_design`, `tier_config`, `tier_files`, the profile tables, `impl_plan`, `cmd_init` |
 | `shared/scripts/lifecycle_change.py` | A-LIFE-1 | `sio change`, `handoff`, `reconcile` (283 lines): `drafts`, the approval gate (`pending_tiers`, `change_gate`), `cmd_change`, `changed_items`, `file_intake`, `cmd_handoff`, `cmd_reconcile` |
 | `shared/scripts/lifecycle_sources.py` | A-LIFE-1 | `sio source` (231 lines): `next_n`, `write_source`, the extractors (`extract`, `_xlsx`, `_xml_paras`, `office_media`, `iwork_assets`), `source_dir`, `cmd_source` |
@@ -34,8 +35,8 @@ subcommand, or `python -m specitout.sio` (the issue client) for anything else (R
 
 | Function | Module | Notes |
 |---|---|---|
-| `find_project` | lifecycle | nearest `.specitout/sdd.json`; a docs worktree maps to its main worktree via `git rev-parse --git-common-dir` (R-LIFE-008) |
-| `env` | lifecycle | the manifest as JSON; tier versions read from each `VERSION` |
+| `find_project` | lifecycle_common | nearest `.specitout/sdd.json`; a docs worktree maps to its main worktree via `git rev-parse --git-common-dir` (R-LIFE-008) |
+| `env` | lifecycle_common | the manifest as JSON; tier versions read from each `VERSION` |
 | `layout_where`, `LAYOUTS`, `wants_design` | lifecycle_init | tier placement (R-LIFE-001, R-LIFE-002) |
 | `tier_config`, `tier_files` | lifecycle_init | a tier's `docs.json` entry from `shared/templates/docs.<tier>.json`; its skeleton from `shared/templates/<tier>/` |
 | `impl_plan` | lifecycle_init | template choice, profiles (`KIND_PROFILE`, `LANGUAGE_PROFILE`, `PLATFORM_PROFILE`, `FRAMEWORK_PROFILE`), manifest block, ledger paths (R-LIFE-006) |

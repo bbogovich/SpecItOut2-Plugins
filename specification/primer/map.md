@@ -22,7 +22,7 @@ A-ISSUE-6 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Project resolver
 A-ISSUE-7 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Work queue logic
 A-ISSUE-8 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Forge clients
 A-ISSUE-9 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Two-way sync engine
-A-LIFE-1 | architecture | active | 0.5.4 r1 | ARCH.LIFE | Lifecycle CLI
+A-LIFE-1 | architecture | active | 0.5.5 r2 | ARCH.LIFE | Lifecycle CLI
 A-LIFE-2 | architecture | active | 0.2.0 r0 | ARCH.LIFE | Template engine and catalogue
 A-LIFE-3 | architecture | active | 0.2.0 r0 | ARCH.LIFE | Stage steps
 A-LIFE-4 | architecture | active | 0.2.0 r0 | ARCH.LIFE | Prototype reader
