@@ -16,7 +16,11 @@ R-ISSUE-001 – R-ISSUE-031 (see the specification page *Issue client*). Decisio
 | Module | Element | Responsibility |
 |---|---|---|
 | `runtime/specitout/sio.py` | A-ISSUE-1 | argparse tree (`_Parser.error` raises `UsageError`), `run(argv) -> (code, dict)`, `main` emits one JSON document |
-| `runtime/specitout/issues/api.py` | A-ISSUE-2 | every operation; `Context` (config, one SQLite connection, `project()`, `store()`) |
+| `runtime/specitout/issues/api.py` | A-ISSUE-2 | the import point (275 lines) for every operation: reads (`list_issues`, `show`, `comments`, `labels`), label provisioning, `sync`, `sync_status`, and re-exports of every name in the four modules below (`api.<name>` is unchanged for `sio.py`, `server.py`, `migrate.py` and the tests) |
+| `runtime/specitout/issues/_ctx.py` | A-ISSUE-2 | (211 lines) `Context` (config, one SQLite connection, `project()`, `store()`), commit-message builders, `_reindex_one`, `_ensure_indexed`, `_queue_entries`, `_queue_guard`; imports none of the other four |
+| `runtime/specitout/issues/issue_write.py` | A-ISSUE-2 | (431 lines) `create`, `comment`, `label`, `edit`, `edit_comment`, `close`, `reopen`; `_mutate_local`, `_push_issue`, `_finish_on_outcome` |
+| `runtime/specitout/issues/queue_api.py` | A-ISSUE-2 | (450 lines) `queue`, `queue_check`, `enqueue`, `dispatch`, `queue_start`, `queue_finish`, `cancel`, `resume`; `_settle`, `_move_entry` |
+| `runtime/specitout/issues/notes.py` | A-ISSUE-2 | (141 lines) `notes_list`, `notes_add`, `notes_edit`, `notes_promote` |
 | `runtime/specitout/issues/model.py` | A-ISSUE-3 | vocabulary and rules; `IssueError` |
 | `runtime/specitout/issues/store.py` | A-ISSUE-4 | `LocalStore`: files, `locked()` (fcntl), `_atomic_write`, one commit per write |
 | `runtime/specitout/issues/gitops.py` | A-ISSUE-4 | `ensure_branch` (plumbing orphan), `ensure_worktree`, `commit` |
@@ -37,13 +41,13 @@ The policy agents follow is `shared/policies/issues-client.md` (`vio-policy need
 
 | Function | Notes |
 |---|---|
-| `api.create` | `milestone` (R-ISSUE-008.C12); validates actor, title, type for kind; `migrate.require_decided`; spec refs (R-ISSUE-008.C2); `starting_label`, then an optional move to a given label; on a forge `client.create_issue` first, then the file with a baseline and `mark_written`, then `_push_issue` |
-| `api._mutate_local` | the write template: lock → read → `sync.prepare_write` → change → `modified`/`modified-by` → `mark_written` → commit → `_reindex_one` → optional `after` (outcome finish) → unlock → push |
-| `api._queue_guard` | R-ISSUE-017.C1; called by `label`, `edit`, `close`, `reopen` |
-| `api._finish_on_outcome` | R-ISSUE-018.C5, under the label write's lock |
-| `api._settle` | R-ISSUE-018.C8, on `queue` and `resume` |
-| `api.comment` | new comment file; then `feedback-provided` as a second commit (R-ISSUE-011) |
-| `api._push_issue` | after a write on a forge project: `sync_lock(timeout=5)`, `get_issue`, `sync_issues` for that one issue; never raises |
+| `issue_write.create` | `milestone` (R-ISSUE-008.C12); validates actor, title, type for kind; `migrate.require_decided`; spec refs (R-ISSUE-008.C2); `starting_label`, then an optional move to a given label; on a forge `client.create_issue` first, then the file with a baseline and `mark_written`, then `_push_issue` |
+| `issue_write._mutate_local` | the write template: lock → read → `sync.prepare_write` → change → `modified`/`modified-by` → `mark_written` → commit → `_reindex_one` → optional `after` (outcome finish) → unlock → push |
+| `_ctx._queue_guard` | R-ISSUE-017.C1; called by `label`, `edit`, `close`, `reopen` |
+| `issue_write._finish_on_outcome` | R-ISSUE-018.C5, under the label write's lock |
+| `queue_api._settle` | R-ISSUE-018.C8, on `queue` and `resume` |
+| `issue_write.comment` | new comment file; then `feedback-provided` as a second commit (R-ISSUE-011) |
+| `issue_write._push_issue` | after a write on a forge project: `sync_lock(timeout=5)`, `get_issue`, `sync_issues` for that one issue; never raises |
 | `model.check_lifecycle_transition` | human-only `approved`, implementation `approved` only from `in-review`, `implemented` needs a link, after-approval labels for agents |
 | `workqueue.run_is_alive` | `os.kill(pid, 0)`: gone → False, permission error → True, no pid → None |
 | `sync.reconcile` | phase A per issue: adopt (no baseline) or compare each of `SYNC_FIELDS` against the baseline; candidates go through `gate` |
@@ -120,7 +124,7 @@ sites), `test_issues_priority.py`, `test_issues_tiers.py`, `test_issues_queue.py
 - `workqueue.ACTION_OUTCOMES` and `LATER` carry a `verify` action that `ACTIONS` does not offer.
 - The HTTP API's `POST /issues` and `PATCH /issues/{n}` do not pass `priority` or `depends_on`, and
   `GET /issues` ignores the `priority` and `sync` filters the CLI has.
-- `api.queue_finish` checks `--outcome` against `--result done` twice.
+- `queue_api.queue_finish` checks `--outcome` against `--result done` twice.
 - Code comments cite requirement numbers of the earlier specification; the numbers kept here match where
   the subject is the same; R-ISSUE-020 and R-ISSUE-022 (cited in comments) are folded into R-ISSUE-008 and
   R-ISSUE-001, and R-ISSUE-019 (cited in `workqueue.py`) is the management app's.
@@ -131,3 +135,4 @@ sites), `test_issues_priority.py`, `test_issues_tiers.py`, `test_issues_queue.py
 |---|---|---|
 | 0.2.0 | 2026-11-29 | Page created |
 | 0.0.7 | 2026-12-14 | Starting label and `create --milestone` as built (#9) |
+| 0.0.13 | 2026-12-14 | `api.py` split into `_ctx`, `issue_write`, `queue_api` and `notes`; `api` re-exports every name (#16) |

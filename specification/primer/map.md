@@ -14,12 +14,12 @@ A-ISSUE-10 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Forge choice and mi
 A-ISSUE-11 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Commit indicator
 A-ISSUE-12 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Issue HTTP server
 A-ISSUE-13 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Prototype issue shim
-A-ISSUE-2 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Issue operations
+A-ISSUE-2 | architecture | active | 0.5.6 r1 | ARCH.ISSUE | Issue operations
 A-ISSUE-3 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Issue model and rules
 A-ISSUE-4 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Issues branch store
 A-ISSUE-5 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Issue index
 A-ISSUE-6 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Project resolver
-A-ISSUE-7 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Work queue logic
+A-ISSUE-7 | architecture | active | 0.5.6 r1 | ARCH.ISSUE | Work queue logic
 A-ISSUE-8 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Forge clients
 A-ISSUE-9 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Two-way sync engine
 A-LIFE-1 | architecture | active | 0.5.5 r2 | ARCH.LIFE | Lifecycle CLI

@@ -1,8 +1,8 @@
 ---
 title: "Architecture: Issue client"
-spec_version: 0.2.0
+spec_version: 0.5.6
 status: draft
-updated: 2026-11-29
+updated: 2026-12-14
 page_id: ARCH.ISSUE
 ---
 
@@ -39,14 +39,20 @@ The `sio` entry point (`python3 -m specitout.sio`, launched by the plugins' `bin
 The single implementation behind the CLI and the HTTP API. A write is: take the store lock, read, change,
 record sync state, commit, reindex the one issue, release, push (forge projects), and report the summary.
 
+The module is split by concern, in one direction only: `_ctx.py` (`Context` and shared helpers) is imported by
+`issue_write.py` (the issue writes), which `queue_api.py` (the work queue) and `notes.py` (page notes) build on,
+and `api.py` imports them all and re-exports every name, so CLI, HTTP server, migration and tests keep calling
+`api.<name>`. No module imports `api`, so there is no import cycle.
+
 **Realizes.** F-ISSUE-1, F-ISSUE-3, F-ISSUE-4, F-ISSUE-5, F-ISSUE-9 · **Level.** module
 
 | | Statement |
 |---|---|
-| P1 | provides: the issue operations `list_issues`, `show`, `comments`, `labels`, `provision_labels`, `create`, `comment`, `label`, `edit`, `edit_comment`, `close`, `reopen` (`runtime/specitout/issues/api.py`) |
-| P2 | provides: the queue operations `queue`, `queue_check`, `enqueue`, `dispatch`, `queue_start`, `queue_finish`, `cancel`, `resume` |
-| P3 | provides: `sync`, `sync_status`, and the note operations `notes_list`, `notes_add`, `notes_edit`, `notes_promote` |
-| P4 | provides: `Context`, holding the configuration, one index connection and project resolution for one invocation |
+| P1 | provides: the issue operations `list_issues`, `show`, `comments`, `labels`, `provision_labels`, `create`, `comment`, `label`, `edit`, `edit_comment`, `close`, `reopen`; the reads and `provision_labels` are in `runtime/specitout/issues/api.py`, the writes in `issue_write.py` |
+| P2 | provides: the queue operations `queue`, `queue_check`, `enqueue`, `dispatch`, `queue_start`, `queue_finish`, `cancel`, `resume` (`runtime/specitout/issues/queue_api.py`) |
+| P3 | provides: `sync`, `sync_status`, and the note operations `notes_list`, `notes_add`, `notes_edit`, `notes_promote` (`notes.py`; `sync` and `sync_status` stay in `api.py`) |
+| P4 | provides: `Context`, holding the configuration, one index connection and project resolution for one invocation, with the helpers the operation modules share (`_ctx.py`) |
+| P5 | provides: `api.py` as the one import point: every operation and helper keeps its name there, re-exported from `issue_write.py`, `queue_api.py`, `notes.py` and `_ctx.py` |
 | U1 | uses A-ISSUE-3 — validation and the lifecycle rules |
 | U2 | uses A-ISSUE-4 — reads and locked writes on the branch |
 | U3 | uses A-ISSUE-5 — summaries and filters |
@@ -128,6 +134,7 @@ no workspaces, not an error.
 #### A-ISSUE-7 — Work queue logic
 
 Keeps the queue's rules in one module so the CLI, the HTTP API and the app agree.
+The operations that write the queue (`queue_api.py`, part of A-ISSUE-2) apply these rules; this module stays free of I/O.
 
 **Realizes.** F-ISSUE-5 · **Level.** module
 
@@ -436,4 +443,6 @@ in use.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5.6 | 2026-12-14 | as built (#16): issue operations split across api.py, issue_write.py, queue_api.py, notes.py and _ctx.py; api re-exports every name |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |
