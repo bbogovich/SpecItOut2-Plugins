@@ -4,9 +4,11 @@
 
 An audit is due when `vio health` reports `audit_due`: `health.audit_every` completed issues (default 10)
 since the last, or code signals worse than at the last audit (`code_status`); document signals never make it
-due. Also before graduation and on request. `vibe-audit` runs the auditors as parallel
-subagents (`design-auditor` only when the prototype has a design tier); each commits its own fixes with
-`vio commit`. Afterwards, `vio health --mark-audit`.
+due. Also before graduation and on request. `vibe-audit` files one audit issue, gives its number to every
+auditor and closes it at the end; none files its own. `code-auditor` only reads code, so it runs alongside
+the others. The four that commit share one docs worktree, and `vio commit` builds and checks all of it: they
+run one after another, definition, design (only with a design tier), specification, site, so that each sees the
+corrections above it. Afterwards, `vio health --mark-audit`.
 
 ## vio health
 
@@ -35,7 +37,7 @@ treats the specification as the authority over the code it was derived from.
 | site-auditor | stale or missing module pages, broken citations, the build-and-run page | — |
 
 Auditors correct documents with `editorial` or `clarification` records (`correction` when the meaning
-was wrong), one record per item per audit. They never change what the product does: that takes a prompt.
+was wrong), one record per item per audit, released as a `patch` (versioning). They never change what the product does: that takes a prompt.
 
 ## Settling suspects
 

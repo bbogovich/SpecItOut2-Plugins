@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.0-proposal.52 — 2026-12-14
+- **Shared policies** (issue #11): `agent-contract` rule 10 (a reviewer's second failure) and `issues-client`'s `implemented-by` starting-label sentence are now marked as SpecItOut-only passages; the text SpecItOut ships is unchanged apart from line breaks.
+
 ## 2.0.0-proposal.51 — 2026-12-14
 - **Shared policies read right in each plugin** (issue #10, R-PLUG-003 C6 C7, R-LIFE-028 C6 C7). The release builder ships a passage between `<!-- only: specitout -->` / `<!-- only: vibeitout -->` and `<!-- /only -->` in a shared Markdown file only in the named plugin, without the marker lines (an unknown name, a nested, stray or unclosed marker fails staging). `agent-contract` (rules 2 and 3, how agents are invoked), `change-control` (branch, validate, approve, apply, never), `conventions` (branches), `issues-client` (lifecycle labels, closing, planning, review policy), `spec-format` (folder name, the architecture policy), `delegation` (`config set`, agents of the other plugin) and `versioning` (patch for as-built corrections in a prototype) use them. `definition` says areas, not families. The shared test `tests/test_commands.py` checks every command, option, policy topic and skill the shipped text names against the plugin's own parsers.
 - **Skills and setup.** `sdd-revise` records and validates before its review and delegates the reviewer of the tier (R-LIFE-024 C14); the shared result block says an agent's own result shape replaces it (R-LIFE-024 C15).

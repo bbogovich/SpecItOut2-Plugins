@@ -5,8 +5,7 @@ Fix directly, as drafts and records of kind `editorial` or `clarification`, one 
 features merged, vague acceptance criteria made measurable from what the code, its tests and its
 configuration actually do (decide the bar yourself), missing `requires`, areas and wording. Settle the
 tier's suspects as vibe-audit says. Release a patch (`--tier definition`), `vio-docs repin --all --tier
-definition`, then `vio commit <audit issue> --summary "definition audit: …" --docs definition` — file one `refactor`-labelled audit issue
-to commit against if none was given.
+definition`, then `vio commit <audit issue> --summary "definition audit: …" --docs definition` (the audit issue you were given).
 
 Questions go into your result, not into the documents, and only about product intent the code cannot
 show: at most three, each with options and your recommendation.

@@ -83,11 +83,12 @@ S["vibe-answer"] = ("Use when a VibeItOut prototype has questions waiting (issue
 S["vibe-audit"] = ("Use when `vio health` reports audit_due, before graduation, or on request: runs the auditors and queues refactors.",
 f"""1. `vio-policy need vibe-flow vibe-audit cost`. {COST} The code is the truth: the audit brings the
    documents in line with it.
-2. `vio health`; keep its JSON for the auditors.
-3. Delegate in parallel, each with the health JSON: `definition-auditor`, `design-auditor` (only when
-   the docs worktree has `design/`), `specification-auditor`, `code-auditor`, `site-auditor`. Each commits
-   its own fixes with `vio commit … --docs <its paths>` (never another auditor's) and files issues.
-4. `vio-docs suspects` should now be empty (each auditor ran `repin --all` for its tier); `vio health --mark-audit`.
+2. `vio health`; keep its JSON. File one audit issue (`feature`, label `refactor`, an A- spec-ref); every
+   auditor gets its number.
+3. Delegate with the JSON and that number: `code-auditor` (reads only) alongside the rest; the others
+   one after another: `definition-auditor`, `design-auditor` (only when the docs worktree has `design/`),
+   `specification-auditor`, `site-auditor`. Each commits with `vio commit … --docs <its paths>`.
+4. Close the audit issue. `vio-docs suspects` should be empty; `vio health --mark-audit`.
 5. Answer the auditors' questions yourself where the code or the documents settle them. Report per
    auditor: fixed, queued (refactor and bug issues), and only the product-intent questions for the developer.""")
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-proposal.50 — 2026-12-14
+- **Audit workflow** (issue #11, R-VIBE-024 C12). `vibe-audit` files one audit issue and gives its number to every auditor; none files its own (`definition-auditor` and `design-auditor` no longer say to). `code-auditor` only reads code and runs alongside the others; the four that commit share one docs worktree and run one after another: definition, design, specification, site. The skill closes the issue at the end; the policy no longer says the auditors run in parallel and names the `patch` release of an audit's corrections (versioning).
+- **Prototype-only wording**: `issues-client` no longer mentions the `implemented-by` link opening at `implemented`, and `agent-contract` rule 10 says a prototype has no reviewer agents.
+- Tests: `tests/test_vibe.py` (R-VIBE-024 TC-4).
+
 ## 0.1.0-proposal.49 — 2026-12-14
 - **Shared policies read right in each plugin** (issue #10, R-PLUG-003 C6 C7, R-LIFE-028 C6 C7). The release builder ships a passage between `<!-- only: specitout -->` / `<!-- only: vibeitout -->` and `<!-- /only -->` in a shared Markdown file only in the named plugin, without the marker lines (an unknown name, a nested, stray or unclosed marker fails staging). `agent-contract` (rules 2 and 3, how agents are invoked), `change-control` (branch, validate, approve, apply, never), `conventions` (branches), `issues-client` (lifecycle labels, closing, planning, review policy), `spec-format` (folder name, the architecture policy), `delegation` (`config set`, agents of the other plugin) and `versioning` (patch for as-built corrections in a prototype) use them. `definition` says areas, not families. The shared test `tests/test_commands.py` checks every command, option, policy topic and skill the shipped text names against the plugin's own parsers.
 - **Result block**: the shared result block says an agent's own result shape replaces it (R-LIFE-024 C15).

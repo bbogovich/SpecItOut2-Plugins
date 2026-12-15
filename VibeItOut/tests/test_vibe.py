@@ -743,6 +743,30 @@ class GeneratedText(unittest.TestCase):
         self.assertIn("held_by_health", queue)
         self.assertIn("--allow-red", queue)
 
+    def test_audit_files_one_issue_and_runs_in_order(self):
+        # R-VIBE-024 C12 (TC-4)
+        skill = self.read("skills/vibe-audit/SKILL.md")
+        pol = self.read("policies/vibe-audit.md")
+        self.assertIn("one audit issue", skill)
+        self.assertIn("one after another", skill)
+        self.assertIn("code-auditor", skill)
+        order = ("definition-auditor", "design-auditor", "specification-auditor", "site-auditor")
+        pos = [skill.index(a) for a in order]
+        self.assertEqual(pos, sorted(pos), skill)
+        self.assertIn("one after another", pol)
+        self.assertNotIn("parallel", skill + pol)
+        for a in order + ("code-auditor",):
+            body = self.read(f"agents/{a}.md")
+            self.assertNotIn("parallel", body, a)
+            self.assertNotRegex(body, r"(?i)file one [`\w-]*\s*audit issue|if none was given", a)
+        for a in order:
+            self.assertIn("audit issue", self.read(f"agents/{a}.md"), a)
+
+    def test_prototype_policies_say_what_holds_in_a_prototype(self):
+        t = self.read("policies/agent-contract.md")
+        self.assertNotIn("reviewer failure", t)
+        self.assertNotIn("`implemented`", self.read("policies/issues-client.md").split("Starting label")[1].split("Forge token")[0])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

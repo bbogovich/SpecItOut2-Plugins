@@ -14,9 +14,11 @@ the main session as `agent:claude` (or the host's name), a person as `human:<ali
 - **The client enforces**: exactly one lifecycle label at a time; an implementation issue needs
   `--spec-ref` (a bug excepted); a bug reaches `diagnosed` only with spec references and an analysis
   comment.
-- **Starting label**: every issue opens at `triage`, whoever files it (an agent's `implemented-by` link in an
-  implementation project opens it at `implemented`). An
-  agent filing an issue that is already complete (what to do, how to tell it is done, its
+- **Starting label**: every issue opens at `triage`, whoever files it.
+<!-- only: specitout -->
+  In an implementation project an agent's `implemented-by` link opens it at `implemented`.
+<!-- /only -->
+  An agent filing an issue that is already complete (what to do, how to tell it is done, its
   spec refs) files it straight at `ready` with `--label ready`, which saves a review pass with nothing
   left to decide. `approved` is never set at creation.
 - **Forge token**: the variable `tokenEnv` names (default `GITHUB_TOKEN`/`GITEA_TOKEN`), then

@@ -8,8 +8,7 @@ has but the design lacks; elements, states and interactions that no longer match
 of step with their markers; missing `serves`, `screens` and `realizes`; coverage warnings. A screenshot of
 the running build may replace a stale `mockup.png`. Settle the tier's suspects as vibe-audit says.
 Release a patch (`--tier design`), `vio-docs repin --all --tier design`, then
-`vio commit <audit issue> --summary "design audit: …" --docs design` — file one `refactor`-labelled audit issue to
-commit against if none was given.
+`vio commit <audit issue> --summary "design audit: …" --docs design` (the audit issue you were given).
 
 Where the app and its design disagree, the design is corrected to the app. Only when a prompt said the
 app should do otherwise is it a question (or a `bug` issue citing the prompt). Questions go into your
