@@ -46,7 +46,7 @@ A-VAULT-5 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Vector layer, embedd
 A-VAULT-6 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Query log, telemetry and curation
 A-VAULT-7 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Session integration
 A-VAULT-8 | architecture | active | 0.2.0 r0 | ARCH.VAULT | HTTP server and watcher
-A-VIBE-1 | architecture | active | 0.2.0 r0 | ARCH.VIBE | Prototype command module (scripts/vibe.py)
+A-VIBE-1 | architecture | active | 0.5.2 r1 | ARCH.VIBE | Prototype command modules (scripts/vibe.py and vibe_*.py)
 A-VIBE-2 | architecture | active | 0.2.0 r0 | ARCH.VIBE | vio dispatcher (bin/vio)
 A-VIBE-3 | architecture | active | 0.2.0 r0 | ARCH.VIBE | VibeItOut hooks
 A-VIBE-4 | architecture | active | 0.2.0 r0 | ARCH.VIBE | Skills and agents sources

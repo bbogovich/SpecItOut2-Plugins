@@ -2,7 +2,7 @@
 title: "VibeItOut prototyping"
 impl_version: 0.1.0
 status: draft
-updated: 2026-11-29
+updated: 2026-12-14
 page_id: IMPL.VIBE
 ---
 
@@ -15,25 +15,31 @@ Realizes **A-VIBE-1** – **A-VIBE-5**, stores **M-VIBE-1** – **M-VIBE-3**; re
 | Path | Responsibility |
 |---|---|
 | `VibeItOut/bin/vio` | Shell dispatcher (A-VIBE-2, R-VIBE-022): `run`, `commit`, `health`, `graduate`, `init --layout prototype` → `scripts/vibe.py`; other `init`, `env`, `context`, `change`, `handoff`, `reconcile`, `source` → `scripts/lifecycle.py`; `templates` → `scripts/templates.py`; anything else → `scripts/issues.py` (the issue client). |
-| `VibeItOut/scripts/vibe.py` | All VibeItOut commands and both hook handlers (A-VIBE-1). Standard library only; shells out to git, `lib/sio_docs.py` and `bin/vio issues …`. |
+| `VibeItOut/scripts/vibe.py` | The entry point (A-VIBE-1): run control, `vio commit`, both hook handlers, the parser and `main`; it imports the command modules below. Standard library only; shells out to git, `lib/sio_docs.py` and `bin/vio issues …`. `bin/vio` and the hooks call only this file. |
+| `VibeItOut/scripts/vibe_common.py` | The plumbing the others share (A-VIBE-1): `Refusal`, `Usage`, `emit`, `run`, `git`, `ident`, `docs_tool`, `client`, `Proto`, `find_proto`, `dirty`, `source_record`, `HEALTH_DEFAULTS` and the path and tier constants. Imports no sibling, so there is no cycle. |
+| `VibeItOut/scripts/vibe_init.py` | `vio init --layout prototype` with its templates (A-VIBE-1). |
+| `VibeItOut/scripts/vibe_health.py` | `vio health`, the code signals and `since_audit` (A-VIBE-1). |
+| `VibeItOut/scripts/vibe_graduate.py` | `vio graduate`: readiness, freeze and `--to` (A-VIBE-1). Imports `cmd_health` from `vibe_health`. |
 | `VibeItOut/hooks/vibe-hooks.json` | SessionStart and PreToolUse registrations (A-VIBE-3), referenced from `.claude-plugin/plugin.json`. |
 | `VibeItOut/src/skills.py` | The eight skill texts and `X`, the extra front matter per skill (`vibe-status` is forked: `context`, `model`, `effort`); `render()` gives each `SKILL.md`, `main()` writes it (A-VIBE-4). `vibe-audit` files one audit issue, gives its number to the auditors and closes it; `code-auditor` runs alongside, the four that commit run one after another (definition, design, specification, site) because they share the docs worktree and `vio commit` builds and checks all of it (R-VIBE-024.C12). |
 | `VibeItOut/src/agents/` | `registry.json` (name, model, effort, `autoCompactWindow` when given, tools, policies, never-list) and `bodies/<name>.md`; compiled into `agents/<name>.md` by `scripts/build_vibeitout.py`. |
 | `VibeItOut/policies/` | `vibe-flow.md`, `vibe-queue.md`, `vibe-audit.md`, `graduation.md` and `registry.json` with their guard triggers (A-VIBE-5). |
 
-## Key functions in `scripts/vibe.py`
+## Key functions
+
+The module is named in each row's first cell; `vibe_common` is imported by all the others, `vibe_health` by `vibe.py` and `vibe_graduate`.
 
 | Symbol | Role |
 |---|---|
-| `Proto`, `find_proto` | The prototype: manifest (M-VIBE-2), docs worktree, run state (M-VIBE-1), item tiers, health config. Found from the current folder upward, or from another worktree through `git rev-parse --git-common-dir` (R-VIBE-023.C5). |
-| `Refusal`, `Usage`, `emit`, `main` | One JSON document per call; refusal → exit 1, usage → exit 2 (R-VIBE-023). |
-| `run`, `git`, `ident`, `docs_tool`, `client` | Subprocess helpers: git with a fallback identity (R-VIBE-002.C7), `vio-docs`, and the issue client parsed as JSON. |
-| `cmd_init`, `ns_impl`, `tier_template`, `vio_text`, `docs_config`, `site_yml`, `merged_settings`, `on_github`, `source_record` | Initialization and adoption (R-VIBE-001 – R-VIBE-006). `vio_text` rewrites `sio…` command names in shared templates to `vio…`. |
-| `cmd_run`, `run_next`, `dispatch`, `deps_done`, `queue_summary` | Run control (R-VIBE-007 – R-VIBE-009). `play --allow-red` records `allow_red` in the run state (dropped when a new run id starts); `run_next` passes over ready features (type `feature`, no `refactor` label) while `code_signals` is red, computing it lazily and without the tests, and answers `held_by_health`, `signals` and `override` when only those are ready (R-VIBE-008.C9 – C11). |
-| `cmd_commit`, `selected`, `stage`, `commit_lock`, `rel_to`, `issue_refs`, `NEVER_STAGED`, `DOC_PATH` | Linked commits (R-VIBE-010 – R-VIBE-013). |
-| `code_signals`, `cmd_health`, `commits`, `since_audit`, `text_lines`, `duplicates`, `HEALTH_DEFAULTS`, `RANK`, `CODE_EXT`, `TEST_RE` | Health (R-VIBE-014 – R-VIBE-016). `code_signals` holds the code signals of R-VIBE-014 and their status (`code_status`); `cmd_health` adds the process and document signals, `audit_due` (R-VIBE-015.C9) and the `code_status` of `--mark-audit`. |
-| `cmd_graduate`, `readiness`, `freeze_tags`, `tag_exists` | Graduation (R-VIBE-017 – R-VIBE-019). |
-| `hook` | `session-start` line and `pre-tool` guard (R-VIBE-020, R-VIBE-021). |
+| `vibe_common`: `Proto`, `find_proto` | The prototype: manifest (M-VIBE-2), docs worktree, run state (M-VIBE-1), item tiers, health config. Found from the current folder upward, or from another worktree through `git rev-parse --git-common-dir` (R-VIBE-023.C5). |
+| `vibe_common`: `Refusal`, `Usage`, `emit`; `vibe`: `main` | One JSON document per call; refusal → exit 1, usage → exit 2 (R-VIBE-023). |
+| `vibe_common`: `run`, `git`, `ident`, `docs_tool`, `client`, `dirty` | Subprocess helpers: git with a fallback identity (R-VIBE-002.C7), `vio-docs`, and the issue client parsed as JSON. |
+| `vibe_init`: `cmd_init`, `ns_impl`, `tier_template`, `vio_text`, `docs_config`, `site_yml`, `merged_settings`, `on_github`; `vibe_common`: `source_record` | Initialization and adoption (R-VIBE-001 – R-VIBE-006). `vio_text` rewrites `sio…` command names in shared templates to `vio…`. |
+| `vibe`: `cmd_run`, `run_next`, `dispatch`, `deps_done`, `queue_summary` | Run control (R-VIBE-007 – R-VIBE-009). `play --allow-red` records `allow_red` in the run state (dropped when a new run id starts); `run_next` passes over ready features (type `feature`, no `refactor` label) while `code_signals` is red, computing it lazily and without the tests, and answers `held_by_health`, `signals` and `override` when only those are ready (R-VIBE-008.C9 – C11). |
+| `vibe`: `cmd_commit`, `selected`, `stage`, `commit_lock`, `rel_to`, `issue_refs`, `NEVER_STAGED`, `DOC_PATH` | Linked commits (R-VIBE-010 – R-VIBE-013). |
+| `vibe_health`: `code_signals`, `cmd_health`, `commits`, `since_audit`, `text_lines`, `duplicates`, `RANK`, `CODE_EXT`, `TEST_RE`; `vibe_common`: `HEALTH_DEFAULTS` | Health (R-VIBE-014 – R-VIBE-016). `code_signals` holds the code signals of R-VIBE-014 and their status (`code_status`); `cmd_health` adds the process and document signals, `audit_due` (R-VIBE-015.C9) and the `code_status` of `--mark-audit`. |
+| `vibe_graduate`: `cmd_graduate`, `readiness`, `freeze_tags`, `tag_exists` | Graduation (R-VIBE-017 – R-VIBE-019). |
+| `vibe`: `hook` | `session-start` line and `pre-tool` guard (R-VIBE-020, R-VIBE-021). |
 
 ## Data flow: one issue
 
@@ -109,7 +115,7 @@ run. `VibeItOut/scripts/build_vibeitout.py` checks the generated skills and agen
   which only `vio init` and `vio-docs build` then write.
 - No automated tests yet for the commit lock, the session-start line, `vio run next`'s no-issue
   reasons other than `held_by_health`, or the freeze refusals.
-- `vibe.py` is over the 800-line limit; `code_signals` was split out of `cmd_health` so that `run_next` can use it.
+- `code_signals` was split out of `cmd_health` so that `run_next` can use it.
 
 ## Revision history
 
@@ -118,3 +124,4 @@ run. `VibeItOut/scripts/build_vibeitout.py` checks the generated skills and agen
 | 0.2.0 | 2026-11-29 | Page created |
 | 0.0.7 | 2026-12-14 | `code_signals`, `audit_due`, `code_status`, `held_by_health` and `play --allow-red` described (#9) |
 | 0.0.8 | 2026-12-14 | Audit order and the one audit issue described (#11) |
+| 0.0.9 | 2026-12-14 | `vibe.py` split into `vibe_common`, `vibe_init`, `vibe_health`, `vibe_graduate` (#13) |

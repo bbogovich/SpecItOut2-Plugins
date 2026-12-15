@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.5.2 | 2026-12-14 | `ARCH.VIBE` | As built (#13): A-VIBE-1 names the split command modules |
 | 0.5.1 | 2026-12-14 | `LIFE.1`, `PLUG.1`, `VAULT.1`, `VIBE.1` | audit (#12): clauses and test cases as built |
 | 0.5.0 | 2026-12-14 | `ISSUE.1`, `LIFE.1`, `PLUG.1`, `VAULT.1`, `VIBE.1` | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | `VAULT.1` | Vault agents declare effort (#3) |

@@ -1,8 +1,8 @@
 ---
 title: "Architecture: VibeItOut prototyping"
-spec_version: 0.2.0
+spec_version: 0.5.2
 status: draft
-updated: 2026-11-29
+updated: 2026-12-14
 page_id: ARCH.VIBE
 ---
 
@@ -27,10 +27,12 @@ flowchart LR
   vibe --> git[(git: main, docs, issues)]
 ```
 
-#### A-VIBE-1 — Prototype command module (scripts/vibe.py)
+#### A-VIBE-1 — Prototype command modules (scripts/vibe.py and vibe_*.py)
 
-`VibeItOut/scripts/vibe.py` is the only VibeItOut-specific program; everything else it calls is shared
-with SpecItOut. It holds no long-lived state of its own beyond the run state file.
+`VibeItOut/scripts/vibe.py` is the only program `bin/vio` and the hooks call; it holds run control, `vio commit`, the hooks and
+the parser, and imports its sibling modules `vibe_init.py` (`vio init`), `vibe_health.py` (`vio health`, the code signals),
+`vibe_graduate.py` (`vio graduate`) and `vibe_common.py` (the plumbing they share, importing none of them). Everything
+else these call is shared with SpecItOut. It holds no long-lived state of its own beyond the run state file.
 
 **Realizes.** F-VIBE-1, F-VIBE-2, F-VIBE-4, F-VIBE-5, F-VIBE-6, F-VIBE-7, F-VIBE-8, F-VIBE-10 · **Level.** module
 
@@ -42,8 +44,8 @@ with SpecItOut. It holds no long-lived state of its own beyond the run state fil
 | U2 | uses the documents tool (`lib/sio_docs.py`: `build`, `check`, `suspects`, `coverage`, `ledger status`) — the docs worktree |
 | U3 | uses the shared lifecycle (`scripts/lifecycle.py`: `impl_plan`, `LAYOUTS`, `init`) — implementation templates and the SpecItOut repositories at graduation |
 | U4 | uses git — branches, worktrees, commits, tags and the commit lock |
-| K1 | The module MUST use the Python standard library only. |
-| K2 | The module MUST NOT discard work: no `git reset`, no checkout or deletion of a worktree's changed files. |
+| K1 | The modules MUST use the Python standard library only. |
+| K2 | The modules MUST NOT discard work: no `git reset`, no checkout or deletion of a worktree's changed files. |
 | D1 | owns M-VIBE-1 (the run state) and writes M-VIBE-2 (the prototype manifest) and M-VIBE-3 (the commit trailers) |
 
 ---
@@ -253,4 +255,6 @@ with the same issue commits the code.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5.2 | 2026-12-14 | as built (#13): the module is split into vibe.py, vibe_init.py, vibe_health.py, vibe_graduate.py and vibe_common.py |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |
