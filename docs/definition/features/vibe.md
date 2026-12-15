@@ -1,8 +1,8 @@
 ---
 title: "Features: VibeItOut prototyping"
-def_version: 0.4.0
+def_version: 0.5.0
 status: draft
-updated: 2026-12-14
+updated: 2026-12-15
 page_id: FEAT.VIBE
 ---
 
@@ -81,6 +81,9 @@ measure, cleanup happens too late or never.
 (by default), or when health turns amber or red, runs five auditors: four correct documents to the code, and
 the code auditor files refactors for the queue. Document signals are information only (ADR-VIBE-3).
 
+Some copies are deliberate, such as a scaffold in two project templates. The manifest names them, so the
+duplicate count shows only copies worth removing, and the threshold need not be raised.
+
 Migrated from F-LIFE-3 of the earlier definition (SRC-18), checked against the code.
 
 ### F-VIBE-7 — Status and answers to waiting questions
@@ -121,6 +124,8 @@ skills and agents can parse results without guessing.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5.0 | 2026-12-15 | dup_exclude leaves copies kept on purpose out of the duplicate count (#21) |
 | 0.4.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.4.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.2.0 | 2026-11-29 | Page created |

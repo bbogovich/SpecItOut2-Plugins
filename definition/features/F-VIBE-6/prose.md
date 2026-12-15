@@ -5,4 +5,7 @@ measure, cleanup happens too late or never.
 (by default), or when health turns amber or red, runs five auditors: four correct documents to the code, and
 the code auditor files refactors for the queue. Document signals are information only (ADR-VIBE-3).
 
+Some copies are deliberate, such as a scaffold in two project templates. The manifest names them, so the
+duplicate count shows only copies worth removing, and the threshold need not be raised.
+
 Migrated from F-LIFE-3 of the earlier definition (SRC-18), checked against the code.

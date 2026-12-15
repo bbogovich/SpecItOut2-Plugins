@@ -59,7 +59,7 @@ F-VIBE-2 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Adopt an existing repo
 F-VIBE-3 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Turn prompts and documents into queued issues
 F-VIBE-4 | requirements | active | 0.4.0 r1 | FEAT.VIBE | Run the build queue under play, pause and stop
 F-VIBE-5 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Linked documentation and code commits
-F-VIBE-6 | requirements | active | 0.4.0 r1 | FEAT.VIBE | Health signals and audits
+F-VIBE-6 | requirements | active | 0.5.0 r2 | FEAT.VIBE | Health signals and audits
 F-VIBE-7 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Status and answers to waiting questions
 F-VIBE-8 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Graduate a prototype into SpecItOut
 F-VIBE-9 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Worktree guard and session context

@@ -264,9 +264,9 @@ R-VIBE-010 | requirements | active | 0.3.0 r1 | VIBE.1 | Commit preconditions an
 R-VIBE-011 | requirements | active | 0.2.0 r0 | VIBE.1 | Commit order and trailers
 R-VIBE-012 | requirements | active | 0.3.0 r1 | VIBE.1 | Commit path selection
 R-VIBE-013 | requirements | active | 0.2.0 r0 | VIBE.1 | Commit lock
-R-VIBE-014 | requirements | active | 0.2.0 r0 | VIBE.1 | Health: code signals
+R-VIBE-014 | requirements | active | 0.6.0 r1 | VIBE.1 | Health: code signals
 R-VIBE-015 | requirements | active | 0.5.1 r2 | VIBE.1 | Health: document and process signals
-R-VIBE-016 | requirements | active | 0.5.1 r2 | VIBE.1 | Health: configuration, test run and audit mark
+R-VIBE-016 | requirements | active | 0.6.0 r3 | VIBE.1 | Health: configuration, test run and audit mark
 R-VIBE-017 | requirements | active | 0.2.0 r0 | VIBE.1 | Graduation readiness check
 R-VIBE-018 | requirements | active | 0.2.0 r0 | VIBE.1 | Freezing a prototype
 R-VIBE-019 | requirements | active | 0.2.0 r0 | VIBE.1 | Initializing the SpecItOut repositories
