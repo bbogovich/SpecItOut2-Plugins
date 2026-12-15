@@ -2,7 +2,7 @@
 title: "VibeItOut prototyping"
 impl_version: 0.1.0
 status: draft
-updated: 2026-12-14
+updated: 2026-12-15
 page_id: IMPL.VIBE
 ---
 
@@ -37,7 +37,7 @@ The module is named in each row's first cell; `vibe_common` is imported by all t
 | `vibe_init`: `cmd_init`, `ns_impl`, `tier_template`, `vio_text`, `docs_config`, `site_yml`, `merged_settings`, `on_github`; `vibe_common`: `source_record` | Initialization and adoption (R-VIBE-001 – R-VIBE-006). `vio_text` rewrites `sio…` command names in shared templates to `vio…`. |
 | `vibe`: `cmd_run`, `run_next`, `dispatch`, `deps_done`, `queue_summary` | Run control (R-VIBE-007 – R-VIBE-009). `play --allow-red` records `allow_red` in the run state (dropped when a new run id starts); `run_next` passes over ready features (type `feature`, no `refactor` label) while `code_signals` is red, computing it lazily and without the tests, and answers `held_by_health`, `signals` and `override` when only those are ready (R-VIBE-008.C9 – C11). |
 | `vibe`: `cmd_commit`, `selected`, `stage`, `commit_lock`, `rel_to`, `issue_refs`, `NEVER_STAGED`, `DOC_PATH` | Linked commits (R-VIBE-010 – R-VIBE-013). |
-| `vibe_health`: `code_signals`, `cmd_health`, `commits`, `since_audit`, `text_lines`, `duplicates`, `RANK`, `CODE_EXT`, `TEST_RE`; `vibe_common`: `HEALTH_DEFAULTS` | Health (R-VIBE-014 – R-VIBE-016). `code_signals` holds the code signals of R-VIBE-014 and their status (`code_status`); `cmd_health` adds the process and document signals, `audit_due` (R-VIBE-015.C9) and the `code_status` of `--mark-audit`. |
+| `vibe_health`: `code_signals`, `cmd_health`, `commits`, `since_audit`, `text_lines`, `duplicates`, `is_import_line`, `RANK`, `CODE_EXT`, `TEST_RE`; `vibe_common`: `HEALTH_DEFAULTS` | Health (R-VIBE-014 – R-VIBE-016). `code_signals` holds the code signals of R-VIBE-014 and their status (`code_status`); `cmd_health` adds the process and document signals, `audit_due` (R-VIBE-015.C9) and the `code_status` of `--mark-audit`. `duplicates` hashes runs of `dup_window` meaningful lines and skips one-line import statements (`is_import_line`, R-VIBE-014.C12); `code_signals` leaves source files matching a `dup_exclude` glob (`fnmatch` on the path, as `large_file_limits`) out of that call only (C10, C11). |
 | `vibe_graduate`: `cmd_graduate`, `readiness`, `freeze_tags`, `tag_exists` | Graduation (R-VIBE-017 – R-VIBE-019). |
 | `vibe`: `hook` | `session-start` line and `pre-tool` guard (R-VIBE-020, R-VIBE-021). |
 
@@ -125,3 +125,4 @@ run. `VibeItOut/scripts/build_vibeitout.py` checks the generated skills and agen
 | 0.0.7 | 2026-12-14 | `code_signals`, `audit_due`, `code_status`, `held_by_health` and `play --allow-red` described (#9) |
 | 0.0.8 | 2026-12-14 | Audit order and the one audit issue described (#11) |
 | 0.0.9 | 2026-12-14 | `vibe.py` split into `vibe_common`, `vibe_init`, `vibe_health`, `vibe_graduate` (#13) |
+| 0.0.10 | 2026-12-15 | `dup_exclude` and import lines left out of the duplicate count described (#21) |
