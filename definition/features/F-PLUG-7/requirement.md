@@ -11,6 +11,7 @@ source: [SRC-9, SRC-12]
 requires: [F-PLUG-4]
 reverse_engineered: true
 hash: 8c71e7d73d63
+pins: [definition@0.4.0]
 ---
 
 G1: A developer using OpenCode (for example with a local model) wants the same plugins, which Claude Code loads as one unit but OpenCode reads from separate places.
