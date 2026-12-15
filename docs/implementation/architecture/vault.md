@@ -29,6 +29,7 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `SIO-Vault/scripts/vault_hook.py`, `hooks/hooks.json`, `policies/`, `skills/`, `agents/`, `bin/` | A-VAULT-7 | Session hooks, policies, skills, agents, launchers |
 | `SIO-Vault/native/vg-embed/main.swift`, `native/vg-embed-py/vg_embed.py`, `scripts/setup_embedder.sh` | A-VAULT-5 | The optional embedders and their installer |
 | `SIO-Vault/templates/vault-postgres/` | A-VAULT-2 | Docker template for the PostgreSQL store |
+| `runtime/eval/` (`make_dataset.py`, `run_eval.py`, `relational_eval.py`, `bootstrap.py`, `perf.py`, `capture_eval.py`, `stage_eval.py`, `project_eval.py`, calibration and enrichment helpers; `README.md`) | R-VAULT-028 | Retrieval and capture evaluation: a local-LLM test set built from the private vault, hit@k and MRR runs per method, paired bootstrap, latency. Not shipped in a plugin; its data lives outside the repository (`~/.specitout/eval`). |
 
 ## Key symbols
 
@@ -155,3 +156,4 @@ hooks, the HTTP server's statuses and the watcher have none.
 | Version | Date | Change |
 |---|---|---|
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.2.1 | 2026-12-14 | Evaluation scripts under `runtime/eval/` listed (audit #12) |
