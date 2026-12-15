@@ -16,13 +16,16 @@ specitout/__init__.py, specitout/config.py, specitout/vault/, specitout/hosts/ a
 reference client, sio-ref) → lib/specitout.
 
 1. Bundles those files from --runtime.
-2. Checks that no skill, agent or policy refers to sio-policy (SpecItOut's), and smoke-tests bin/ and the hook.
+2. Stamps each agent's `plugin_version` with the plugin's version, checks that no skill, agent or policy
+   refers to a command or policy SIO-Vault does not ship (sio-policy, sio-delegate, vio-delegate,
+   agent-contract; R-VAULT-002 C12), and smoke-tests bin/ and the hook.
 Standard library only. Exit 1 on any failure.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -48,11 +51,30 @@ def bundle(rt: Path) -> int:
     return len(rels)
 
 
+NOT_SHIPPED = ("sio-policy", "sio-delegate", "vio-delegate", "agent-contract")      # SpecItOut's and VibeItOut's
+VERSION_LINE = re.compile(r"^(\s*plugin_version:\s*)(\S+)\s*$", re.M)
+
+
+def version() -> str:
+    return json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
+
+
+def stamp() -> None:
+    """The released version into every agent's `plugin_version` (hand-written agents cannot keep it)."""
+    for p in (ROOT / "agents").glob("*.md"):
+        p.write_text(VERSION_LINE.sub(lambda m: m.group(1) + version(), p.read_text()))
+
+
 def verify() -> list[str]:
     errs = []
     for p in [*(ROOT / "skills").glob("*/SKILL.md"), *(ROOT / "agents").glob("*.md"), *(ROOT / "policies").glob("*.md")]:
-        if "sio-policy" in p.read_text():
-            errs.append(f"{p.relative_to(ROOT)}: refers to sio-policy, which is SpecItOut's")
+        text = p.read_text()
+        for name in NOT_SHIPPED:
+            if name in text:
+                errs.append(f"{p.relative_to(ROOT)}: refers to {name}, which SIO-Vault does not ship")
+        for m in VERSION_LINE.finditer(text):
+            if m.group(2) != version():
+                errs.append(f"{p.relative_to(ROOT)}: plugin_version {m.group(2)} is not the released {version()}")
     return errs
 
 
@@ -83,11 +105,11 @@ def main() -> int:
     ap.add_argument("--runtime", required=True, help="the repository's runtime/")
     a = ap.parse_args()
     n = bundle(Path(a.runtime).resolve())
+    stamp()
     errs = verify() + smoke()
     for e in errs:
         print("FAIL", e)
-    version = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
-    print(f"sio-vault {version}: {n} runtime files bundled — OK" if not errs else f"{len(errs)} failure(s)")
+    print(f"sio-vault {version()}: {n} runtime files bundled — OK" if not errs else f"{len(errs)} failure(s)")
     return 1 if errs else 0
 
 

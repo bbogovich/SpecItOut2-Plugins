@@ -41,5 +41,5 @@ document is a new source; features citing changed passages are suspect.
 revision row. A rule found in overview prose becomes a feature or reaches the specification as
 intake; it is never left as an unnumbered requirement. The glossary's source is `primer/glossary.md`.
 
-A stable definition (1.0.0) has complete overview pages, features in every family, every feature
+A stable definition (1.0.0) has complete overview pages, features in every area, every feature
 approved with its use cases and acceptance criteria, and no open clarification.

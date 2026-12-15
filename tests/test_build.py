@@ -67,6 +67,28 @@ expect("same_tree: identical builds match", build.same_tree(out, copy))
 (copy / "bin" / "tool").chmod(0o644)
 expect("same_tree: an exec-bit change differs", not build.same_tree(out, copy))
 
+# R-PLUG-003 C6, C7: passages for one plugin
+(sh / "policies" / "split.md").write_text("all\n<!-- only: specitout -->\nS-only\n<!-- /only -->\n<!-- only: vibeitout -->\n"
+                                         "V-only with sio-docs\n<!-- /only -->\nend\n")
+for who, keep, drop in (("specitout", "S-only", "V-only"), ("vibeitout", "V-only", "S-only")):
+    st = tmp / f"split-{who}"
+    build.assemble(who, src, True, st, shared=sh)
+    t = (st / "policies" / "split.md").read_text()
+    expect(f"{who} gets only its own passage, no marker line",
+           keep in t and drop not in t and "only:" not in t and "<!-- /only -->" not in t and t.startswith("all\n") and t.endswith("end\n"), t)
+expect("a passage's command names are renamed too", "vio-docs" in (tmp / "split-vibeitout" / "policies" / "split.md").read_text())
+for what, text, word in (("an unknown name", "<!-- only: other -->\nx\n<!-- /only -->\n", "other"),
+                         ("a nested passage", "<!-- only: specitout -->\n<!-- only: vibeitout -->\n<!-- /only -->\n<!-- /only -->\n", "inside"),
+                         ("an unclosed passage", "<!-- only: specitout -->\nx\n", "never closed"),
+                         ("a stray closing marker", "x\n<!-- /only -->\n", "without")):
+    (sh / "policies" / "split.md").write_text(text)
+    try:
+        build.assemble("specitout", src, True, tmp / "split-bad", shared=sh)
+        expect(f"{what} fails staging", False)
+    except ValueError as e:
+        expect(f"{what} fails staging, naming the file", "policies/split.md" in str(e) and word in str(e), str(e))
+(sh / "policies" / "split.md").unlink()
+
 (src / "bin").mkdir()
 (src / "bin" / "tool").write_text("own copy\n")
 try:
@@ -162,6 +184,26 @@ have = agent_table("VibeItOut/src/agents/registry.json")
 want = {"prototype-planner": ("opus", "high", None), "prototype-implementer": ("opus", "medium", 160000)}
 want.update({n: ("sonnet", "medium", None) for n in have if n.endswith("-auditor")})
 expect("R-VIBE-024 C5, C9: models, efforts and the implementer's window", have == want, have)
+
+# R-VAULT-002 C12 (TC-4): SIO-Vault's own check refuses what it does not ship, and stamps its version into the agents
+vault = load("build_sio_vault", "SIO-Vault/scripts/build_sio_vault.py")
+vroot = tmp / "vault-plugin"
+for d in ("skills/s", "agents", "policies", ".claude-plugin"):
+    (vroot / d).mkdir(parents=True)
+(vroot / ".claude-plugin" / "plugin.json").write_text(json.dumps({"version": "1.2.3"}))
+(vroot / "skills" / "s" / "SKILL.md").write_text("run `sio-delegate which x`\n")
+(vroot / "agents" / "a.md").write_text("---\nsio-vault:\n  plugin_version: 0.2.0\n---\ncite `agent-contract`, `vio-delegate`\n")
+(vroot / "policies" / "p.md").write_text("see sio-policy\n")
+vault.ROOT = vroot
+found = vault.verify()
+for what in ("sio-delegate", "vio-delegate", "agent-contract", "sio-policy", "plugin_version 0.2.0"):
+    expect(f"SIO-Vault's check reports {what}", any(what in e for e in found), found)
+vault.stamp()
+expect("stamp sets the agents' plugin_version to the plugin's", "plugin_version: 1.2.3" in (vroot / "agents" / "a.md").read_text())
+expect("after stamping only the references are left", not any("plugin_version" in e for e in vault.verify()), vault.verify())
+vault.ROOT = REPO / "SIO-Vault"
+expect("the shipped skills and agents name nothing SIO-Vault does not ship",
+       [e for e in vault.verify() if "plugin_version" not in e] == [], vault.verify())
 
 # SIO-Vault's agents are hand-written
 for n, eff, model in (("vault-curator", "medium", "sonnet"), ("vault-librarian", "low", "haiku"), ("vault-scribe", "low", "haiku")):

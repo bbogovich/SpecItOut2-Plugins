@@ -5,7 +5,7 @@ tools: Bash, Read, Glob, Grep
 model: haiku
 effort: low
 sio-vault:
-  plugin_version: 0.2.0
+  plugin_version: 0.13.5
   stage: Throughout
   trigger: end of a run or sitting
   input: findings

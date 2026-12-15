@@ -1,6 +1,6 @@
 ## Your result
 
-End with a compact result the caller can act on — no preamble, no restating of the artifacts:
+End with a compact result the caller can act on — no preamble, no restating of the artifacts (a result shape in the agent's own text replaces this one):
 
 ```
 result: <verdict or outcome in one line>

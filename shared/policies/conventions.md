@@ -33,7 +33,12 @@ reference project alias from the manifest. A citation is never a path: a folder 
 `Spec-Ref: <citations>` and `Issue: #n`. Code cites the clause it implements in a `trace: <citation>`
 comment (e.g. `trace: R-WS-002.C3`).
 
+<!-- only: specitout -->
 **Branches** in an implementation repository: `work/<item>`, one per decomposed work item (created by
 `sdd-decompose`); `issue/<n>`, one per implementation issue (created by `sdd-implement`), merged into
 `work/<item>` by `sdd-verify` after `approved`; `work/<item>` merges into `main` after the batch review
 (`sdd-review`). Definition and specification changes use `change/<issue>` (change control).
+<!-- /only -->
+<!-- only: vibeitout -->
+**Branches** of a prototype: `main` (code), `docs` (documents) and the `issues` branch; nothing is branched per item or issue.
+<!-- /only -->

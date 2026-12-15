@@ -61,6 +61,9 @@ COMMANDS = {"specitout": "sio", "vibeitout": "vio"}
 # not sio-vault (SIO-Vault's), sio_docs or sio.py (modules), or `import sio`
 CMD_NAME = re.compile(r"(?<!import )(?:(?<![\w.-])|(?<=\\b))sio(?=(?:-(?:docs|policy|cost|delegate))?(?![\w-]|\.\w))")
 KEEP_NAMES = ("templates/",)
+PASSAGE_PLUGINS = ("specitout", "vibeitout")      # names `<!-- only: NAME -->` may carry
+ONLY_OPEN = re.compile(r"<!-- only: ([^ ]*) -->")
+ONLY_CLOSE = "<!-- /only -->"
 
 
 def rename_commands(rel: str, data: bytes, prefix: str) -> tuple[str, bytes]:
@@ -77,6 +80,30 @@ def rename_commands(rel: str, data: bytes, prefix: str) -> tuple[str, bytes]:
     except UnicodeDecodeError:
         return rel, data
     return rel, CMD_NAME.sub(prefix, text).encode("utf-8")
+
+
+def select_passages(rel: str, text: str, plugin: str) -> str:
+    """A shared Markdown file as `plugin` ships it: a passage between `<!-- only: NAME -->` and `<!-- /only -->`
+    stays, without its marker lines, only in plugin NAME and is dropped elsewhere. An unknown name, a nested,
+    a stray closing or an unclosed marker is an error naming the file (R-PLUG-003 C7)."""
+    out, name, opened = [], None, 0
+    for n, line in enumerate(text.split("\n"), 1):
+        m = ONLY_OPEN.fullmatch(line.strip())
+        if m:
+            if name is not None:
+                raise ValueError(f"{rel}:{n}: `only` passage inside the one opened at line {opened}")
+            if m.group(1) not in PASSAGE_PLUGINS:
+                raise ValueError(f"{rel}:{n}: unknown plugin `{m.group(1)}` in an `only` marker")
+            name, opened = m.group(1), n
+        elif line.strip() == ONLY_CLOSE:
+            if name is None:
+                raise ValueError(f"{rel}:{n}: `<!-- /only -->` without an opening marker")
+            name = None
+        elif name is None or name == plugin:
+            out.append(line)
+    if name is not None:
+        raise ValueError(f"{rel}:{opened}: `only: {name}` passage never closed")
+    return "\n".join(out)
 
 
 def junk(rel: str) -> bool:
@@ -126,6 +153,8 @@ def assemble(plugin: str, src: Path, use_shared: bool, out: Path, shared: Path =
         shutil.copy2(p, d)
     for p in extra.values():
         rel, data = rename_commands(p.relative_to(shared).as_posix(), p.read_bytes(), prefix)
+        if rel.endswith(".md") and not rel.startswith(KEEP_NAMES):
+            data = select_passages(rel, data.decode("utf-8"), plugin).encode("utf-8")
         d = out / rel
         d.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, d)                     # keeps the mode

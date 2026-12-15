@@ -124,7 +124,7 @@ rc, r = sio(IMP, "config", "set", "delegation.changelog", '{"harness":"qwen","mo
 expect("config set is a dry run", rc == 0 and r["dry_run"] and not (TMP / "home/.claude/specitout.json").exists(), r)
 sio(IMP, "config", "set", "pricing.m", '{"input":1,"output":2,"cache_read":0.1,"cache_write":1}', "--apply")
 rc, r = sio(IMP, "config", "check")
-expect("config check reports the missing context block", rc == 0 and any("context block" in p for p in r["problems"]), r)
+expect("config check ignores ~/.claude/CLAUDE.md (R-LIFE-021 C3)", rc == 0 and r["ok"] and not r["problems"], r)
 rc, r = sio(IMP, "config", "set", "delegation.nope", "null")
 expect("unknown delegation function refused", rc == 1, r)
 

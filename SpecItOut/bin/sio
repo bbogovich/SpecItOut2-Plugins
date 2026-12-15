@@ -1,7 +1,7 @@
 #!/bin/sh
 # sio — the SpecItOut lifecycle CLI. All output is JSON or compact text.
 #   Lifecycle steps (scripts/lifecycle.py): env, init, context, change, handoff, reconcile, source
-#   Stage steps (scripts/stages.py): items, correct, release, coverage, plan, config
+#   Stage steps (scripts/stages.py): items, correct, release, coverage, plan, config (but `config --set-token …` is the client's)
 #   A graduated prototype (scripts/promote.py): proto
 #   Bootstrap templates (scripts/templates.py): templates
 #   Everything else (issues, spec, …) goes to the bundled issue and specification client.
@@ -15,7 +15,12 @@ done
 case "${1:-}" in
   env|init|context|change|handoff|reconcile|source)
     exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/lifecycle.py" "$@" ;;
-  items|correct|release|coverage|plan|config)
+  config)
+    case " $* " in
+      *" --set-token"*) exec "$PYTHON_BIN" -m specitout.sio "$@" ;;
+      *) exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/stages.py" "$@" ;;
+    esac ;;
+  items|correct|release|coverage|plan)
     exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/stages.py" "$@" ;;
   proto)
     shift; exec "$PYTHON_BIN" "$PLUGIN_ROOT/scripts/promote.py" "$@" ;;

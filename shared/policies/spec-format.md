@@ -1,6 +1,13 @@
 # Tier A item format
 
-Tier A (`definition/`, `spec/`) is the source of truth. Tier B (`docs/`, `mkdocs.yml`) is compiled
+Tier A (`definition/`,
+<!-- only: specitout -->
+`spec/`)
+<!-- /only -->
+<!-- only: vibeitout -->
+`specification/`)
+<!-- /only -->
+is the source of truth. Tier B (`docs/`, `mkdocs.yml`) is compiled
 from it by `sio-docs build` and never edited; the guard refuses such edits.
 
 **An item** is a folder named by its ID: a primary clause file (`requirement.md`, `element.md`,
@@ -37,4 +44,7 @@ true` marks a requirement written after the code it describes.
 versions, revision rows, diagrams and the change history are generated; never write them by hand.
 
 **Scoped items**: a design, element, entity or view serving one feature or requirement lives in that
-item's folder and names it in `scope:`. Promotion and the other scope rules: `sio-policy need architecture`.
+item's folder and names it in `scope:`.
+<!-- only: specitout -->
+Promotion and the other scope rules: `sio-policy need architecture`.
+<!-- /only -->

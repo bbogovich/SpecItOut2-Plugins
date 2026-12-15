@@ -561,13 +561,6 @@ def cmd_config(a) -> None:
             bad = [k for k in ("input", "output", "cache_read", "cache_write") if not isinstance((pr or {}).get(k), (int, float))]
             if bad:
                 probs.append(f"pricing.{m}: {', '.join(bad)} must be numbers (USD per million tokens)")
-        cm = Path.home() / ".claude" / "CLAUDE.md"
-        block = (ROOT / "templates" / "global-claude-md.md")
-        txt = cm.read_text() if cm.exists() else ""
-        if "<!-- specitout:vault-policy:begin -->" not in txt:
-            probs.append(f"the managed context block is missing from {cm}: scripts/check_setup.sh --repair")
-        elif block.exists() and block.read_text().strip() not in txt:
-            probs.append(f"the managed context block in {cm} differs from templates/global-claude-md.md")
         out({"file": str(p), "ok": not probs, "problems": probs})
     elif a.op == "set":
         if not a.key or a.value is None:

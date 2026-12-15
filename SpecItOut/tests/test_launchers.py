@@ -105,5 +105,28 @@ r = subprocess.run([str(home / ".local" / "bin" / "sio-policy"), "list"], captur
                    cwd=tmp / "proto", env={k: v for k, v in env.items() if k != "SIO_ROUTE_PRINT"})
 expect("a written wrapper runs VibeItOut's vio-policy in a prototype", r.returncode == 0, (r.stderr or r.stdout)[-200:])
 
+# 4. Claude Code has no context block (R-PLUG-013 C6, R-LIFE-025 C5, C7, R-LIFE-021 C3); Qwen Code and OpenCode keep theirs.
+(home / ".claude").mkdir()
+for text in ("# my own rules\n", "<!-- specitout:vault-policy:begin -->\nsomething else\n<!-- specitout:vault-policy:end -->\n"):
+    cm = home / ".claude" / "CLAUDE.md"
+    cm.write_text(text)
+    for extra in ([], ["--repair"]):
+        r = subprocess.run(["sh", str(setup), *extra, "--host", "claude", str(tmp / "none")], capture_output=True, text=True, env=henv)
+        expect(f"host claude {' '.join(extra) or 'check'}: nothing about a context block", "context block" not in r.stdout, r.stdout)
+        expect(f"host claude {' '.join(extra) or 'check'}: CLAUDE.md left byte-identical", cm.read_text() == text, cm.read_text())
+(home / ".qwen" / "QWEN.md").unlink()      # part 3's repair added the block
+r = subprocess.run(["sh", str(setup), "--host", "qwen", str(tmp / "none")], capture_output=True, text=True, env=henv)
+expect("host qwen reports a missing block", "context block missing" in r.stdout, r.stdout)
+tpl = (ROOT / "templates" / "global-claude-md.md").read_text()
+expect("the template names no personal path", "Documents" not in tpl and "DevNotes" not in tpl and "/Users/" not in tpl, tpl[:300])
+
+# 5. `sio config --set-token` reaches the client; `sio config show` still runs stages.py (R-PLUG-011 C5).
+senv = {k: v for k, v in env.items() if k != "SIO_ROUTE_PRINT"}
+senv["HOME"] = str(home)
+r = subprocess.run([str(ROOT / "bin" / "sio"), "config", "--set-token", "gitea=abc"], capture_output=True, text=True, cwd=tmp / "none", env=senv)
+expect("config --set-token reaches the client", r.returncode == 0 and "gitea" in (home / ".claude" / "specitout.json").read_text(), (r.stdout + r.stderr)[-300:])
+r = subprocess.run([str(ROOT / "bin" / "sio"), "config", "show"], capture_output=True, text=True, cwd=tmp / "none", env=senv)
+expect("config show still runs the stage script", r.returncode == 0 and '"delegation"' in r.stdout, (r.stdout + r.stderr)[-300:])
+
 print("all passed" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)

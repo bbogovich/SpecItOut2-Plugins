@@ -45,7 +45,6 @@ done
 
 case "$HOST" in
   claude)
-    CM="$HOME/.claude/CLAUDE.md"
     if command -v claude >/dev/null 2>&1; then
       claude plugin list --json 2>/dev/null | grep -q '"specitout' || say "plugin not installed: claude plugin marketplace add $(cd "$ROOT/../.." && pwd) (the release folder) && claude plugin install specitout@specitout-plugins"
     fi
@@ -70,8 +69,11 @@ case "$HOST" in
   *) echo "unknown host: $HOST (claude | qwen | opencode)"; exit 2 ;;
 esac
 
+# The managed context block is for Qwen Code and OpenCode only: Claude Code gets the vault rules from SIO-Vault's
+# session start, and the developer's ~/.claude/CLAUDE.md is theirs (R-PLUG-013 C6).
 BEGIN='<!-- specitout:vault-policy:begin -->'; END='<!-- specitout:vault-policy:end -->'
-if ! grep -qF "$BEGIN" "$CM" 2>/dev/null; then
+if [ "$HOST" = claude ]; then :
+elif ! grep -qF "$BEGIN" "$CM" 2>/dev/null; then
   if [ $REPAIR = 1 ]; then mkdir -p "$(dirname "$CM")"; printf '\n' >> "$CM"; cat "$ROOT/templates/global-claude-md.md" >> "$CM"; echo "  repaired: context block added to $CM"
   else say "context block missing from $CM: $0 --repair --host $HOST"; fi
 else

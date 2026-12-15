@@ -19,15 +19,16 @@ COST = "Record cost (`sio-cost mark` / `sio-cost record`, policy `cost`)."
 
 S = {}
 
-S["specitout-setup"] = ("Use when installing, enabling, configuring or checking SpecItOut — the global context block, `~/.claude/specitout.json` (delegation, pricing), a host's setup — or when its skills, agents or commands seem missing.",
+S["specitout-setup"] = ("Use when installing, enabling, configuring or checking SpecItOut — `~/.claude/specitout.json` (delegation, models, pricing), a host's setup (its context block, Qwen Code and OpenCode only) — or when its skills, agents or commands seem missing.",
 """1. `sio-policy need setup`.
 2. `${CLAUDE_PLUGIN_ROOT}/scripts/check_setup.sh --host <claude|qwen|opencode> [project]` and
    `sio config check`. Report each problem with the exact command that fixes it.
 3. To enable SpecItOut in this project only: `claude plugin enable specitout@specitout-plugins --scope project`.
 4. A configuration change the developer asks for: `sio config show`, then
    `sio config set delegation.<function> '{"harness": …, "model": …}'` (or `null`), or
+   `sio config set models.<agent> '"sonnet"'` (an alias, or `null` for the agent's default), or
    `sio config set pricing.<model> '{"input": …, "output": …, "cache_read": …, "cache_write": …}'`;
-   show the dry run, then `--apply`. `sio-delegate list` confirms delegation.
+   show the dry run, then `--apply`. An absent delegation takes its default; `sio-delegate list` confirms both.
 5. Run `check_setup.sh --repair` only when the developer asks.""")
 
 S["sdd-init"] = ("Use when starting a new product or bringing a repository under SpecItOut: places the definition, design, specification and implementation (federated, consolidated or standalone), interviews for the implementation, and creates them.",
@@ -144,8 +145,9 @@ f"""1. `sio-policy need change-control spec-format conventions issues-client cos
 2. `sio context <issue>` and `sio-docs lens <ID>` for each cited item; `sio-docs suspects` for what cites them.
 3. `sio change start <issue> <IDs…>`; edit each draft — clauses and prose together, labels kept.
 4. Comment the impact: items citing the changed ones, and downstream projects that will receive intake.
-5. Delegate `spec-reviewer`; `sio change record <issue> --kind <revision|correction|clarification> --summary …`;
-   set `ready`.
+5. `sio change record <issue> --kind <revision|correction|clarification> --summary …`, then
+   `sio change validate`; then delegate the reviewer of the tier — `definition-reviewer` for a definition item,
+   `ux-reviewer` for a design item, `spec-reviewer` for a specification item; set `ready`.
 6. {COST}""")
 
 S["sdd-apply"] = ("Use when a definition or specification change issue is approved and must be released: records released, version bumped, site rebuilt and checked, branch merged, issue closed.",

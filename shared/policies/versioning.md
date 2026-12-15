@@ -7,6 +7,11 @@
 | patch | Wording only: nothing required changes |
 | minor | Any item added, changed in meaning or retired; a new page |
 | major | Only on a person's explicit direction, never inferred from size |
+<!-- only: vibeitout -->
+
+In a prototype a correction that brings a document in line with what is built (as built, or at an audit) is a
+`patch`, whatever it changes; every other item added, changed in meaning or retired is a `minor`.
+<!-- /only -->
 
 The bump is part of the change set (`sio-docs release` stamps every pending record), never a follow-up.
 An item's `version` is its last change; a record carries the version that released it.

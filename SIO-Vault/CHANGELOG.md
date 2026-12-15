@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.5 — 2026-12-14
+- **SIO-Vault stands alone** (issue #10, R-VAULT-002 C12). `vault-capture` no longer mentions `sio-delegate`, `vault-maintain` no longer asks for a session-start model override, the librarian and curator no longer cite `agent-contract`, and the build stamps each agent's `plugin_version` with the plugin's version and fails on `sio-policy`, `sio-delegate`, `vio-delegate` or `agent-contract` in a skill, agent or policy.
+
 ## 0.13.4 — 2026-12-14
 - The bundled runtime carries the issue client's starting-label change (every issue opens at `triage`; `issues create --milestone`), issue #9, R-ISSUE-008 C3 C12.
 
