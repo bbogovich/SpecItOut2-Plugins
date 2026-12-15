@@ -10,7 +10,7 @@ flowchart LR
     VIO[VibeItOut: vio, vio-docs]
     SV[SIO-Vault: sio-vault, sio-ref]
   end
-  SH[shared/: sio_docs.py, lifecycle.py, policies, templates]
+  SH[shared/: sio_docs.py and sio_*.py, lifecycle.py, policies, templates]
   RT[runtime/specitout: vault, ref, issues, hosts]
   SIO --> SH
   VIO --> SH

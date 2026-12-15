@@ -2,10 +2,10 @@
 
 id | kind | status | version r# | page | title
 ---|---|---|---|---|---
-A-DOCS-1 | architecture | active | 0.2.0 r0 | ARCH.DOCS | Documents tool command line
-A-DOCS-2 | architecture | active | 0.2.0 r0 | ARCH.DOCS | Item engine
-A-DOCS-3 | architecture | active | 0.2.0 r0 | ARCH.DOCS | Site compiler and checker
-A-DOCS-4 | architecture | active | 0.2.0 r0 | ARCH.DOCS | Tier graph
+A-DOCS-1 | architecture | active | 0.5.3 r1 | ARCH.DOCS | Documents tool command line
+A-DOCS-2 | architecture | active | 0.5.3 r1 | ARCH.DOCS | Item engine
+A-DOCS-3 | architecture | active | 0.5.3 r1 | ARCH.DOCS | Site compiler and checker
+A-DOCS-4 | architecture | active | 0.5.3 r1 | ARCH.DOCS | Tier graph
 A-DOCS-5 | architecture | active | 0.2.0 r0 | ARCH.DOCS | Page-plan site
 A-DOCS-6 | architecture | active | 0.2.0 r0 | ARCH.DOCS | Specification client
 A-DOCS-7 | architecture | active | 0.2.0 r0 | ARCH.DOCS | Docs-page client

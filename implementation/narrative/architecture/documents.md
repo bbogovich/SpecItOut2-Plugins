@@ -14,7 +14,12 @@ Realizes **A-DOCS-1** to **A-DOCS-7**; stores **M-DOCS-1** to **M-DOCS-5**; requ
 
 | Module | Element | Responsibility |
 |---|---|---|
-| `shared/lib/sio_docs.py` | A-DOCS-1 – A-DOCS-4 | The whole documents tool: item format, change records, releases, the site build and check, pins and suspects, the ledger, and the `argparse` command line (`main`) |
+| `shared/lib/sio_docs.py` | A-DOCS-1, A-DOCS-4 | The entry point (711 lines): the authoring, release, reading, suspects and promote commands (`cmd_*`), the ledger dispatch and the `argparse` command line (`main`). Imports the five modules below and re-exports their public names, so importers (`lifecycle.py`, `promote.py`, the tests) still say `sio_docs.<name>` |
+| `shared/lib/sio_items.py` | A-DOCS-2 | The item format (250 lines): front matter, clauses, `State`, `Item`, `state_hash`, tracked files, the `base.md` bundle |
+| `shared/lib/sio_changes.py` | A-DOCS-2 | Change records (279 lines): `word_diff`, clause operations, `udiff`/`upatch`, `make_cr`/`parse_cr`/`apply_cr` |
+| `shared/lib/sio_tiers.py` | A-DOCS-2, A-DOCS-4 | Tiers (240 lines): `Tier`, project and tier loading, upstream tiers and pins, `load_items`, `replay`, `state_at`, `never_released`, change sets |
+| `shared/lib/sio_build.py` | A-DOCS-3 | Build and check (584 lines): `render_item`, the page plan, history merge, diagrams, `build_tier`, the site configuration, `check_tier`, the `requires` order |
+| `shared/lib/sio_ledger.py` | A-DOCS-1 | The implementation ledger (175 lines): `ledger_*` and `cmd_ledger` |
 | `shared/lib/sio_pages.py` | A-DOCS-5 | `Site`: a tier assembled from `outline.md` and page plans (the design tier), its templates, links, mockups, flows, check and coverage; imported on demand by `pages_module()` |
 | `runtime/specitout/spec/client.py` | A-DOCS-6 | `sio spec`: reads a compiled specification `docs/` (version, changes, pages, page, requirement, search, references) |
 | `runtime/specitout/docs/client.py` | A-DOCS-7 | `sio docs page`: one page or section from the `docs` branch through git |
@@ -22,7 +27,9 @@ Realizes **A-DOCS-1** to **A-DOCS-7**; stores **M-DOCS-1** to **M-DOCS-5**; requ
 | `shared/templates/docs.{definition,design,specification}.json`, `shared/templates/{definition,design,specification}/` | — | the tier configurations and starting folders copied by initialization (R-DOCS-029) |
 
 The launchers `sio-docs` (SpecItOut) and `vio-docs` (VibeItOut) source the plugin's `_py.sh` and run
-`$PLUGIN_ROOT/lib/sio_docs.py`; both plugins ship the same file from `shared/`.
+`$PLUGIN_ROOT/lib/sio_docs.py`; both plugins ship the same files from `shared/`. The modules import one another
+in one direction (`sio_items` ← `sio_changes` ← `sio_tiers` ← `sio_build`, `sio_ledger` ← `sio_docs`), as plain
+sibling imports with no cycles; the file names contain no `sio-docs`, so the VibeItOut command renaming leaves them alone.
 
 ## Key symbols
 
@@ -33,9 +40,9 @@ The launchers `sio-docs` (SpecItOut) and `vio-docs` (VibeItOut) source the plugi
 | `State`, `Item`, `tracked_files`, `BINARY_MARK`, `state_hash`, `normative_meta` | an item's state and its 12-digit hash | R-DOCS-003 |
 | `dump_bundle` / `parse_bundle` | `base.md` | R-DOCS-005.C5 |
 | `clause_ops`, `word_diff`, `udiff`, `make_cr` | write a change record | R-DOCS-006 |
-| `apply_clause_ops`, `upatch`, `apply_cr`, `replay`, `state_at`, `ApplyError` | verify and replay (ADR-DOCS-2) | R-DOCS-007 |
+| `apply_clause_ops`, `upatch`, `apply_cr`, `replay`, `state_at` (`sio_tiers`), `ApplyError` | verify and replay (ADR-DOCS-2) | R-DOCS-007 |
 | `cmd_new`, `cmd_draft`, `record_change`, `cmd_record` | create, draft and record | R-DOCS-004, R-DOCS-005 |
-| `release_tiers`, `release_tier`, `never_released`, `collapse_history`, `cmd_collapse` | releases and the first-release collapse (ADR-DOCS-3) | R-DOCS-008 – R-DOCS-010 |
+| `release_tiers`, `release_tier`, `never_released` (`sio_tiers`), `collapse_history`, `cmd_collapse` | releases and the first-release collapse (ADR-DOCS-3) | R-DOCS-008 – R-DOCS-010 |
 | `build_tier`, `page_items`, `render_item`, `item_heading`, `page_history_rows`, `merge_history`, `render_changes_table`, `diagram`, `write_docs` | the compiled pages | R-DOCS-011, R-DOCS-012 |
 | `build_site_config`, `write_site_requirements` | `mkdocs.yml` and the first `requirements.txt` (ADR-DOCS-5) | R-DOCS-013 |
 | `check_tier`, `requires_cycles` | the check | R-DOCS-014, R-DOCS-015 |
@@ -142,3 +149,4 @@ cases say so.
 | Version | Date | Change |
 |---|---|---|
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.2.1 | 2026-12-14 | `sio_docs.py` split into `sio_items`, `sio_changes`, `sio_tiers`, `sio_build`, `sio_ledger` (#14) |

@@ -1,8 +1,8 @@
 ---
 title: "Architecture: Documents tool (sio-docs)"
-spec_version: 0.2.0
+spec_version: 0.5.3
 status: draft
-updated: 2026-11-29
+updated: 2026-12-14
 page_id: ARCH.DOCS
 ---
 
@@ -23,13 +23,14 @@ The commands people and agents run; one module, `shared/lib/sio_docs.py`, shippe
 
 | | Statement |
 |---|---|
-| P1 | provides: the launchers `sio-docs` (SpecItOut) and `vio-docs` (VibeItOut), which run `shared/lib/sio_docs.py` with `--root <project>` (default `.`) |
+| P1 | provides: the launchers `sio-docs` (SpecItOut) and `vio-docs` (VibeItOut), which run `shared/lib/sio_docs.py` (the entry point: the authoring, release, reading and promote commands, the ledger dispatch, the parser and `main`; it imports the other modules and re-exports their public names for importers such as `lifecycle.py` and `promote.py`) with `--root <project>` (default `.`) |
 | P2 | provides: the commands `build`, `check`, `map`, `coverage`, `show`, `changes`, `new`, `draft`, `record`, `release`, `collapse`, `lens`, `suspects`, `repin`, `locate`, `order`, `ledger record&#124;status&#124;diff&#124;page`, `promote` and `rename` (`main` and the `cmd_*` functions) |
 | U1 | uses A-DOCS-2 — read, change and replay items |
 | U2 | uses A-DOCS-3 — build and check the site |
 | U3 | uses A-DOCS-4 — pins, suspects and prerequisite order |
 | K1 | The command line MUST use the Python standard library only. |
 | K2 | A refused command MUST stop with a message naming the item or option and a non-zero exit status, writing nothing. |
+| K3 | `sio_docs.py` MUST stay the only file the launchers run, and the sibling modules MUST import one another without cycles (`sio_items`, `sio_changes`, `sio_tiers`, `sio_build`, `sio_ledger`, `sio_docs`, in that order). |
 | D1 | owns: change sets (`changes/<version>.md`), `VERSION`, ledger records and the status page |
 
 ---
@@ -42,9 +43,9 @@ The format itself: how an item is read, hashed, changed and replayed.
 
 | | Statement |
 |---|---|
-| P1 | provides: `parse_fm`, `dump_fm`, `parse_clauses`, `dump_clauses`, `State`, `Item` and `state_hash` |
-| P2 | provides: `clause_ops`, `make_cr`, `apply_cr`, `replay` and `state_at` (an item as of a version) |
-| P3 | provides: `load_project`, `load_tier`, `find_item` and `tracked_files` |
+| P1 | provides, in `shared/lib/sio_items.py`: `parse_fm`, `dump_fm`, `parse_clauses`, `dump_clauses`, `State`, `Item` and `state_hash` |
+| P2 | provides: `clause_ops`, `make_cr` and `apply_cr` (`shared/lib/sio_changes.py`), `replay` and `state_at` (an item as of a version; `shared/lib/sio_tiers.py`) |
+| P3 | provides, in `shared/lib/sio_tiers.py`: `load_project`, `load_tier`, `find_item`; and `tracked_files` (`sio_items.py`) |
 | K1 | Applying a change record MUST verify its base and result hashes and every removed line. |
 | D1 | owns: item folders, `base.md` and `CR-<n>.md` files (M-DOCS-1, M-DOCS-2) |
 
@@ -58,8 +59,8 @@ Turns Tier A into the site and checks that the two agree.
 
 | | Statement |
 |---|---|
-| P1 | provides: `build_tier`, `render_item`, `merge_history`, `diagram`, `build_site_config`, `write_site_requirements` and `write_map` |
-| P2 | provides: `check_tier` |
+| P1 | provides, in `shared/lib/sio_build.py`: `build_tier`, `render_item`, `merge_history`, `diagram`, `build_site_config`, `write_site_requirements` and `write_map` |
+| P2 | provides: `check_tier` (`shared/lib/sio_build.py`) |
 | U1 | uses A-DOCS-2 — item states, replay and states at a version |
 | U2 | uses A-DOCS-5 — tiers built from page plans |
 | U3 | uses A-DOCS-4 — upstream items for citation checks |
@@ -77,8 +78,8 @@ Citations between items and tiers: what cites what, and what changed since.
 
 | | Statement |
 |---|---|
-| P1 | provides: `upstream_tiers`, `upstream_index`, `current_pins`, `pins_of`, `suspects_of` and `repin_item` |
-| P2 | provides: `requires_order`, `requires_cycles` and `required_by` |
+| P1 | provides: `upstream_tiers`, `upstream_index`, `current_pins` and `pins_of` (`shared/lib/sio_tiers.py`), `suspects_of` and `repin_item` (`shared/lib/sio_docs.py`) |
+| P2 | provides, in `shared/lib/sio_build.py`: `requires_order`, `requires_cycles` and `required_by` |
 | U1 | uses A-DOCS-2 — load upstream tiers and replay items to a pin |
 | K1 | An upstream tier in another repository MUST be read there, never copied. |
 | D1 | owns: the derived `pins` key of every item |
@@ -317,4 +318,6 @@ The implementation's memory of what it built (policy docs-sites).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.5.3 | 2026-12-14 | as built (#14): the engine is split into sio_items, sio_changes, sio_tiers, sio_build and sio_ledger beside the sio_docs.py entry point |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |
