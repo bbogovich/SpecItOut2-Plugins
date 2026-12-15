@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-proposal.54 — 2026-12-14
+- **Refactor** (issue #15, A-LIFE-1; no behaviour, output, option or exit-code changes). `scripts/lifecycle.py` (998 lines) is split by command: `lifecycle_init.py` (`sio init`: layouts, tier configuration, implementation plan), `lifecycle_change.py` (`sio change`, `handoff`, `reconcile`, with the approval gate `pending_tiers` and `change_gate`, moved verbatim) and `lifecycle_sources.py` (`sio source`, the document extractors). `lifecycle.py` keeps `main`, the shared helpers (`run`, `docs`, `sio`, `find_project`, `env`, `tier_roots`, `docs_root`, `is_prototype`) and `cmd_context`, and re-exports every name of the new modules, so `bin/sio`, `stages.py`, `promote.py` and the tests that import or load it work as before.
+- Tests: unchanged.
+
 ## 2.0.0-proposal.53 — 2026-12-14
 - **Refactor** (issue #14, A-DOCS-1..4; no behaviour, output, file format or hash changes). `lib/sio_docs.py` (2165 lines) is split along its section banners: `sio_items.py` (front matter, clauses, State/Item, bundle), `sio_changes.py` (change records), `sio_tiers.py` (tiers, pins, item loading, replay, change sets), `sio_build.py` (rendering, page plan, diagrams, build, check) and `sio_ledger.py` (the implementation ledger). `sio_docs.py` keeps the authoring and release commands, the parser and `main`, and re-exports the public names of the others, so `sio-docs`, `lifecycle.py` and `promote.py` are called as before.
 - Tests: unchanged.

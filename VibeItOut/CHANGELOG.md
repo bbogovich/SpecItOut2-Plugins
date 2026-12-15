@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.53 — 2026-12-14
+- **Refactor** (issue #15, A-LIFE-1; no behaviour, output or command line changes). The shared `scripts/lifecycle.py` is split into `lifecycle_init.py`, `lifecycle_change.py` and `lifecycle_sources.py`, with `lifecycle.py` as the entry point (`bin/vio`) and re-exporting their names (`vibe_init.py` and `vibe_graduate.py` import it as before); see SpecItOut 2.0.0-proposal.54.
+- Tests: `tests/test_vibe.py` unchanged.
+
 ## 0.1.0-proposal.52 — 2026-12-14
 - **Refactor** (issue #14, A-DOCS-1..4; no behaviour, output, file format or hash changes). The shared `lib/sio_docs.py` (2165 lines) is split into `sio_items.py`, `sio_changes.py`, `sio_tiers.py`, `sio_build.py` and `sio_ledger.py`, with `sio_docs.py` as the entry point (`vio-docs`); see SpecItOut 2.0.0-proposal.53.
 - Tests: `tests/test_vibe.py` unchanged.
