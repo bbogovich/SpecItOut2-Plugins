@@ -11,6 +11,7 @@ source: [F-ISSUE-3]
 constrained_by: [A-ISSUE-2]
 order: 11
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: When a person comments on an open definition, design or specification issue, the issue client MUST set its lifecycle label to `feedback-provided`, unless the label is `approved`, `applied`, `deferred` or already `feedback-provided`.

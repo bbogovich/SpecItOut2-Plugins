@@ -11,6 +11,7 @@ source: [F-VIBE-10]
 constrained_by: [A-VIBE-1]
 reverse_engineered: true
 hash: ebff8bf6af56
+pins: [specification@0.7.1]
 ---
 
 C1: Every `scripts/vibe.py` command other than `hook` MUST print exactly one JSON document on standard output.

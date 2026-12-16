@@ -2,15 +2,16 @@
 id: R-DOCS-001
 title: Item identity and front matter
 status: active
-version: 0.2.0
-rev: 0
+version: 0.7.1
+rev: 1
 page: DOCS.1
 slot: reqs
 order: 1
-hash: 5c7ef3512598
+hash: a57029670625
 source: [F-DOCS-1]
 constrained_by: [A-DOCS-2]
 reverse_engineered: true
+refs: [R-DOCS-003, R-DOCS-006]
 ---
 
 C1: The item engine MUST treat as an item every folder below a tier's source folder that holds the primary file of one of the tier's collections (its `file` in `.specitout/docs.json`) and whose name matches the tier's `id_pattern` (default `^[A-Z]+(-[A-Z0-9]+)*-\d+[a-z]?$`), ignoring folders inside a `.draft/` folder.

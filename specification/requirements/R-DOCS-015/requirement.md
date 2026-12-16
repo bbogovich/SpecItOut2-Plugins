@@ -11,6 +11,7 @@ hash: a7efcda3c86b
 source: [F-DOCS-5]
 constrained_by: [A-DOCS-3]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `check` MUST report `<ID>: page <page> has no narrative page` and `<ID>: slot <slot> not found on <page>` for an item placed on a missing page or slot.

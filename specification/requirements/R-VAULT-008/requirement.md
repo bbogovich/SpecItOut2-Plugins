@@ -11,6 +11,7 @@ source: [F-VAULT-3]
 constrained_by: [A-VAULT-3]
 reverse_engineered: true
 hash: f8103cc8884d
+pins: [specification@0.7.1]
 ---
 
 C1: A hub — a note of type `index` or `moc`, a note tagged `moc` or `index`, a note named `index.md` or `moc.md` (alone or after `/`, `-` or `_`), or the vault-root `tags.md`, `keywords.md` or `Projects/projects.md` — MUST NOT be returned as a match and MUST NOT be expanded through, unless it is a seed or the caller passes `--include-hubs`, `--type index|moc` or `--tag moc|index`.

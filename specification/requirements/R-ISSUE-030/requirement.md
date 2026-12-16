@@ -12,6 +12,7 @@ requires: [R-ISSUE-016, R-ISSUE-012]
 constrained_by: [A-ISSUE-2, A-ISSUE-7]
 order: 30
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `issues enqueue … --plan` MUST append `planned` entries with no run and hand nothing off; `--plan` with `--run` MUST be refused.

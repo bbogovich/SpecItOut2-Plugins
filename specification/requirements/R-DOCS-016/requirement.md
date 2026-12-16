@@ -11,6 +11,7 @@ hash: 117fd0667f05
 source: [F-DOCS-6]
 constrained_by: [A-DOCS-1]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `show ID` MUST print `<ID> · <status> · <version> r<rev> · <title>`, followed by ` · <key>: <values>` for each of `scope`, `source`, `requires`, `uses`, `realizes`, `serves` and `constrained_by` the item has, then its clauses, then `# required by: <IDs>` when items of its tier require it.

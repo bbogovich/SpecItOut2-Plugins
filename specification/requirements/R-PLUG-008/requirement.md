@@ -12,6 +12,7 @@ constrained_by: [A-PLUG-2]
 requires: [R-PLUG-002]
 reverse_engineered: true
 hash: 4c8c6e9c2d4d
+pins: [specification@0.7.1]
 ---
 
 C1: The SpecItOut build step (`scripts/build_plugin.py --runtime <runtime>`) MUST generate the skills by running `src/skills.py`, reporting a failure as `src/skills.py: <message>`.

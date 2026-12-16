@@ -11,6 +11,7 @@ hash: cc3315a59a8b
 source: [F-DOCS-7]
 constrained_by: [A-DOCS-4]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: The tier graph MUST read a tier's `upstream` list: a string names another tier of the same project, read in place; an object `{"tier": T, "repository": P, "name": N}` names tier T of the project at P (relative to the root), read there and skipped when P has no `.specitout/docs.json`, a T of `specification` being read as the tier `spec`.

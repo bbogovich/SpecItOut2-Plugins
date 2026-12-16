@@ -1,8 +1,8 @@
 ---
 title: "Documents tool (sio-docs)"
-spec_version: 0.2.0
+spec_version: 0.7.1
 status: draft
-updated: 2026-11-29
+updated: 2026-12-16
 page_id: DOCS.1
 ---
 
@@ -228,4 +228,6 @@ render templates stay in the plugin unless a project overrides one.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |

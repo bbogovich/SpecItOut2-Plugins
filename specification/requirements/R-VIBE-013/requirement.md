@@ -11,6 +11,7 @@ source: [F-VIBE-5]
 constrained_by: [A-VIBE-1]
 reverse_engineered: true
 hash: 870d038a6934
+pins: [specification@0.7.1]
 ---
 
 C1: `vio commit` MUST hold the lock file `vibeitout-commit.lock` in the repository's common git directory from before it selects changes until after its last commit, covering both worktrees' indexes.

@@ -11,6 +11,7 @@ source: [F-VAULT-3]
 constrained_by: [A-VAULT-3]
 reverse_engineered: true
 hash: cf71a0b8e877
+pins: [specification@0.7.1]
 ---
 
 C1: `sio-vault read <note>` MUST be the only command that returns a note's full text.

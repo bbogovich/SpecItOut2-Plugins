@@ -12,6 +12,7 @@ constrained_by: [A-VAULT-6]
 decisions: [ADR-VAULT-4]
 reverse_engineered: true
 hash: 28dadecf9733
+pins: [specification@0.7.1]
 ---
 
 C1: Each run of `search`, `context`, `neighborhood`, `path` and `route` from the CLI MUST get a `queryId` of the form `q<YYYYMMDD>-<HHMMSS>-<six hexadecimal digits>`, printed as the first member of its output, also when the query is refused for an unknown keyword or project.

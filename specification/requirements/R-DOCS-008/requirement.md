@@ -12,6 +12,7 @@ source: [F-DOCS-3]
 constrained_by: [A-DOCS-1]
 requires: [R-DOCS-005]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `release --bump major|minor|patch --summary S` MUST compute the new version from the tier's newest change set (0.0.0 when it has none): `M+1.0.0`, `M.m+1.0` or `M.m.p+1`.

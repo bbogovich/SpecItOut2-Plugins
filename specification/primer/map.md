@@ -2,7 +2,7 @@
 
 id | kind | status | version r# | page | title
 ---|---|---|---|---|---
-A-DOCS-1 | architecture | active | 0.5.3 r1 | ARCH.DOCS | Documents tool command line
+A-DOCS-1 | architecture | active | 0.7.1 r2 | ARCH.DOCS | Documents tool command line
 A-DOCS-2 | architecture | active | 0.5.3 r1 | ARCH.DOCS | Item engine
 A-DOCS-3 | architecture | active | 0.5.3 r1 | ARCH.DOCS | Site compiler and checker
 A-DOCS-4 | architecture | active | 0.5.3 r1 | ARCH.DOCS | Tier graph
@@ -40,7 +40,7 @@ A-PLUG-8 | architecture | active | 0.2.0 r0 | ARCH.PLUG | Client command line
 A-REF-1 | architecture | active | 0.2.0 r0 | ARCH.REF | sio-ref library client
 A-VAULT-1 | architecture | active | 0.2.0 r0 | ARCH.VAULT | sio-vault command-line client
 A-VAULT-2 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Graph index and indexer
-A-VAULT-3 | architecture | active | 0.5.9 r2 | ARCH.VAULT | Query engine
+A-VAULT-3 | architecture | active | 0.7.1 r3 | ARCH.VAULT | Query engine
 A-VAULT-4 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Write path
 A-VAULT-5 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Vector layer, embedder and enrichment
 A-VAULT-6 | architecture | active | 0.6.1 r1 | ARCH.VAULT | Query log, telemetry and curation
@@ -111,7 +111,7 @@ M-VAULT-6 | model | active | 0.2.0 r0 | ARCH.VAULT | Enrichment key record
 M-VIBE-1 | model | active | 0.2.0 r0 | ARCH.VIBE | Run state (.specitout/run.json)
 M-VIBE-2 | model | active | 0.2.0 r0 | ARCH.VIBE | Prototype manifest (.specitout/sdd.json)
 M-VIBE-3 | model | active | 0.2.0 r0 | ARCH.VIBE | Issue commit trailers
-R-DOCS-001 | requirements | active | 0.2.0 r0 | DOCS.1 | Item identity and front matter
+R-DOCS-001 | requirements | active | 0.7.1 r1 | DOCS.1 | Item identity and front matter
 R-DOCS-002 | requirements | active | 0.2.0 r0 | DOCS.1 | Clause syntax
 R-DOCS-003 | requirements | active | 0.2.0 r0 | DOCS.1 | Tracked files and the content hash
 R-DOCS-004 | requirements | active | 0.2.0 r0 | DOCS.1 | Creating an item

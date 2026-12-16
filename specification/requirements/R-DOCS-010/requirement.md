@@ -12,6 +12,7 @@ source: [F-DOCS-3]
 constrained_by: [A-DOCS-1]
 requires: [R-DOCS-007]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `collapse ID` MUST stop with `<ID>: nothing to collapse — …` unless the item has change records and its `base.md` holds `version: pending`.

@@ -11,6 +11,7 @@ source: [F-VAULT-9]
 constrained_by: [A-VAULT-1, A-VAULT-3]
 reverse_engineered: true
 hash: 0f01ec6482f4
+pins: [specification@0.7.1]
 ---
 
 C1: `sio-vault stats` MUST return `nodes`, `edges`, `typed_edges`, `distinct_tags`, `areas` (the 15 largest), `by_type`, `by_status`, `dangling_links`, `last_indexed` and `vault`.

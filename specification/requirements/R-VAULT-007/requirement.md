@@ -12,6 +12,7 @@ constrained_by: [A-VAULT-3]
 decisions: [ADR-VAULT-3]
 reverse_engineered: true
 hash: 3265b8bb9a44
+pins: [specification@0.7.1]
 ---
 
 C1: `sio-vault search` MUST rank by bm25 by default: a pass requiring every term (each term matched as a prefix) first, and a pass accepting any term only when the first returns nothing after scope and filters.

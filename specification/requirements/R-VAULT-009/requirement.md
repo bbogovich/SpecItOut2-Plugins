@@ -12,6 +12,7 @@ constrained_by: [A-VAULT-3]
 requires: [R-VAULT-007, R-VAULT-008]
 reverse_engineered: true
 hash: 514f7df2d8c9
+pins: [specification@0.7.1]
 ---
 
 C1: Graph expansion MUST visit notes best-first from the seeds (relevance 1), giving a neighbour reached over an edge the relevance `parent × weight × hop decay` (default 0.6, `--hop-decay`), and keeping for each note its best relevance, its depth and the link that gave it (`via`).

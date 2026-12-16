@@ -11,6 +11,7 @@ hash: 9227e44bfe9a
 source: [F-DOCS-2]
 constrained_by: [A-DOCS-1]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `draft ID` MUST write the item's current state into `<item>/.draft/` and print that folder, and MUST stop with `<ID> already has a draft in <folder>` when one exists.

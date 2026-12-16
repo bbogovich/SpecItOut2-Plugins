@@ -11,6 +11,7 @@ source: [F-VAULT-8]
 constrained_by: [A-VAULT-6]
 reverse_engineered: true
 hash: 35a21c010211
+pins: [specification@0.7.1]
 ---
 
 C1: `sio-vault proposals add --title T --proposal P [--area A] [--evidence E]… [--query-id ID]… [--impact high|medium|low] [--id ID]` MUST append a `proposed` event with the next id `VP-<n>` to `<analysisDir>/proposals.jsonl` (default `~/.specitout/analysis`), or, when a proposal with that id or the same title (ignoring case and punctuation) exists, a `seen` event that aggregates into it (`status: "aggregated"`, `raised` incremented); an unknown area MUST become `other`.

@@ -12,6 +12,7 @@ requires: [R-ISSUE-015]
 constrained_by: [A-ISSUE-2, A-ISSUE-7]
 order: 16
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `issues enqueue <id>… --action A` MUST append one `waiting` entry per issue, in the order given, sharing one run: `--run`, else `SPECITOUT_RUN`, else a new unowned run.

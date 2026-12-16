@@ -12,6 +12,7 @@ constrained_by: [A-VAULT-3]
 requires: [R-VAULT-009]
 reverse_engineered: true
 hash: ba38706e2b92
+pins: [specification@0.7.1]
 ---
 
 C1: A query that names a handoff (`handoff`, `re-entry`, `left off`, `leave off`, `last session`, `previous session`, `where did we`, `where were we`, `pick up where`) MUST, in `search` and in a hybrid `context`, match its subject (the query without its handoff words, plus the `--project` ids) against every note including daily logs, and return the matches newest first: those updated in the last 45 days before older ones, and within a day the daily log first.

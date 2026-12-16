@@ -12,6 +12,7 @@ source: [F-DOCS-7]
 constrained_by: [A-DOCS-4]
 requires: [R-DOCS-019]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `repin ID` MUST set the item's `pins` to the current versions of its upstream tiers and of its own tier, keeping its other pins and sorting them by tier, write no change record, and print `{"item": "<ID>", "pins": [...]}`.

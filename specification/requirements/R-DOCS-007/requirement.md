@@ -12,6 +12,7 @@ source: [F-DOCS-2]
 constrained_by: [A-DOCS-2]
 requires: [R-DOCS-006]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: Replay MUST start from the state in `base.md` and apply each `CR-<n>.md` in number order; an item without `base.md` and without records replays to its current state.

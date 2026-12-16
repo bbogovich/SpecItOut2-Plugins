@@ -13,7 +13,7 @@ requires: [R-PLUG-003]
 reverse_engineered: true
 hash: 10e029a91537
 refs: [R-PLUG-008]
-pins: [specification@0.5.1]
+pins: [specification@0.7.1]
 ---
 
 C1: The VibeItOut build step (`scripts/build_vibeitout.py --runtime <runtime>`) MUST replace `lib/specitout` with a copy of `<runtime>/specitout` without caches, `.DS_Store` files or anything named `mcp`.

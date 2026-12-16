@@ -12,6 +12,7 @@ requires: [R-ISSUE-015]
 constrained_by: [A-ISSUE-2]
 order: 17
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: While an issue holds a `waiting` or `in-progress` entry, the issue client MUST refuse `edit`, `label`, `close` and `reopen` from any caller that does not identify itself as that entry's run (`--run`, `SPECITOUT_RUN` or `X-SpecItOut-Run`).

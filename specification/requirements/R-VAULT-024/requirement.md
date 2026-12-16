@@ -11,6 +11,7 @@ source: [F-VAULT-8]
 constrained_by: [A-VAULT-6]
 reverse_engineered: true
 hash: 3977e0a2ac31
+pins: [specification@0.7.1]
 ---
 
 C1: Every query a CLI query command runs, and every note a capture, memory or trouble command creates and every daily-log entry, MUST be appended as one JSON line to `<logs.dir>/vault-YYYY-MM-DD.jsonl` (local date; default directory `~/.claude/specitout/logs`), with a single `O_APPEND` write per line.

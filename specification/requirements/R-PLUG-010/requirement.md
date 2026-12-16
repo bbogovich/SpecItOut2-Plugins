@@ -12,6 +12,7 @@ constrained_by: [A-PLUG-2]
 requires: [R-PLUG-002]
 reverse_engineered: true
 hash: 9c96319bf17b
+pins: [specification@0.7.1]
 ---
 
 C1: The SIO-Vault build step (`scripts/build_sio_vault.py --runtime <runtime>`) MUST replace `lib/specitout` with only `specitout/__init__.py`, `specitout/config.py` and the trees `specitout/vault`, `specitout/hosts` and `specitout/ref` of the runtime, without caches.

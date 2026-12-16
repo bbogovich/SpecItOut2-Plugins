@@ -11,6 +11,7 @@ hash: cd63113e8bd2
 source: [F-DOCS-5]
 constrained_by: [A-DOCS-3]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `check` MUST report `<ID>: front matter id <id> differs from the folder name` for an item whose `id` differs from its folder's name.

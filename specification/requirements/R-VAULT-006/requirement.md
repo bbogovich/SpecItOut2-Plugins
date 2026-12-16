@@ -11,6 +11,7 @@ source: [F-VAULT-3, F-VAULT-7]
 constrained_by: [A-VAULT-3]
 reverse_engineered: true
 hash: 76cc845d53d0
+pins: [specification@0.7.1]
 ---
 
 C1: `--keyword K[,K]` (repeatable; all ANDed) MUST restrict the results of `search`, `context`, `neighborhood` and `route` to notes carrying every given keyword, applied inside the full-text query and to the vector list before fusion.

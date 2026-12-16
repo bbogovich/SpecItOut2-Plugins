@@ -12,6 +12,7 @@ constrained_by: [A-PLUG-1, M-PLUG-3]
 requires: [R-PLUG-006]
 reverse_engineered: true
 hash: 45f6fdb780a3
+pins: [specification@0.7.1]
 ---
 
 C1: After releasing, the release builder MUST write `release/.claude-plugin/marketplace.json` from the repository's `marketplace.json`, with each plugin entry's `source` set to `./<plugin>/<version>`.

@@ -11,6 +11,7 @@ source: [F-PLUG-1]
 constrained_by: [A-PLUG-1]
 reverse_engineered: true
 hash: f6e2331b85f9
+pins: [specification@0.7.1]
 ---
 
 C1: The release builder MUST first run every `tests/test_*.py` of the repository, and MUST exit 1 before staging anything when one of them fails.

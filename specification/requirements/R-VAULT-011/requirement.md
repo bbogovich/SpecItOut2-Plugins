@@ -12,6 +12,7 @@ constrained_by: [A-VAULT-3]
 requires: [R-VAULT-009]
 reverse_engineered: true
 hash: 2ecce364bafb
+pins: [specification@0.7.1]
 ---
 
 C1: `sio-vault path <src> <dst>` MUST return the fewest-hop link path between two notes, following links in both directions, up to `--depth` hops (default 6), as `{src, dst, hops, path, steps}`, or the error `No link path within <n> hops`.

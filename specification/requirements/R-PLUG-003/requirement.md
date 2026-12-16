@@ -13,6 +13,7 @@ decisions: [ADR-PLUG-4]
 requires: [R-PLUG-002]
 reverse_engineered: true
 hash: 3fecedf5c00e
+pins: [specification@0.7.1]
 ---
 
 C1: In VibeItOut's stage, the release builder MUST ship a shared `bin/sio`, `bin/sio-docs`, `bin/sio-policy`, `bin/sio-cost` or `bin/sio-delegate` as `bin/vio`, `bin/vio-docs`, `bin/vio-policy`, `bin/vio-cost` or `bin/vio-delegate`.

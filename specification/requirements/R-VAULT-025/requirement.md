@@ -12,6 +12,7 @@ constrained_by: [A-VAULT-6, A-VAULT-7]
 requires: [R-VAULT-024]
 reverse_engineered: true
 hash: 22ede4d0cb8d
+pins: [specification@0.7.1]
 ---
 
 C1: `sio-vault curation [--days N] [--limit N]` MUST read the `query` events of the daily logs in the window (default 7 days) and the index, and write nothing.

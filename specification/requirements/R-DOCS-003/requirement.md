@@ -11,6 +11,7 @@ hash: c8b710c4c959
 source: [F-DOCS-1]
 constrained_by: [A-DOCS-2]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: The item engine MUST track the files in an item's folder and its subfolders whose suffix is in the tier's `tracked` list (default `.md`) or `tracked_binary` list (default none), except the primary file, `base.md`, `CR-<n>.md`, files under `.draft/`, `.DS_Store` and the files of an item nested inside it.

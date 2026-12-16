@@ -11,6 +11,7 @@ source: [F-ISSUE-4]
 constrained_by: [A-ISSUE-2, A-ISSUE-8]
 order: 10
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: A local project's topical labels MUST be those declared in sdd.json as `labels: [{name, description}]`, lifecycle names excluded; a forge project's MUST be the forge's own label list.

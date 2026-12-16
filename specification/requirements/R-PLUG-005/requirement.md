@@ -12,6 +12,7 @@ constrained_by: [A-PLUG-1]
 requires: [R-PLUG-001]
 reverse_engineered: true
 hash: ab4717ab16ae
+pins: [specification@0.7.1]
 ---
 
 C1: Once every plugin has built and passed its tests, the release builder MUST remove from each stage the `tests/` folder, every `scripts/build_*.py`, every `__pycache__` folder and every `.DS_Store` and `*.pyc` file.

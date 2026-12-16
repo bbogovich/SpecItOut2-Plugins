@@ -11,6 +11,7 @@ hash: 617083be4a56
 source: [F-DOCS-1]
 constrained_by: [A-DOCS-2]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: The item engine MUST read a clause from each line matching `<label>: <text>`, the label being one to three capital letters followed by digits (`C3`, `AC12`).

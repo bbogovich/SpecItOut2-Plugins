@@ -11,6 +11,7 @@ hash: 924044988be5
 source: [F-DOCS-1]
 constrained_by: [A-DOCS-1]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `new ID --title T` MUST create the item in the tier named by `--tier`, else the first tier of `.specitout/docs.json`, and in the collection named by `--collection`, else (in a page-plan tier) the collection whose `prefix` list holds the ID's prefix, else the tier's first collection.

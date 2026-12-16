@@ -12,6 +12,7 @@ source: [F-DOCS-10]
 constrained_by: [A-DOCS-1]
 requires: [R-DOCS-025]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: The ledger MUST give each requirement of the ledger's `collections` (default every collection) a state: `removal pending` when it is retired, removed or absent at the version asked for but its record is not `removed`; else `not started` without a record; `in progress`; `outdated` when the recorded version is older than the requirement's; `partial`; or `implemented`.

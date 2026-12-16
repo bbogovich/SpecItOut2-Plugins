@@ -12,6 +12,7 @@ source: [F-DOCS-2]
 constrained_by: [A-DOCS-2]
 requires: [R-DOCS-003]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: A change record MUST start with front matter holding `id: <ID>.CR-<n>`, `target: <ID>`, the record's head keys (R-DOCS-005.C6), `from: <hash before>` and `to: <hash after>`.

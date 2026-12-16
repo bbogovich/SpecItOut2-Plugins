@@ -11,6 +11,7 @@ hash: 9258f92a504a
 source: [F-DOCS-8]
 constrained_by: [A-DOCS-1]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `promote ID --summary S` MUST stop with `<ID> is already global` when the item has no `scope` or has `scope: global`, and with `<folder> exists` when its collection's global folder for the ID exists.

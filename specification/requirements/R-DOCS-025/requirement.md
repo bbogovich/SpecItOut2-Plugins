@@ -11,6 +11,7 @@ hash: 05bc278a99b4
 source: [F-DOCS-10]
 constrained_by: [A-DOCS-1]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: The ledger commands MUST read the `ledger` block of `.specitout/docs.json` (`dir`, `spec`, `spec_tier`, `collections`, `site`, `status_page`), stopping with ``no `ledger` block in .specitout/docs.json (dir, spec, site; see P74)`` when it is absent, and read the specification tier `spec_tier` (default its first tier) of the project at `spec` (relative to the root).

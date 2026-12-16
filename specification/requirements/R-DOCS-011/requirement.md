@@ -11,6 +11,7 @@ hash: 473f8f0f16dd
 source: [F-DOCS-4]
 constrained_by: [A-DOCS-3]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `build` MUST read every file under the tier's narrative folder (`narrative` in `.specitout/docs.json`, default `narrative/`), rendering Markdown pages and copying other files unchanged.

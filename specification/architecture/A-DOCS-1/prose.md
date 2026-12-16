@@ -1,1 +1,1 @@
-The commands people and agents run; one module, `shared/lib/sio_docs.py`, shipped by every plugin (IMPL.DOCS).
+The commands people and agents run; one entry point, `shared/lib/sio_docs.py`, over the sibling modules `sio_items.py`, `sio_changes.py`, `sio_tiers.py`, `sio_build.py` and `sio_ledger.py`, shipped by every plugin (IMPL.DOCS).

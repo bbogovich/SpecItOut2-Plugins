@@ -13,6 +13,7 @@ constrained_by: [A-ISSUE-2, A-ISSUE-7]
 decisions: [ADR-ISSUE-3]
 order: 18
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `issues start <id> --run R` MUST move R's `waiting` entry for the issue to `in-progress`, setting `started`.

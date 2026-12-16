@@ -12,6 +12,7 @@ requires: [R-VIBE-001]
 constrained_by: [A-VIBE-1, ADR-VIBE-1]
 reverse_engineered: true
 hash: 61f650f5bba0
+pins: [specification@0.7.1]
 ---
 
 C1: With `--apply`, `vio init` MUST create the repository folder and, when it has no `.git`, initialize it with the branch `main`.

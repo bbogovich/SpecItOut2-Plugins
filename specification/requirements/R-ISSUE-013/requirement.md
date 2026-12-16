@@ -11,6 +11,7 @@ source: [F-ISSUE-2]
 constrained_by: [A-ISSUE-2]
 order: 13
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `issues comment` MUST refuse an empty body, and MUST add the comment as the next number after the issue's last comment.

@@ -11,6 +11,7 @@ hash: 052d72edb128
 source: [F-DOCS-6]
 constrained_by: [A-DOCS-1, A-DOCS-4]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `locate TEXT` MUST take the lower-case words of TEXT (runs of letters and digits) of two or more characters, without stop words, and stop with `locate needs a few words` when none remain.

@@ -12,6 +12,7 @@ requires: [R-ISSUE-024]
 constrained_by: [A-ISSUE-2, A-ISSUE-9]
 order: 26
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: Creating an issue on a forge-backed project MUST create it on the forge first, so that its id is the forge's number, and MUST fail when the forge cannot be reached.

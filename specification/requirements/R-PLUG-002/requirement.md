@@ -12,6 +12,7 @@ constrained_by: [A-PLUG-1]
 requires: [R-PLUG-001]
 reverse_engineered: true
 hash: 847ce8db19cf
+pins: [specification@0.7.1]
 ---
 
 C1: The release builder MUST copy every file of a plugin's own folder into its stage, except files inside `__pycache__` folders, `.DS_Store` files and `*.pyc` files.

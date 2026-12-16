@@ -11,6 +11,7 @@ hash: 30effdb203a5
 source: [F-DOCS-1]
 constrained_by: [A-DOCS-1]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `shared/templates/docs.definition.json` MUST define a definition tier (source `definition`, version key `def_version`, joiner a blank line, external prefixes `SRC-` and `R-`) with the collections `requirements` (folder `features`, file `requirement.md`, heading `### {id} · {alias} — {title}`, rendering `usecases/*.md`, template `G1`, `C1`, `AC1`) and `design` (folder `design`, file `design.md`, rendered as clauses with `layout.md`, template `E1`, `S1`, `I1`).

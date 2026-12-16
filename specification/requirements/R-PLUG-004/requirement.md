@@ -12,6 +12,7 @@ constrained_by: [A-PLUG-1, M-PLUG-2]
 requires: [R-PLUG-002]
 reverse_engineered: true
 hash: d964165b2483
+pins: [specification@0.7.1]
 ---
 
 C1: For a plugin that takes shared/, the release builder MUST write the staged `policies/registry.json` with every shared topic marked `"origin": "shared"` and every own topic marked `"origin": "<plugin id>"`.

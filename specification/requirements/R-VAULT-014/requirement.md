@@ -12,6 +12,7 @@ constrained_by: [A-VAULT-3, A-VAULT-5]
 requires: [R-VAULT-007, R-VAULT-013]
 reverse_engineered: true
 hash: 46a35300205b
+pins: [specification@0.7.1]
 ---
 
 C1: When vectors are available, `context` MUST seed from the reciprocal rank fusion (k = 60) of the full-text list (its top 50 candidates) and the vector list: notes ranked by their best chunk's cosine similarity among the top 300 chunk hits within the scope and filters, at or above the vector floor.

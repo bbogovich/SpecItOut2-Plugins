@@ -12,6 +12,7 @@ constrained_by: [A-ISSUE-7]
 decisions: [ADR-ISSUE-3]
 order: 15
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: Each project's work queue MUST be one file, `queue.md`, at the root of the `issues` branch, with front matter `version: 1` and `entries`, written only by the issue client and committed on every change.

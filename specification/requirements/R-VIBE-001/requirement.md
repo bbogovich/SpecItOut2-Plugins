@@ -11,6 +11,7 @@ source: [F-VIBE-1]
 constrained_by: [A-VIBE-1]
 reverse_engineered: true
 hash: 2a0ab9132268
+pins: [specification@0.7.1]
 ---
 
 C1: `vio init` MUST require `--name`, `--layout` and `--dir`, MUST accept only `--layout prototype`, and MUST default `--forge` to `none` and `--design` to `auto`.

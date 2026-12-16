@@ -12,6 +12,7 @@ source: [F-DOCS-7]
 constrained_by: [A-DOCS-4]
 requires: [R-DOCS-018]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `suspects` MUST report a citation within the tier, in any of `requires`, `constrained_by`, `source`, `uses`, `serves`, `realizes`, `screens`, `persona`, `flow`, `uxr`, `satisfies`, `over`, `applies_to`, `affects` and `design`, when the cited item's last change is in a later version than the version the citing item was last seen at, unless the cited item is pending.

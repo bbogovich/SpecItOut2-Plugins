@@ -13,6 +13,7 @@ decisions: [ADR-PLUG-5]
 requires: [R-PLUG-005]
 reverse_engineered: true
 hash: 44c9c6e9be97
+pins: [specification@0.7.1]
 ---
 
 C1: The release builder MUST release each plugin into `release/<plugin>/<version>/`.

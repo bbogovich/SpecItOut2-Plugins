@@ -11,6 +11,7 @@ source: [F-VIBE-5, SRC-20]
 constrained_by: [A-VIBE-1]
 reverse_engineered: true
 hash: 6c76bcbca684
+pins: [specification@0.7.1]
 ---
 
 C1: `vio commit` MUST be refused when the prototype is frozen ("the prototype is frozen; nothing more is committed here").

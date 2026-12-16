@@ -11,6 +11,7 @@ hash: 41f471600f47
 source: [F-DOCS-3]
 constrained_by: [A-DOCS-1]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: With `--tier T`, `release` MUST release that tier, and stop with `release: no tier <T> (tiers: <names>)` when the project has no such tier.

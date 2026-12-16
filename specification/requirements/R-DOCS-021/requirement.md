@@ -11,6 +11,7 @@ hash: f3a2eac05032
 source: [F-DOCS-8]
 constrained_by: [A-DOCS-1]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `rename OLD NEW` MUST stop with `<NEW> is not a valid item ID` when NEW does not match the tier's `id_pattern`, `<NEW> is already an item's ID or alias` when it is, and `… a rename keeps the kind prefix (<prefix>-)` when NEW has another kind prefix than OLD.

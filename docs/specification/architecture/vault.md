@@ -1,8 +1,8 @@
 ---
 title: "Architecture: SIO-Vault knowledge vault"
-spec_version: 0.6.1
+spec_version: 0.7.1
 status: draft
-updated: 2026-12-15
+updated: 2026-12-16
 page_id: ARCH.VAULT
 ---
 
@@ -106,8 +106,8 @@ The label that names the hybrid ranking (`hybrid: full-text <ranking> + chunk ve
 
 | | Statement |
 |---|---|
-| P1 | provides: `search`, `search_signal`, `recency_search`, `context`, `neighborhood`, `find_path`, `route` (`query_search.py`: `search`, `search_signal`, `recency_search`; `query_context.py`: `context`, `neighborhood`; `query_graph.py`: `find_path`, `route`; all re-exported by the façade `query.py`, which keeps every name its importers use) |
-| P2 | provides: `read_note`, `node_detail`, `list_tags`, `list_keywords`, `list_area`, `list_recent`, `stats`, `doctor`, `session_check`, `resolve_path` (`query_read.py`, also re-exported by `query.py`; `query_util.py` is the leaf the four share) |
+| P1 | provides: `search`, `search_signal`, `recency_search`, `context`, `neighborhood`, `find_path`, `route` (`query_search.py`: `search`, `search_signal`, `recency_search`; `query_context.py`: `context`, `neighborhood`, `node_detail`; `query_graph.py`: `find_path`, `route`; all re-exported by the façade `query.py`, which keeps every name its importers use) |
+| P2 | provides: `read_note`, `list_tags`, `list_keywords`, `list_area`, `list_recent`, `stats`, `doctor`, `session_check`, `resolve_path` (`query_read.py`, also re-exported by `query.py`; `query_util.py` is the leaf the four share) |
 | P3 | provides: `brief_context` and `wants_brief` (`brief.py`) |
 | P4 | provides: `tree`, `schema`, `run_sql` (`inspection.py`) |
 | U1 | uses A-VAULT-2 — a read-only connection to the index |
@@ -439,10 +439,12 @@ kept for seven days.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
 | 0.6.1 | 2026-12-15 | as built (#22): the evaluation scripts' shared helper eval_common.py |
 | 0.5.9 | 2026-12-14 | as built (#20): the hybrid label is built in query_search.py; the facade carries no copy |
 | 0.5.7 | 2026-12-14 | as built (#17): the query engine is split into query_search, query_context, query_graph, query_read and a leaf query_util behind the query.py façade |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.6.1 | 2026-12-15 | as built (#22): the evaluation scripts' shared helper eval_common.py |
 | 0.5.9 | 2026-12-14 | as built (#20): the hybrid label is built in query_search.py; the facade carries no copy |
 | 0.5.7 | 2026-12-14 | as built (#17): the query engine is split into query_search, query_context, query_graph, query_read and a leaf query_util behind the query.py façade |
 | 0.2.0 | 2026-11-29 | Page created |

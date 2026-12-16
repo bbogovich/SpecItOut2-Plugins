@@ -11,6 +11,7 @@ source: [F-ISSUE-9]
 constrained_by: [A-ISSUE-2, A-ISSUE-3]
 order: 31
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: An anchor MUST have exactly the keys `page`, `heading-path`, `block`, `quote` and `spec-version`, or `docs-commit` in place of `spec-version`.

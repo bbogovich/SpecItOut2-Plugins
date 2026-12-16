@@ -11,6 +11,7 @@ hash: 41f422be15f2
 source: [F-DOCS-4]
 constrained_by: [A-DOCS-3]
 reverse_engineered: true
+pins: [specification@0.7.1]
 ---
 
 C1: `build` MUST add to the table under a page's `## Revision history` one row `| <version> | <date> | <summaries> |` for each released version at which an item placed on the page has a change record or was created (`New <ID>: <title>`), unless the table has a row for that version, taking the date from the change set and sorting the rows newest first.

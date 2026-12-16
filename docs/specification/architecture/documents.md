@@ -1,8 +1,8 @@
 ---
 title: "Architecture: Documents tool (sio-docs)"
-spec_version: 0.5.3
+spec_version: 0.7.1
 status: draft
-updated: 2026-12-14
+updated: 2026-12-16
 page_id: ARCH.DOCS
 ---
 
@@ -17,7 +17,7 @@ configuration `.specitout/docs.json` and the ledger record.
 
 #### A-DOCS-1 — Documents tool command line
 
-The commands people and agents run; one module, `shared/lib/sio_docs.py`, shipped by every plugin (IMPL.DOCS).
+The commands people and agents run; one entry point, `shared/lib/sio_docs.py`, over the sibling modules `sio_items.py`, `sio_changes.py`, `sio_tiers.py`, `sio_build.py` and `sio_ledger.py`, shipped by every plugin (IMPL.DOCS).
 
 **Realizes.** F-DOCS-1, F-DOCS-2, F-DOCS-3, F-DOCS-6, F-DOCS-8, F-DOCS-10 · **Level.** module
 
@@ -318,6 +318,8 @@ The implementation's memory of what it built (policy docs-sites).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
 | 0.5.3 | 2026-12-14 | as built (#14): the engine is split into sio_items, sio_changes, sio_tiers, sio_build and sio_ledger beside the sio_docs.py entry point |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.3 | 2026-12-14 | as built (#14): the engine is split into sio_items, sio_changes, sio_tiers, sio_build and sio_ledger beside the sio_docs.py entry point |
 | 0.2.0 | 2026-11-29 | Page created |

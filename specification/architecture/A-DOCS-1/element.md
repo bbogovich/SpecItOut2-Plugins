@@ -2,12 +2,12 @@
 id: A-DOCS-1
 title: Documents tool command line
 status: active
-version: 0.5.3
-rev: 1
+version: 0.7.1
+rev: 2
 page: ARCH.DOCS
 slot: elements
 order: 1
-hash: 12548ad717cf
+hash: 03b26301ea38
 realizes: [F-DOCS-1, F-DOCS-2, F-DOCS-3, F-DOCS-6, F-DOCS-8, F-DOCS-10]
 level: module
 reverse_engineered: true
