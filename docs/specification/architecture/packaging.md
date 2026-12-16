@@ -1,8 +1,8 @@
 ---
 title: "Architecture: Plugin packaging and shared infrastructure"
-spec_version: 0.5.8
+spec_version: 0.7.2
 status: draft
-updated: 2026-12-14
+updated: 2026-12-16
 page_id: ARCH.PLUG
 ---
 
@@ -19,6 +19,7 @@ delegation run folder and the cost record.
 folders, whether they take `shared/`, and their build-step scripts (`PLUGINS`), and the command prefix of each
 plugin's copy of shared/ (`COMMANDS`).
 `strip` removes every `scripts/build_*.py` from each staged plugin once its build step and tests have run; that is why the helper the SpecItOut and VibeItOut steps share is named `shared/scripts/build_common.py` and not otherwise.
+The build steps of SpecItOut and VibeItOut call the same helpers of that file for the steps they have in common (generating skills and agents and finding orphan agent files, the skill front-matter check, the policy audit); what differs between the plugins is passed in as parameters (#24). The built release is byte-identical to what it was before the helpers were shared.
 
 **Realizes.** F-PLUG-1, F-PLUG-2 · **Level.** module
 
@@ -40,7 +41,7 @@ plugin's copy of shared/ (`COMMANDS`).
 
 One script per plugin, removed from the release after it has run. SpecItOut's and VibeItOut's generate agents
 and skills; SIO-Vault's bundles only the vault's part of the runtime.
-The two scripts keep only what differs: the agent front-matter block and policy-loading text, the skill checks and
+The two scripts keep only what differs: the agent front-matter block and policy-loading text, the skill budgets (VibeItOut's word budgets, SpecItOut's line limit) and
 the smoke tests. What they share is `shared/scripts/build_common.py`, staged into both plugins and removed from them
 with the build scripts, so it is never shipped; SIO-Vault's script is standalone and takes nothing from it. Where the
 plugins differ in a shared step the difference is a parameter, not a silent unification: SpecItOut's agents JSON-quote
@@ -54,7 +55,7 @@ rewrites the command names its messages quote, with a function its own script sp
 | P1 | provides: `scripts/build_plugin.py --runtime DIR` (SpecItOut), `scripts/build_vibeitout.py --runtime DIR` (VibeItOut), `scripts/build_sio_vault.py --runtime DIR` (SIO-Vault) |
 | U1 | uses A-PLUG-4 — `scripts/policy.py audit` in the SpecItOut and VibeItOut stages |
 | U2 | uses A-PLUG-3 — the staged launchers they smoke-test |
-| U3 | uses `shared/scripts/build_common.py` — the helpers the SpecItOut and VibeItOut steps share (front matter, agent generation, agent checks, runtime bundle) |
+| U3 | uses `shared/scripts/build_common.py` — the helpers the SpecItOut and VibeItOut steps share (front matter, generating skills and agents with the orphan-agent check, agent checks, skill front-matter check with optional word budgets or line limit, runtime bundle, policy audit) |
 | K1 | A plugin build step MUST run only inside its stage, never in the source tree. |
 | K2 | A plugin build step MUST exit 1 when it found any problem. |
 | K3 | A plugin's generated agents and skills MUST NOT change when a helper they share is moved or changed, unless the plugin's own sources change. |
@@ -354,8 +355,10 @@ commands in the bundled runtime's messages (R-PLUG-009.C2).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.7.2 | 2026-12-16 | as built (#24): the build steps share skill and agent generation, the skill check and the policy audit in build_common.py |
 | 0.5.8 | 2026-12-14 | as built (#18): the plugin build steps share shared/scripts/build_common.py; the one front-matter difference is a parameter |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.8 | 2026-12-14 | as built (#18): the plugin build steps share shared/scripts/build_common.py; the one front-matter difference is a parameter |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |

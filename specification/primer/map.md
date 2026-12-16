@@ -29,8 +29,8 @@ A-LIFE-4 | architecture | active | 0.2.0 r0 | ARCH.LIFE | Prototype reader
 A-LIFE-5 | architecture | active | 0.2.0 r0 | ARCH.LIFE | Skill and agent sources
 A-LIFE-6 | architecture | active | 0.2.0 r0 | ARCH.LIFE | Host integration and routing
 A-LIFE-7 | architecture | active | 0.2.0 r0 | ARCH.LIFE | Pages publisher
-A-PLUG-1 | architecture | active | 0.5.8 r1 | ARCH.PLUG | Release builder
-A-PLUG-2 | architecture | active | 0.5.8 r1 | ARCH.PLUG | Plugin build steps
+A-PLUG-1 | architecture | active | 0.7.2 r2 | ARCH.PLUG | Release builder
+A-PLUG-2 | architecture | active | 0.7.2 r2 | ARCH.PLUG | Plugin build steps
 A-PLUG-3 | architecture | active | 0.2.0 r0 | ARCH.PLUG | Launchers
 A-PLUG-4 | architecture | active | 0.2.0 r0 | ARCH.PLUG | Policy guard
 A-PLUG-5 | architecture | active | 0.2.0 r0 | ARCH.PLUG | Delegation runner

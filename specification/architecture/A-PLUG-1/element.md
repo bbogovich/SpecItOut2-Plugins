@@ -2,15 +2,15 @@
 id: A-PLUG-1
 title: Release builder
 status: active
-version: 0.5.8
-rev: 1
+version: 0.7.2
+rev: 2
 page: ARCH.PLUG
 slot: elements
 order: 1
 realizes: [F-PLUG-1, F-PLUG-2]
 level: module
 reverse_engineered: true
-hash: 30c00326dc2e
+hash: 4ec4854f042c
 refs: [A-PLUG-2, M-PLUG-1, M-PLUG-2, M-PLUG-3]
 ---
 
