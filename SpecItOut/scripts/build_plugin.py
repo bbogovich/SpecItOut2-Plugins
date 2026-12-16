@@ -17,8 +17,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -55,21 +53,7 @@ def check_agents(gen: dict[str, str]) -> list[str]:
 
 
 def check_skills() -> list[str]:
-    errs = []
-    for p in sorted((ROOT / "skills").glob("*/SKILL.md")):
-        t = p.read_text()
-        m = re.match(r"^---\n(.*?)\n---\n", t, re.S)
-        if not m:
-            errs.append(f"{p.parent.name}: no front matter")
-            continue
-        name = re.search(r"^name:\s*(.+)$", m.group(1), re.M)
-        if not name or name.group(1).strip() != p.parent.name:
-            errs.append(f"{p.parent.name}: name does not match the folder")
-        if not re.search(r"^description:\s*\S", m.group(1), re.M):
-            errs.append(f"{p.parent.name}: no description")
-        if len(t.splitlines()) > 80:
-            errs.append(f"{p.parent.name}: {len(t.splitlines())} lines — move procedure into scripts/ or a policy")
-    return errs
+    return bc.check_skills(ROOT, max_lines=80)
 
 
 def main() -> int:
@@ -77,24 +61,12 @@ def main() -> int:
     ap.add_argument("--runtime", required=True, help="the repository's runtime/ (bundled as lib/specitout)")
     a = ap.parse_args()
     version = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
-    errs: list[str] = []
-
-    r = subprocess.run([sys.executable, str(ROOT / "src" / "skills.py")], capture_output=True, text=True)
-    if r.returncode:
-        errs.append(f"src/skills.py: {(r.stderr or r.stdout).strip()[-300:]}")
-    agents = gen_agents(version)
-    (ROOT / "agents").mkdir(exist_ok=True)
-    for n, text in agents.items():
-        (ROOT / "agents" / f"{n}.md").write_text(text)
-    errs += [f"agents/{p.stem}.md is not in src/agents/registry.json" for p in (ROOT / "agents").glob("*.md")
-             if p.stem not in agents]
+    agents, errs = bc.generate_skills_agents(ROOT, lambda: gen_agents(version))
 
     errs += bc.bundle_runtime(ROOT, Path(a.runtime))
 
     errs += check_agents(agents) + check_skills()
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "policy.py"), "audit"], capture_output=True, text=True)
-    if r.returncode:
-        errs += [ln.strip() for ln in r.stdout.splitlines() if "FAIL" in ln] or [r.stdout.strip()[-300:]]
+    errs += bc.policy_audit(ROOT)
     for tool in ("sio-docs", "sio-policy"):
         if subprocess.run([str(ROOT / "bin" / tool), "--help"], capture_output=True).returncode not in (0, 2):
             errs.append(f"bin/{tool} does not run")

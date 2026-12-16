@@ -20,7 +20,6 @@ import argparse
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -66,38 +65,16 @@ def gen_agents(version: str) -> dict[str, str]:
     return bc.gen_agents(ROOT, version, GEN_MARK, "vibeitout", meta, load)
 
 
-def words(s: str) -> int:
-    return len(re.findall(r"\S+", s))
-
-
 def check_skills() -> list[str]:
-    errs = []
-    for p in sorted((ROOT / "skills").glob("*/SKILL.md")):
-        t = p.read_text()
-        m = re.match(r"^---\n(.*?)\n---\n(.*)$", t, re.S)
-        if not m:
-            errs.append(f"skills/{p.parent.name}: no front matter")
-            continue
-        name = re.search(r"^name:\s*(.+)$", m.group(1), re.M)
-        desc = re.search(r"^description:\s*(.+)$", m.group(1), re.M)
-        if not name or name.group(1).strip() != p.parent.name:
-            errs.append(f"skills/{p.parent.name}: name does not match the folder")
-        if not desc:
-            errs.append(f"skills/{p.parent.name}: no description")
-        elif words(desc.group(1)) > DESC_WORDS:
-            errs.append(f"skills/{p.parent.name}: description is {words(desc.group(1))} words (budget ~35)")
-        body = m.group(2).split("\nTools:")[0]
-        if words(body) > BODY_WORDS:
-            errs.append(f"skills/{p.parent.name}: body is {words(body)} words (budget ~150) — move rules into a policy")
-    return errs
+    return bc.check_skills(ROOT, "skills/", (DESC_WORDS, 35), (BODY_WORDS, 150))
 
 
 def check_agents(gen: dict[str, str]) -> list[str]:
     errs = []
     for n, t in gen.items():
         d = re.search(r"^description:\s*(.+)$", t, re.M).group(1)
-        if words(d) > DESC_WORDS:
-            errs.append(f"agents/{n}: description is {words(d)} words (budget ~35)")
+        if bc.words(d) > DESC_WORDS:
+            errs.append(f"agents/{n}: description is {bc.words(d)} words (budget ~35)")
         errs += bc.check_agent_settings(n, t)
     return errs
 
@@ -121,20 +98,11 @@ def main() -> int:
     version = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
     errs = bundle_runtime(Path(a.runtime).resolve())
 
-    r = subprocess.run([sys.executable, str(ROOT / "src" / "skills.py")], capture_output=True, text=True)
-    if r.returncode:
-        errs.append(f"src/skills.py: {(r.stderr or r.stdout).strip()[-300:]}")
-    agents = gen_agents(version)
-    (ROOT / "agents").mkdir(exist_ok=True)
-    for n, text in agents.items():
-        (ROOT / "agents" / f"{n}.md").write_text(text)
-    errs += [f"agents/{p.stem}.md is not in src/agents/registry.json" for p in (ROOT / "agents").glob("*.md")
-             if p.stem not in agents]
+    agents, e = bc.generate_skills_agents(ROOT, lambda: gen_agents(version))
+    errs += e
     errs += check_skills() + check_agents(agents)
 
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "policy.py"), "audit"], capture_output=True, text=True)
-    if r.returncode:
-        errs += [ln.strip() for ln in r.stdout.splitlines() if "FAIL" in ln] or [r.stdout.strip()[-300:]]
+    errs += bc.policy_audit(ROOT)
     own = [k for k, v in json.loads((ROOT / "policies" / "registry.json").read_text())["topics"].items()
            if v.get("origin") == "vibeitout"]
     errs += smoke()

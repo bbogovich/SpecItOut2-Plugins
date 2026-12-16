@@ -1,12 +1,15 @@
 """Helpers the plugin build steps share (scripts/build_plugin.py of SpecItOut, scripts/build_vibeitout.py of
-VibeItOut). Source only: ../build.py removes scripts/build_*.py from every staged plugin, so this file is never
-shipped. Standard library only; SIO-Vault's build step is standalone and does not use it.
+VibeItOut): front matter and agent generation and checks, the runtime bundle, running src/skills.py and
+writing agents, the skill front-matter check, and the policy audit. Source only: ../build.py removes
+scripts/build_*.py from every staged plugin, so this file is never shipped. Standard library only; SIO-Vault's build step is standalone and does not use it.
 """
 from __future__ import annotations
 
 import json
 import re
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 from typing import Callable
 
@@ -84,3 +87,59 @@ def bundle_runtime(root: Path, runtime: Path, rewrite: Callable[[str], str] | No
             if n != t:
                 f.write_text(n)
     return []
+
+
+def words(s: str) -> int:
+    return len(re.findall(r"\S+", s))
+
+
+def generate_skills_agents(root: Path, gen: Callable[[], dict[str, str]]) -> tuple[dict[str, str], list[str]]:
+    """Run root/src/skills.py (it writes skills/), write agents/<name>.md for each agent `gen()` returns, and
+    report agents/*.md files that are not in src/agents/registry.json. Returns (the agents, the errors)."""
+    errs = []
+    r = subprocess.run([sys.executable, str(root / "src" / "skills.py")], capture_output=True, text=True)
+    if r.returncode:
+        errs.append(f"src/skills.py: {(r.stderr or r.stdout).strip()[-300:]}")
+    agents = gen()
+    (root / "agents").mkdir(exist_ok=True)
+    for n, text in agents.items():
+        (root / "agents" / f"{n}.md").write_text(text)
+    errs += [f"agents/{p.stem}.md is not in src/agents/registry.json" for p in (root / "agents").glob("*.md")
+             if p.stem not in agents]
+    return agents, errs
+
+
+def policy_audit(root: Path) -> list[str]:
+    """root/scripts/policy.py audit: its FAIL lines, or the tail of its output when it fails without one."""
+    r = subprocess.run([sys.executable, str(root / "scripts" / "policy.py"), "audit"], capture_output=True, text=True)
+    if not r.returncode:
+        return []
+    return [ln.strip() for ln in r.stdout.splitlines() if "FAIL" in ln] or [r.stdout.strip()[-300:]]
+
+
+def check_skills(root: Path, prefix: str = "", desc_budget: tuple[int, int] | None = None,
+                 body_budget: tuple[int, int] | None = None, max_lines: int | None = None) -> list[str]:
+    """Every skills/*/SKILL.md: front matter, a `name` equal to its folder, a `description`. Errors are named
+    `<prefix><folder>`. Optional limits (VibeItOut: word budgets as (limit, nominal) — the body is the text before
+    its `Tools:` line; SpecItOut: a line limit)."""
+    errs = []
+    for p in sorted((root / "skills").glob("*/SKILL.md")):
+        t, n = p.read_text(), f"{prefix}{p.parent.name}"
+        m = re.match(r"^---\n(.*?)\n---\n(.*)$", t, re.S)
+        if not m:
+            errs.append(f"{n}: no front matter")
+            continue
+        name = re.search(r"^name:\s*(.+)$", m.group(1), re.M)
+        desc = re.search(r"^description:\s*(\S.*)$", m.group(1), re.M)
+        if not name or name.group(1).strip() != p.parent.name:
+            errs.append(f"{n}: name does not match the folder")
+        if not desc:
+            errs.append(f"{n}: no description")
+        elif desc_budget and words(desc.group(1)) > desc_budget[0]:
+            errs.append(f"{n}: description is {words(desc.group(1))} words (budget ~{desc_budget[1]})")
+        body = m.group(2).split("\nTools:")[0]
+        if body_budget and words(body) > body_budget[0]:
+            errs.append(f"{n}: body is {words(body)} words (budget ~{body_budget[1]}) — move rules into a policy")
+        if max_lines and len(t.splitlines()) > max_lines:
+            errs.append(f"{n}: {len(t.splitlines())} lines — move procedure into scripts/ or a policy")
+    return errs
