@@ -27,7 +27,7 @@ def main():
         os.environ["VG_STORE"] = "postgres"
     from specitout.config import load_config
     from specitout.vault.db import configure_store, open_db
-    from specitout.vault.vectors import Embedder, similar_to_draft, similar_unlinked, chunk_note
+    from specitout.vault.vectors import Embedder, similar_to_draft
     from specitout.vault.frontmatter import parse_note
     cfg = load_config({}); configure_store(cfg)
     db = open_db(cfg["db"], readonly=True, create=False)

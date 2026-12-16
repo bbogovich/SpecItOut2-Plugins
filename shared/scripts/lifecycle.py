@@ -65,18 +65,16 @@ def cmd_context(a) -> None:
 
 
 # ---------------------------------------------------------------------------
-# the commands split out of this file; every name stays importable as lifecycle.<name>
+# the commands split out of this file; every public name stays importable as lifecycle.<name>
+# (a star import brings the public names of a module; underscore names are listed by hand)
 # ---------------------------------------------------------------------------
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # the sibling modules, also when loaded by path
 from lifecycle_common import *  # noqa: E402,F401,F403
-from lifecycle_common import ROOT, SIO, TEMPLATES, TT, docs, docs_root, env, find_project, is_prototype, run, sio, tier_roots  # noqa: E402,F401
 from lifecycle_init import *  # noqa: E402,F401,F403
-from lifecycle_init import DOC_TIERS, LAYOUTS, cmd_init  # noqa: E402
 from lifecycle_change import *  # noqa: E402,F401,F403
-from lifecycle_change import cmd_change, cmd_handoff, cmd_reconcile  # noqa: E402
 from lifecycle_sources import *  # noqa: E402,F401,F403
-from lifecycle_sources import _xlsx, _xml_paras, cmd_source  # noqa: E402,F401
+from lifecycle_sources import _xlsx, _xml_paras  # noqa: E402,F401 — the star skips underscore names
 
 
 def main() -> int:

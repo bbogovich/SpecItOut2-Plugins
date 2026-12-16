@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-proposal.59 — 2026-12-16
+- **Refactor** (issue #25, A-ISSUE-2, A-VAULT-3, A-LIFE-1; no behaviour change). The two facades stop re-exporting names nobody reaches through them: `issues/api.py` drops 24 private names (`_Unset`, `_commit_msg`, `_queue_guard`, `_push_issue`, `_settle`, `SETTLE_ACTOR` and the like) and `vault/query.py` drops 43 (private helpers, constants and shared names such as `_Scope`, `_rerank`, `HOP_DECAY`, `TYPE_BOOST`); every public function stays, and so do the private names a test or an eval script uses (`api._mutate_local`, `query._entity_list`, `query._passage`, `query._hybrid_seeds`). `lifecycle.py` and `sio_docs.py` no longer import each sibling twice (star and explicit list); the stale `query.py` reference in a `capture.py` comment now names `query_graph.py`; unused imports are gone from `vectors.py` (`struct`), `policy.py` (`subprocess`) and `capture_eval.py`.
+- Tests: unchanged.
+
 ## 2.0.0-proposal.58 — 2026-12-14
 - **Refactor** (issue #20, A-VAULT-3; no behaviour change). The docstring of the bundled runtime's `specitout/vault/query.py` no longer quotes the hybrid label's source text; the label is built in `query_search.py`, and its test now reads that module.
 - **Refactor** (issue #18, A-PLUG-1, A-PLUG-2; no shipped change). The build scripts `build_plugin.py` and `build_vibeitout.py` share `shared/scripts/build_common.py` (front matter, agent generation, agent checks, runtime bundle); it is removed with the build scripts and never shipped. Generated agents, skills and all other files are byte-identical to 2.0.0-proposal.57 apart from the version strings.

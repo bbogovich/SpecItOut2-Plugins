@@ -317,7 +317,7 @@ def _normalize_links(links) -> list[dict]:
 
 def _check_relates_to(target, raw_rel, rel, weight):
     """A strong link must say what kind of link it is. `relates-to` above the read-time cap
-    would be capped anyway (query.py), so writing it only hides the missing relation."""
+    would be capped anyway (query_graph.py), so writing it only hides the missing relation."""
     if rel != "relates-to" or weight <= RELATES_TO_MAX_WEIGHT:
         return
     said = f"'{js_str(raw_rel)}' is not in the vocabulary and became relates-to" \

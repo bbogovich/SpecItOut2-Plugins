@@ -63,11 +63,6 @@ import shutil
 import sys
 from pathlib import Path
 
-from sio_items import Item, State, copy_binaries, derive_refs, dump_bundle, dump_clauses, dump_fm, parse_bundle, read_state, state_hash, tracking, write_state
-from sio_changes import ApplyError, clause_ops, make_cr, parse_cr
-from sio_tiers import Tier, alias_index, area_of, current_pins, find_item, load_changesets, load_project, load_tier, never_released, pins_of, read_areas, replay, split_ref, state_at, tier_version, upstream_index, upstream_tiers, vkey
-from sio_build import build_site_config, build_tier, check_tier, plans_mode, required_by, requires_order, site_of, write_map
-from sio_ledger import LEDGER_STATUS, cmd_ledger
 from sio_items import *  # noqa: F401,F403 — names importers use as sio_docs.<name>
 from sio_changes import *  # noqa: F401,F403 — names importers use as sio_docs.<name>
 from sio_tiers import *  # noqa: F401,F403 — names importers use as sio_docs.<name>

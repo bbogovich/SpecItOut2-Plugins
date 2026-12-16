@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-proposal.59 — 2026-12-16
+- **Refactor** (issue #25, A-ISSUE-2, A-VAULT-3, A-LIFE-1; no behaviour change). The two facades stop re-exporting names nobody reaches through them: `issues/api.py` drops 24 private names (`_Unset`, `_commit_msg`, `_queue_guard`, `_push_issue`, `_settle`, `SETTLE_ACTOR` and the like) and `vault/query.py` drops 43 (private helpers, constants and shared names such as `_Scope`, `_rerank`, `HOP_DECAY`, `TYPE_BOOST`); every public function stays, and so do the private names a test or an eval script uses (`api._mutate_local`, `query._entity_list`, `query._passage`, `query._hybrid_seeds`). `lifecycle.py` and `sio_docs.py` no longer import each sibling twice (star and explicit list); the stale `query.py` reference in a `capture.py` comment now names `query_graph.py`; unused imports are gone from `vectors.py` (`struct`), `policy.py` (`subprocess`) and `capture_eval.py`.
+- Tests: unchanged.
+
 ## 0.1.0-proposal.58 — 2026-12-15
 - **Feature** (issue #21, F-VIBE-6 AC7 and AC8, R-VIBE-014 C5, C10, C11, C12, R-VIBE-016 C1). `vio health` gets `dup_exclude` (a list of globs, default `[]`, in `health.thresholds` or directly under `health`): a matching source file is left out of the duplicate count and its examples only; every other signal still reads it. Import lines (`import …`, `from … import …`, `#include`, `#import`, `@import`, `using <name>;`, `use <path>;`, one line each) no longer count as meaningful lines of a duplicated block; a C# `using (…)` block and lines that merely start with those letters are code.
 - Tests: `test_10_health_thresholds_from_manifest` extended (TC-4), `test_10b_import_lines_are_not_duplicated_code` added (TC-5).

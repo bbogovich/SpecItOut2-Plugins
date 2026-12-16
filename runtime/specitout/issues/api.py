@@ -11,7 +11,8 @@ forge first, so the issue's id is the forge's number. Two-way sync is in `sync.p
 This module is the facade every caller imports: it holds the reads (list, show, comments,
 labels), forge label provisioning and sync, and re-exports every other public name from the
 modules the operations live in, so `api.<name>` is unchanged for sio.py, the HTTP server,
-migrate and the tests:
+migrate and the tests (private helpers stay in their own modules; a test that needs one,
+`_mutate_local`, still reaches it here):
 
 - `_ctx` — Context and the helpers the others share;
 - `issue_write` — create, comment, label, edit, edit_comment, close, reopen, `_mutate_local`;
@@ -33,19 +34,17 @@ from . import model as m
 from . import project as projmod
 from . import sync as syncmod
 from . import workqueue as wq
-# Re-exports: every name `api` exported before the split stays importable from it.
-from ._ctx import (Context, UNSET, _Unset, _check_anchor_site, _comment_dict, _commit_msg,  # noqa: F401
-                   _ensure_indexed, _forge_label_names, _note_msg, _promote_types, _queue_entries,
-                   _queue_guard, _queue_msg, _queue_written, _reindex_one, _require_forge_labels,
-                   _row_summary, _single_line, now)
-from .issue_write import (_check_topical, _comment_number_after_push, _current,  # noqa: F401
-                          _feedback_applies, _finish_on_outcome, _mutate_local, _push_issue,
-                          _state_conflicted, close, comment, create, edit, edit_comment, label,
-                          reopen)
-from .notes import (_fresh_notes, _refuse_promoted, _reindex_note, notes_add,  # noqa: F401
-                    notes_edit, notes_list, notes_promote)
-from .queue_api import (SETTLE_ACTOR, _move_entry, _settle, cancel, dispatch, enqueue,  # noqa: F401
-                        queue, queue_check, queue_finish, queue_start, resume)
+# Re-exports: every public name `api` exported before the split stays importable from it, and so do the
+# few private names a caller or test reaches through it (`_mutate_local`). The helpers the operation
+# modules share are imported from their own modules, not through here. `_comment_dict`, `_ensure_indexed`,
+# `_forge_label_names`, `_queue_entries` and `_row_summary` are imported because this module uses them.
+from ._ctx import (Context, UNSET, _comment_dict, _ensure_indexed, _forge_label_names,  # noqa: F401
+                   _queue_entries, _row_summary, now)
+from .issue_write import (_mutate_local, close, comment, create, edit, edit_comment,  # noqa: F401
+                          label, reopen)
+from .notes import notes_add, notes_edit, notes_list, notes_promote  # noqa: F401
+from .queue_api import (cancel, dispatch, enqueue, queue, queue_check, queue_finish,  # noqa: F401
+                        queue_start, resume)
 from .store import Doc, LocalStore, comment_filename, note_filename, read_doc  # noqa: F401
 
 
