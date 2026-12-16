@@ -2,7 +2,7 @@
 title: "SpecItOut lifecycle and workflows"
 impl_version: 0.1.0
 status: draft
-updated: 2026-11-29
+updated: 2026-12-16
 page_id: IMPL.LIFE
 ---
 
@@ -15,7 +15,7 @@ R-LIFE-028.
 
 | Module | Element | Responsibility |
 |---|---|---|
-| `shared/scripts/lifecycle.py` | A-LIFE-1 | The entry point (118 lines): the parser and `main` and `cmd_context`. Imports the four modules below and re-exports their names (the helpers too), so `stages.py`, `promote.py`, the tests and VibeItOut's `vibe_init.py` and `vibe_graduate.py` still say `lifecycle.<name>` |
+| `shared/scripts/lifecycle.py` | A-LIFE-1 | The entry point (116 lines): the parser and `main` and `cmd_context`. Star-imports the four modules below, which re-exports their public names (the helpers too), and lists by hand only the underscore names a star skips (`_xlsx`, `_xml_paras` of `lifecycle_sources`), so `stages.py`, `promote.py`, the tests and VibeItOut's `vibe_init.py` and `vibe_graduate.py` still say `lifecycle.<name>` |
 | `shared/scripts/lifecycle_common.py` | A-LIFE-1 | The helpers every command shares (85 lines; imports no sibling): `ROOT`, `TT`, `SIO`, `TEMPLATES`, `run`, `docs`, `sio`, `find_project`, `env`, `tier_roots`, `docs_root`, `is_prototype` |
 | `shared/scripts/lifecycle_init.py` | A-LIFE-1 | `sio init` (338 lines): `LAYOUTS`, `layout_where`, `wants_design`, `tier_config`, `tier_files`, the profile tables, `impl_plan`, `cmd_init` |
 | `shared/scripts/lifecycle_change.py` | A-LIFE-1 | `sio change`, `handoff`, `reconcile` (283 lines): `drafts`, the approval gate (`pending_tiers`, `change_gate`), `cmd_change`, `changed_items`, `file_intake`, `cmd_handoff`, `cmd_reconcile` |
@@ -123,3 +123,4 @@ start|record|validate` and the rest of `apply` (release, merge, tag), `sio recon
 | 0.2.0 | 2026-11-29 | Page created |
 | 0.0.7 | 2026-12-14 | `change apply` gate per tier (#9) |
 | 0.0.15 | 2026-12-16 | `lifecycle.py` line count corrected after the split (audit #23) |
+| 0.0.17 | 2026-12-16 | `lifecycle.py` imports each module once (star), no second explicit list (#25) |

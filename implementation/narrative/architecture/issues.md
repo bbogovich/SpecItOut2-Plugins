@@ -2,7 +2,7 @@
 title: "Issue client"
 impl_version: 0.1.0
 status: draft
-updated: 2026-11-29
+updated: 2026-12-16
 page_id: IMPL.ISSUE
 ---
 
@@ -16,7 +16,7 @@ R-ISSUE-001 – R-ISSUE-031 (see the specification page *Issue client*). Decisio
 | Module | Element | Responsibility |
 |---|---|---|
 | `runtime/specitout/sio.py` | A-ISSUE-1 | argparse tree (`_Parser.error` raises `UsageError`), `run(argv) -> (code, dict)`, `main` emits one JSON document |
-| `runtime/specitout/issues/api.py` | A-ISSUE-2 | the import point (275 lines) for every operation: reads (`list_issues`, `show`, `comments`, `labels`), label provisioning, `sync`, `sync_status`, and re-exports of every name in the four modules below (`api.<name>` is unchanged for `sio.py`, `server.py`, `migrate.py` and the tests) |
+| `runtime/specitout/issues/api.py` | A-ISSUE-2 | the import point (274 lines) for every operation: reads (`list_issues`, `show`, `comments`, `labels`), label provisioning, `sync`, `sync_status`, and re-exports of every public name in the four modules below, `store.py`'s `Doc`, `LocalStore`, `comment_filename`, `note_filename` and `read_doc`, and the one private name a test reaches, `_mutate_local` (`api.<name>` is unchanged for `sio.py`, `server.py`, `migrate.py` and the tests). The helpers the modules share (`_commit_msg`, `_queue_guard`, `_push_issue`, `_settle`, `SETTLE_ACTOR` and the other 19 private names) are not re-exported; `api.py` imports the five it uses itself |
 | `runtime/specitout/issues/_ctx.py` | A-ISSUE-2 | (211 lines) `Context` (config, one SQLite connection, `project()`, `store()`), commit-message builders, `_reindex_one`, `_ensure_indexed`, `_queue_entries`, `_queue_guard`; imports none of the other four |
 | `runtime/specitout/issues/issue_write.py` | A-ISSUE-2 | (431 lines) `create`, `comment`, `label`, `edit`, `edit_comment`, `close`, `reopen`; `_mutate_local`, `_push_issue`, `_finish_on_outcome` |
 | `runtime/specitout/issues/queue_api.py` | A-ISSUE-2 | (450 lines) `queue`, `queue_check`, `enqueue`, `dispatch`, `queue_start`, `queue_finish`, `cancel`, `resume`; `_settle`, `_move_entry` |
@@ -136,3 +136,4 @@ sites), `test_issues_priority.py`, `test_issues_tiers.py`, `test_issues_queue.py
 | 0.2.0 | 2026-11-29 | Page created |
 | 0.0.7 | 2026-12-14 | Starting label and `create --milestone` as built (#9) |
 | 0.0.13 | 2026-12-14 | `api.py` split into `_ctx`, `issue_write`, `queue_api` and `notes`; `api` re-exports every name (#16) |
+| 0.0.17 | 2026-12-16 | `api` re-exports the public names and `_mutate_local`, not the 24 private names nobody reached (#25) |

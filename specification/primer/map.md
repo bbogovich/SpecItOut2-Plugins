@@ -14,7 +14,7 @@ A-ISSUE-10 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Forge choice and mi
 A-ISSUE-11 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Commit indicator
 A-ISSUE-12 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Issue HTTP server
 A-ISSUE-13 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Prototype issue shim
-A-ISSUE-2 | architecture | active | 0.5.6 r1 | ARCH.ISSUE | Issue operations
+A-ISSUE-2 | architecture | active | 0.7.3 r2 | ARCH.ISSUE | Issue operations
 A-ISSUE-3 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Issue model and rules
 A-ISSUE-4 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Issues branch store
 A-ISSUE-5 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Issue index
@@ -22,7 +22,7 @@ A-ISSUE-6 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Project resolver
 A-ISSUE-7 | architecture | active | 0.5.6 r1 | ARCH.ISSUE | Work queue logic
 A-ISSUE-8 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Forge clients
 A-ISSUE-9 | architecture | active | 0.2.0 r0 | ARCH.ISSUE | Two-way sync engine
-A-LIFE-1 | architecture | active | 0.5.5 r2 | ARCH.LIFE | Lifecycle CLI
+A-LIFE-1 | architecture | active | 0.7.3 r3 | ARCH.LIFE | Lifecycle CLI
 A-LIFE-2 | architecture | active | 0.2.0 r0 | ARCH.LIFE | Template engine and catalogue
 A-LIFE-3 | architecture | active | 0.2.0 r0 | ARCH.LIFE | Stage steps
 A-LIFE-4 | architecture | active | 0.2.0 r0 | ARCH.LIFE | Prototype reader
@@ -40,7 +40,7 @@ A-PLUG-8 | architecture | active | 0.2.0 r0 | ARCH.PLUG | Client command line
 A-REF-1 | architecture | active | 0.2.0 r0 | ARCH.REF | sio-ref library client
 A-VAULT-1 | architecture | active | 0.2.0 r0 | ARCH.VAULT | sio-vault command-line client
 A-VAULT-2 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Graph index and indexer
-A-VAULT-3 | architecture | active | 0.7.1 r3 | ARCH.VAULT | Query engine
+A-VAULT-3 | architecture | active | 0.7.3 r4 | ARCH.VAULT | Query engine
 A-VAULT-4 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Write path
 A-VAULT-5 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Vector layer, embedder and enrichment
 A-VAULT-6 | architecture | active | 0.6.1 r1 | ARCH.VAULT | Query log, telemetry and curation

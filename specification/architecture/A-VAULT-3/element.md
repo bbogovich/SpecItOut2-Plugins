@@ -2,8 +2,8 @@
 id: A-VAULT-3
 title: Query engine
 status: active
-version: 0.7.1
-rev: 3
+version: 0.7.3
+rev: 4
 page: ARCH.VAULT
 slot: elements
 order: 3
@@ -11,11 +11,11 @@ level: module
 realizes: [F-VAULT-3, F-VAULT-4, F-VAULT-9]
 decisions: [ADR-VAULT-3]
 reverse_engineered: true
-hash: f864cfa6c753
+hash: 4e963d402eae
 refs: [A-VAULT-2, A-VAULT-5]
 ---
 
-P1: provides: `search`, `search_signal`, `recency_search`, `context`, `neighborhood`, `find_path`, `route` (`query_search.py`: `search`, `search_signal`, `recency_search`; `query_context.py`: `context`, `neighborhood`, `node_detail`; `query_graph.py`: `find_path`, `route`; all re-exported by the façade `query.py`, which keeps every name its importers use)
+P1: provides: `search`, `search_signal`, `recency_search`, `context`, `neighborhood`, `find_path`, `route` (`query_search.py`: `search`, `search_signal`, `recency_search`; `query_context.py`: `context`, `neighborhood`, `node_detail`; `query_graph.py`: `find_path`, `route`; all re-exported by the façade `query.py`, which keeps every public function and the names its importers use, among them `STOPWORDS`, the `CONTEXT_*` and `ROUTE_*` constants and the private `_entity_list`, `_passage` and `_hybrid_seeds`)
 P2: provides: `read_note`, `list_tags`, `list_keywords`, `list_area`, `list_recent`, `stats`, `doctor`, `session_check`, `resolve_path` (`query_read.py`, also re-exported by `query.py`; `query_util.py` is the leaf the four share)
 P3: provides: `brief_context` and `wants_brief` (`brief.py`)
 P4: provides: `tree`, `schema`, `run_sql` (`inspection.py`)

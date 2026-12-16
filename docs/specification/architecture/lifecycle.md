@@ -1,8 +1,8 @@
 ---
 title: "Architecture: SpecItOut lifecycle and workflows"
-spec_version: 0.5.5
+spec_version: 0.7.3
 status: draft
-updated: 2026-12-14
+updated: 2026-12-16
 page_id: ARCH.LIFE
 ---
 
@@ -40,7 +40,7 @@ and none of it costs context to describe (ADR-LIFE-1).
 |---|---|
 | P1 | provides: `sio env`, `init`, `context`, `change start&#124;record&#124;validate&#124;apply&#124;drafts`, `handoff`, `reconcile` and `source add&#124;ingest`: `shared/scripts/lifecycle.py` is the entry point (the parser, `main` and `context`), `lifecycle_common.py` holds the shared helpers, and `lifecycle_init.py` (init), `lifecycle_change.py` (change, handoff, reconcile, the approval gate) and `lifecycle_sources.py` (source) hold the commands |
 | P2 | provides: `find_project`, `env`, `docs` and `run` to the stage steps (A-LIFE-3) and the prototype reader (A-LIFE-4) |
-| P3 | provides: every name of the three modules as `lifecycle.<name>`, which re-exports them, so the stage steps, `promote.py`, the tests and VibeItOut's init and graduation import or load `lifecycle.py` as before; the layout table `LAYOUTS`, the profile derivation tables and `impl_plan` used by init and its tests |
+| P3 | provides: every public name of the three modules as `lifecycle.<name>` (`lifecycle.py` star-imports each module and lists only the underscore names `_xlsx` and `_xml_paras` by hand), so the stage steps, `promote.py`, the tests and VibeItOut's init and graduation import or load `lifecycle.py` as before; the layout table `LAYOUTS`, the profile derivation tables and `impl_plan` used by init and its tests |
 | U1 | uses A-LIFE-2 — template matching, rendering and merging for the implementation tier |
 | U2 | uses the documents tool `sio-docs` (`lib/sio_docs.py`) — new, draft, record, release, build, check, suspects, changes, lens, show |
 | U3 | uses the issue client through `bin/sio issues …` — show, create, label, close |
@@ -334,8 +334,10 @@ kept as assets for the agent.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.7.3 | 2026-12-16 | as built (#25): the facades api.py and query.py re-export public names and the private names callers reach, not every helper |
 | 0.5.5 | 2026-12-14 | as built (#19): the helpers the lifecycle modules share are in lifecycle_common.py, which imports no sibling |
 | 0.5.4 | 2026-12-14 | as built (#15): lifecycle.py is split into lifecycle_init, lifecycle_change and lifecycle_sources; it stays the entry point and re-exports their names |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.5 | 2026-12-14 | as built (#19): the helpers the lifecycle modules share are in lifecycle_common.py, which imports no sibling |
 | 0.5.4 | 2026-12-14 | as built (#15): lifecycle.py is split into lifecycle_init, lifecycle_change and lifecycle_sources; it stays the entry point and re-exports their names |
 | 0.2.0 | 2026-11-29 | Page created |

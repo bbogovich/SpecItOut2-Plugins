@@ -1,8 +1,8 @@
 ---
 title: "Architecture: Issue client"
-spec_version: 0.5.6
+spec_version: 0.7.3
 status: draft
-updated: 2026-12-14
+updated: 2026-12-16
 page_id: ARCH.ISSUE
 ---
 
@@ -41,8 +41,8 @@ record sync state, commit, reindex the one issue, release, push (forge projects)
 
 The module is split by concern, in one direction only: `_ctx.py` (`Context` and shared helpers) is imported by
 `issue_write.py` (the issue writes), which `queue_api.py` (the work queue) and `notes.py` (page notes) build on,
-and `api.py` imports them all and re-exports every name, so CLI, HTTP server, migration and tests keep calling
-`api.<name>`. No module imports `api`, so there is no import cycle.
+and `api.py` imports them all and re-exports every public name (and the one private name a test reaches), so CLI,
+HTTP server, migration and tests keep calling `api.<name>`; the private helpers the modules share are imported from their own module (#25). No module imports `api`, so there is no import cycle.
 
 **Realizes.** F-ISSUE-1, F-ISSUE-3, F-ISSUE-4, F-ISSUE-5, F-ISSUE-9 · **Level.** module
 
@@ -52,7 +52,7 @@ and `api.py` imports them all and re-exports every name, so CLI, HTTP server, mi
 | P2 | provides: the queue operations `queue`, `queue_check`, `enqueue`, `dispatch`, `queue_start`, `queue_finish`, `cancel`, `resume` (`runtime/specitout/issues/queue_api.py`) |
 | P3 | provides: `sync`, `sync_status`, and the note operations `notes_list`, `notes_add`, `notes_edit`, `notes_promote` (`notes.py`; `sync` and `sync_status` stay in `api.py`) |
 | P4 | provides: `Context`, holding the configuration, one index connection and project resolution for one invocation, with the helpers the operation modules share (`_ctx.py`) |
-| P5 | provides: `api.py` as the one import point: every operation and helper keeps its name there, re-exported from `issue_write.py`, `queue_api.py`, `notes.py` and `_ctx.py` |
+| P5 | provides: `api.py` as the one import point: every public name keeps its name there, re-exported from `issue_write.py`, `queue_api.py`, `notes.py`, `_ctx.py` and `store.py`; a private helper is re-exported only where a caller or test reaches it through `api` (`_mutate_local`), and the others are imported from their own modules |
 | U1 | uses A-ISSUE-3 — validation and the lifecycle rules |
 | U2 | uses A-ISSUE-4 — reads and locked writes on the branch |
 | U3 | uses A-ISSUE-5 — summaries and filters |
@@ -443,6 +443,8 @@ in use.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.7.3 | 2026-12-16 | as built (#25): the facades api.py and query.py re-export public names and the private names callers reach, not every helper |
 | 0.5.6 | 2026-12-14 | as built (#16): issue operations split across api.py, issue_write.py, queue_api.py, notes.py and _ctx.py; api re-exports every name |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.6 | 2026-12-14 | as built (#16): issue operations split across api.py, issue_write.py, queue_api.py, notes.py and _ctx.py; api re-exports every name |
 | 0.2.0 | 2026-11-29 | Page created |

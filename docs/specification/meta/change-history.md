@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.7.3 | 2026-12-16 | `ARCH.ISSUE`, `ARCH.LIFE`, `ARCH.VAULT` | as built (#25): the facades re-export public names and the private names callers reach (A-ISSUE-2, A-VAULT-3, A-LIFE-1) |
 | 0.7.2 | 2026-12-16 | `ARCH.PLUG` | as built (#24): build steps share skill and agent generation (A-PLUG-1, A-PLUG-2) |
 | 0.7.1 | 2026-12-16 | `ARCH.DOCS`, `ARCH.VAULT`, `DOCS.1` | Specification audit (#23): module names after the splits corrected in A-VAULT-3, A-DOCS-1 and R-DOCS-001; suspects settled |
 | 0.7.0 | 2026-12-15 | `VIBE.1` | import lines are not duplicated code (#21) |

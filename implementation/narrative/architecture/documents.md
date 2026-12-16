@@ -2,7 +2,7 @@
 title: "Documents tool (sio-docs)"
 impl_version: 0.1.0
 status: draft
-updated: 2026-11-29
+updated: 2026-12-16
 page_id: IMPL.DOCS
 ---
 
@@ -14,7 +14,7 @@ Realizes **A-DOCS-1** to **A-DOCS-7**; stores **M-DOCS-1** to **M-DOCS-5**; requ
 
 | Module | Element | Responsibility |
 |---|---|---|
-| `shared/lib/sio_docs.py` | A-DOCS-1, A-DOCS-4 | The entry point (711 lines): the authoring, release, reading, suspects and promote commands (`cmd_*`), the ledger dispatch and the `argparse` command line (`main`). Imports the five modules below and re-exports their public names, so importers (`lifecycle.py`, `promote.py`, the tests) still say `sio_docs.<name>` |
+| `shared/lib/sio_docs.py` | A-DOCS-1, A-DOCS-4 | The entry point (706 lines): the authoring, release, reading, suspects and promote commands (`cmd_*`), the ledger dispatch and the `argparse` command line (`main`). Star-imports the five modules below (one import each, no second explicit list) and so re-exports their public names, so importers (`lifecycle.py`, `promote.py`, the tests) still say `sio_docs.<name>` |
 | `shared/lib/sio_items.py` | A-DOCS-2 | The item format (250 lines): front matter, clauses, `State`, `Item`, `state_hash`, tracked files, the `base.md` bundle |
 | `shared/lib/sio_changes.py` | A-DOCS-2 | Change records (279 lines): `word_diff`, clause operations, `udiff`/`upatch`, `make_cr`/`parse_cr`/`apply_cr` |
 | `shared/lib/sio_tiers.py` | A-DOCS-2, A-DOCS-4 | Tiers (240 lines): `Tier`, project and tier loading, upstream tiers and pins, `load_items`, `replay`, `state_at`, `never_released`, change sets |
@@ -150,3 +150,4 @@ cases say so.
 |---|---|---|
 | 0.2.0 | 2026-11-29 | Page created |
 | 0.2.1 | 2026-12-14 | `sio_docs.py` split into `sio_items`, `sio_changes`, `sio_tiers`, `sio_build`, `sio_ledger` (#14) |
+| 0.0.17 | 2026-12-16 | `sio_docs.py` imports each sibling once (star) (#25) |
