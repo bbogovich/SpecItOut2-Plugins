@@ -22,7 +22,7 @@ debt. Pages cite the A-, M- and R- items they realize.
   specification: a `Specification` folder beside the repository, or `SPECITOUT_EXAMPLES=<folder holding Specification/>`
   (here `../Proposals/NewFormats`). Without one the build fails on that test, and a build in a clone elsewhere must set it.
 - A build changes nothing when the sources match the last release (each `release/<plugin>/VERSION` is compared byte for byte); otherwise bump the plugin's version.
-- Verified from a scratch clone (audit #12): all three plugins built and released with `SPECITOUT_EXAMPLES` set; `runtime/tests` run separately: 636 tests, OK (5 skipped), about five minutes.
+- Verified from a scratch clone (audit #23, after the module splits): all three plugins built and released with `SPECITOUT_EXAMPLES` set; `runtime/tests` run separately: 636 tests, OK (5 skipped), about eight minutes.
 
 See [Architecture](architecture/index.md) for one page per area, and [Requirements status](requirements-status.md)
 for the version of each requirement implemented (the ledger).
