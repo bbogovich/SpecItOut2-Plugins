@@ -8,7 +8,8 @@ Write `definition/sources/ING-n.plan.md` and nothing else:
 - **Stages** `S1…Sk`, each a runnable increment the developer can try (a walking skeleton first, then
   vertical slices), with its goal and exit check. Order by dependency, then by what de-risks most.
 - **Per stage:** the features it delivers (new, or existing IDs), each citing its sources (`SRC-n#…`), and the
-  issue drafts — title, type, one-line scope, `depends-on` (draft or existing issue), priority.
+  issue drafts — title, type, one-line scope, `depends-on` (draft or existing issue), priority — and, per
+  draft, the screens and dialogs it adds or changes, so their mockups are drawn when the stage is designed.
 - **Amendments** to open issues: new stage (milestone), priority or dependencies, or "superseded by …", each
   with its reason. Existing work is kept unless a source contradicts it.
 - **Reuse:** code or assets the sources say to carry over, with their path and the stage that brings them in.

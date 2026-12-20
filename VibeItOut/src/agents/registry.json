@@ -103,7 +103,7 @@
   },
   {
    "name": "design-auditor",
-   "description": "Audits a VibeItOut prototype's design tier against the definition and the built app: fills stubs as built, adds missing use cases, flows and screens, repairs callouts and coverage gaps. Delegated by vibe-audit.",
+   "description": "Audits a VibeItOut prototype's design tier against the definition and the built app: fills stubs as built, adds missing use cases, flows and screens, draws mockups for screens without one, repairs callouts and coverage gaps. Delegated by vibe-audit.",
    "role": "auditor",
    "input": "health JSON",
    "model": "sonnet",

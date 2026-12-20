@@ -36,28 +36,29 @@ S["vibe-init"] = ("Use to start a new prototype with VibeItOut: one repository w
 
 S["vibe-change"] = ("Use for every request to build, change, fix or refactor something in a VibeItOut prototype: defines, designs, specifies and queues it as issues for the queue to build. Never writes code.",
 f"""1. `vio-policy need vibe-flow definition spec-format change-control conventions cost versioning issues-client`, and
-   `design-format` when the docs worktree has `design/`. {COST}
+   `design-format` with a `design/` tier. {COST}
 2. Classify the prompt as vibe-flow says; answer a question in conversation; ask now if ambiguous.
-3. In the docs worktree, as drafts and records: define, design (with `design/`), then specify, as
-   vibe-flow says; `vio-docs release --bump minor` per tier changed.
-4. Queue: `vio-docs order <R-IDs>`, then one issue per buildable step in that order (if create refuses with
-   `forge_undecided`: `vio-policy need forge`, ask the developer):
-   `vio issues create --type feature|bug --title … --body "<the prompt, verbatim> …" --spec-ref … --depends-on … --label ready`
-   (complete issues go straight to `ready`), and `vio issues enqueue <ids…> --action implement --plan`.
+3. In the docs worktree, as drafts and records: define, design (a mockup or exemption per screen or dialog
+   changed), then specify, as vibe-flow says; `vio-docs release --bump minor` per tier.
+4. Queue: `vio-docs order <R-IDs>`, then one issue per buildable step in that order (`forge_undecided`: `vio-policy need forge`, ask):
+   `vio issues create --type feature|bug --title … --body "<the prompt, verbatim> …" --spec-ref … --depends-on … --label ready`,
+   then `vio issues enqueue <ids…> --action implement --plan`. On `mockups_missing`, draw or exempt the named
+   screens and retry; never use `triage`.
 5. `vio commit <first issue> --summary "define, design and specify: …" --docs <item folders>` (documents only).
-6. Report the items, versions and issues, and `vio run status`.""")
+6. Report items, versions, issues and `vio run status`.""")
 
 S["vibe-plan"] = ("Use to turn existing documents (proposals, specs, PDFs, notes, a codebase to port) into a staged implementation plan for a VibeItOut prototype, forming a new issue queue or amending the current one.",
 f"""1. `vio-policy need vibe-flow vibe-queue definition spec-format change-control issues-client cost`. {COST}
 2. `vio source ingest --file F [--file F …] --title T` → `ING-n`.
 3. Delegate `prototype-planner` with `ING-n`; it writes `definition/sources/ING-n.plan.md` (stages, issue
-   drafts, amendments, reuse, questions). Ask its questions; revise until the developer confirms.
-4. Per stage, in order: define, design and specify its features as `vibe-change` step 3 does; then
+   drafts with their screens, amendments, reuse, questions). Ask its questions; revise.
+4. Per stage, in order: define, design (a mockup or exemption per screen it adds) and specify its features
+   as `vibe-change` step 3 does; then
    `vio issues create … --spec-ref … --depends-on … --milestone "S<k>: <name>" --priority … --label ready`.
-   Existing code that differs stands (vibe-flow). Amend open issues with `vio issues edit` plus a reason comment; never rewrite
+   Existing code that differs stands. Amend open issues with `vio issues edit` plus a reason comment; never rewrite
    a body or close one.
 5. `vio issues enqueue <ids…> --action implement --plan` in stage order; `vio commit <first issue> --summary "plan ING-n"`.
-6. Report stages, issues, amendments and `vio run status`.""")
+6. Report stages, issues, amendments, `vio run status`.""")
 
 S["vibe-run"] = ("Use to build a VibeItOut prototype's queue, or one issue: plays the queue, giving each ready issue to a fresh prototype-implementer, until it is empty, paused or stopped.",
 """1. `vio-policy need vibe-queue issues-client`.

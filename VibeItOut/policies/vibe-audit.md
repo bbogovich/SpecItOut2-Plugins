@@ -34,7 +34,7 @@ treats the specification as the authority over the code it was derived from.
 | Agent | Fixes directly | Files |
 |---|---|---|
 | definition-auditor | duplicates merged, vague criteria made measurable from what is built, missing `requires`, wording | product-intent questions only |
-| design-auditor | stubs filled from the built app, missing screens and flows, callouts, coverage gaps, relations | product-intent questions only |
+| design-auditor | stubs filled from the built app, missing screens and flows, mockups, callouts, coverage gaps, relations | product-intent questions only |
 | specification-auditor | clauses and prose corrected to the code, missing test cases, cycles, A-/M- gaps, suspects settled | a `bug` issue only where the code contradicts a prompt |
 | code-auditor | nothing | refactor issues |
 | site-auditor | stale or missing module pages, broken citations, the build-and-run page | — |
@@ -61,9 +61,22 @@ the rest.
 ## The completeness test (design)
 
 For each feature with a UI, a use case that serves it; for each use case, a persona, a flow and its
-screens; for each screen the app shows, a screen item with elements, states and a mockup; for each
+screens; for each screen the app shows, a screen item with elements, states and a mockup or its exemption; for each
 screen, a use case that reaches it; error states and empty states designed. Each gap becomes an item or a
-recorded gap. `vio-docs coverage --tier design` lists what a tool can see.
+recorded gap. `vio-docs coverage --tier design` lists what a tool can see, and `vio-docs mockups` names the
+mockup or exemption of every screen (`drawn`, `exempt`, `missing`; `counts`, and the tier's `pack`).
+
+**Backfilling mockups** (design-auditor; documents only, as drafts and records). A screen is in scope when
+its state is `missing`, or `exempt` with a reason that says the mockup is to be backfilled (the migration
+reason). For each, draw a `.mockitdown` file in its folder, in the tier's pack, from the screen's clauses
+and the app, tagging every element `.id("E<n>")` for its clause `E<n>`; remove the `mockup:` line in the
+same record (a drawn mockup wins, but the leftover exemption is warned about as stale). Where no picture
+can help, write `mockup: none — <reason>` (`vio-docs mockups exempt <ID>… --reason "<text>" --issue <n>`
+for several at once). In a tier whose screens already have mockups, also tag the `E` clauses `coverage`
+reports as not tagged `.id("E<n>")`, and redraw one in another pack than the tier's. Never remove a mockup
+without drawing its replacement. Draw as many as the run can check, most used screens first (`vio-docs
+check` must pass); the rest stay `missing` or exempt for the next audit. Report how many were drawn,
+exempted and tagged, and how many are left (`vio-docs mockups` counts).
 
 ## The completeness test (specification)
 

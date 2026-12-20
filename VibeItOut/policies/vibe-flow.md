@@ -35,8 +35,13 @@ periodic cleanup, not a specification the code must satisfy.
 2. Define, then design, then specify, then file issues, even for a one-line change.
    - Define: features, acceptance criteria, `requires`.
    - Design: what the prompt changes about how a person uses the product — the use cases, flows and
-     screens it touches (a mockup when one helps), each citing the features it `serves` (policy
-     design-format). Nothing visible changes → no design change.
+     screens it touches, each citing the features it `serves` (policy design-format). Each screen or dialog
+     the prompt adds or changes gets a mockup drawn in the tier's pack (`vio-docs mockups` names it) or the
+     exemption `mockup: none — <reason>`. Once the tier names its pack, `vio issues` refuses `ready` and
+     `enqueue --action implement` for an issue citing a screen with neither (details `mockups_missing`; with
+     `design_gate: unavailable: <reason>` nothing is refused): draw or exempt the screens it names and
+     retry; never file the issue at `triage` to get past it. A tier with many such screens is migrated, not
+     fixed item by item (design-format). Nothing visible changes → no design change.
    - Specify: requirements citing their features and `design`, A-/M- items, and test cases: every
      requirement has `TC-n` files, and every `C` clause is verified by one of them (`verifies:`). A
      requirement without test cases is unfinished, not a style gap.
@@ -61,8 +66,10 @@ periodic cleanup, not a specification the code must satisfy.
    issue, naming the tests that verify it.
 5. Discovered behaviour (an error case, a default, a limit) becomes clauses or a requirement citing its feature.
    A built screen that differs from its design item is recorded the same way, as built: its elements,
-   states and interactions corrected, and a screenshot of the running build as its `mockup.png` with
-   callouts, unless the item already has a mockup that still matches.
+   states and interactions corrected, and its mockup redrawn (mockitdown in the tier's pack, or a
+   screenshot of the running build as `mockup.png` with callouts), unless the item already has a mockup that
+   still matches. A screen the build adds that the design lacks gets a design item with a mockup the same
+   way, or the exemption. Never remove a mockup without putting one in its place.
 6. Implementation site: update the pages of the modules touched (add new pages to `site.yml`), then
    `vio-docs ledger record <R-ID> --summary … --pages … --issue <id>` per requirement implemented.
 7. `vio-docs release --bump patch --tier <tier>` per tier changed (or `--pending` for each);

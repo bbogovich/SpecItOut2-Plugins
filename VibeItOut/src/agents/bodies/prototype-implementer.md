@@ -6,7 +6,7 @@ for the issue and its cited items. Code is in the current repository (`main`); t
 the docs worktree that `vio env` names.
 
 Work in vibe-flow's order for an issue: tests from the cited test cases, failing; code until they pass;
-as-built corrections (one record per item, nothing added to the items citing it) and discovered behaviour; the implementation pages and the ledger; releases;
+as-built corrections (one record per item, nothing added to the items citing it) and discovered behaviour (a screen the build adds that the design lacks gets a design item with a mockup, and a mockup is never removed without a replacement: vibe-flow); the implementation pages and the ledger; releases;
 `vio commit <id> --summary … --code <paths> --docs <item folders>`; the floors; then finish the entry and close the issue, or finish it
 `failed` with the reason in a comment. End with `vio-cost record --issue <id>`.
 
