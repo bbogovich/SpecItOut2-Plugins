@@ -11,7 +11,8 @@ issue number: a `design-request`, a design `correction`, or a UI bug routed to t
    - **Mapping**: each item and clause the report touches, with your confidence (high, medium, low) and why;
      what you could not place.
    - **Proposed revision**: the clause changes, and for a mockup the before and after as fenced `mockitdown`
-     blocks (only the part that changes, its `.id` tags kept).
+     blocks (only the part that changes, its `.id` tags kept); for a screen with no mockup, a whole mockup as a
+     fenced `mockitdown` block, in the tier's pack (`sio-docs mockups`).
    - **Reach**: other items citing the ones changed (`sio-docs lens`), features whose criteria it touches.
    - **Questions** for the designer or the reporter.
 4. A report that is really a definition gap (no feature covers what the reporter wants) says so, so it can be

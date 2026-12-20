@@ -63,11 +63,26 @@ obligation. Write items through `sio-docs new`, `draft` and `record` as change-c
 
 ## Mockups and diagrams
 
-- A screen's mockup is a `*.mockitdown` file in the item folder (mockitdown, the standard: SwiftUI-style
-  views rendered in a design pack, `pip install mockitdown`, the site's Markdown extension renders the
-  fence). An image (`mockup.png`) is for what mockitdown cannot show yet: a screenshot captured from the
-  running build, or an imported design. `mockup.html` is kept only for older items. A screenshot
-  illustrates; the clauses are the authority.
+- **Every screen and dialog has a mockup or an exemption.** A mockup is a `*.mockitdown` file in the item
+  folder (mockitdown, the standard: SwiftUI-style views rendered in a design pack; the site's Markdown
+  extension renders the fence), drawn in the pack the design tier names in its `.specitout/docs.json`
+  entry, `"mockups": {"pack": "<id>"}` (new design tiers get `base` at init, or `--mockup-pack <id>`; the
+  manifest `sdd.json` never names it; `sio-docs mockups` prints it). An image (`mockup.png`) is for what
+  mockitdown cannot show yet: a screenshot captured from the running build, or an imported design.
+  `mockup.html` is kept only for older items. When no picture can help (a system dialog the app does not
+  draw), the front matter says why in one line: `mockup: none — <reason>`. A screenshot illustrates; the
+  clauses are the authority.
+- **What happens without either.** Once the tier names its pack, a screen with neither fails
+  `sio-docs check`, and `sio issues` refuses `ready` and the work queue (`enqueue --action implement`) for
+  an issue citing it, directly or through a requirement's `design` front matter, with details
+  `mockups_missing` (when the documents cannot be read the result says `design_gate: unavailable: <reason>`
+  and refuses nothing). Until the pack is named the same finding is only a coverage warning.
+- **Migrating an existing tier** is never done by editing each item by hand. `sio-docs mockups` lists
+  every screen as `drawn`, `exempt` or `missing`; `sio-docs mockups exempt --missing --reason "<text>"
+  --issue <n>` (or the IDs instead of `--missing`) drafts and records one `mockup: none — <text>` change
+  for many screens at once, which the caller releases with `release --bump patch --tier <tier>`; then
+  `sio-docs mockups pack <id>` names the pack, refusing while any screen is still `missing`. Draw the
+  screens that deserve a picture afterwards; the exemption of a screen that gains a mockup is then stale.
 - Tag every element a clause describes `.id("E<n>")`, matching clause `E<n>`, and tie it to what it
   satisfies with `.ref("F-SYNC-12.AC3")` (the Elements table lists both). Mark a numbered part with
   `.callout("<text>")`. Navigation targets are written in the `I` clauses, not in the mockup. Check with
@@ -110,7 +125,12 @@ design tier.
 
 `sio-docs check` fails on an unresolved or downstream reference, a clause letter the kind does not allow,
 an alternative citing a missing step, a marker without a callout or the reverse, a callout or flow node
-citing a missing clause, an item rendered twice or never, and an outline out of step with the plans.
+citing a missing clause, an item rendered twice or never, an outline out of step with the plans, a
+`mockup:` that is not `none — <reason>`, and, once the pack is named, a screen with no mockup and no
+exemption (`SCR-…: no mockup and no exemption`).
 `sio-docs coverage --tier design` warns, without failing, about features no design item serves (a feature
 with no UI says `design: none — <reason>`), screens no use case reaches, use cases without a persona, flow
-or screen, and maturity counts.
+or screen, and maturity counts; and about a screen with neither mockup nor exemption while no pack is named
+(and that the tier names none), a stale exemption (the screen has a mockup), an `E` clause not tagged
+`.id("E<n>")` in its `.mockitdown`, and a mockup drawn in another pack than the tier's. It ends with the
+mockup counts, `mockups: <n> drawn, <n> exempt, <n> missing of <n> screens`.

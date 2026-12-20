@@ -9,6 +9,16 @@ bounded versions; it is created with the site and updated whenever the config ga
 first one if it is missing; `publish-pages` refuses a site without it. A definition or specification site
 is compiled from Tier A; an implementation site is written by hand, during the work it documents.
 
+**A site with a design tier renders mockitdown** (a page-plan tier with a `screens` collection). `sio-docs build`
+adds the `mockitdown` Markdown extension (`default_pack` the tier's pack, else `base`) and its `mockitdown`
+fence under `pymdownx.superfences` to the generated configuration, unless the site file already mentions
+`mockitdown` (it is then left as written, and `coverage` warns when its `default_pack` differs from the
+tier's pack, or when `markdown_extensions` or the superfences options are written inline and must be
+edited by hand). The first `requirements.txt` names `mockitdown[markdown]>=0.5,<0.6` (from PyPI, pinned to
+the minor version); an existing one is never changed, and `coverage` warns when it does not name
+`mockitdown`: add that line. No generated file holds a path of the machine it was built on, and no
+environment variable is needed.
+
 **Narrative pages** (`<tier>/narrative/`) are the reader's pages: front matter `title`, the tier's
 version key (`spec_version` / `def_version`), `status`, `updated`, and a permanent `page_id` (e.g.
 `ISSUE.4`, `OV.2`). `<!-- slot: x -->` places items, `<!-- diagram: er|components -->` generated

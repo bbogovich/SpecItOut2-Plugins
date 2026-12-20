@@ -25,7 +25,7 @@
     },
     "design-format": {
       "file": "design-format.md",
-      "summary": "Design tier (P79): use cases, flows, screens and the rest; clause letters, relations, mockups and callouts, page plans, checks",
+      "summary": "Design tier (P79): use cases, flows, screens and the rest; clause letters, relations, a mockup or exemption per screen, callouts, page plans, checks",
       "paths": [
         "(^|/)design/(usecases|flows|screens|journeys|structure|requirements|system|decisions|questions|narrative|templates)/",
         "(^|/)design/(outline|areas)\\.md$",
@@ -65,7 +65,7 @@
     },
     "docs-sites": {
       "file": "docs-sites.md",
-      "summary": "Narrative pages, page IDs, navigation, the implementation site and its ledger, publishing",
+      "summary": "Narrative pages, page IDs, navigation, mockitdown sites, the implementation site and its ledger, publishing",
       "paths": [
         "(^|/)(spec|definition)/narrative/",
         "(^|/)(spec|definition)/site\\.yml$",

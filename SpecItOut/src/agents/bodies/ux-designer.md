@@ -11,9 +11,11 @@ issue number (a `design` issue handed off from the definition, or a design revis
    case and names its persona, screens and flow, and `satisfies` the criteria it makes observable. Reuse existing screens,
    components and patterns by citation; a new area needs a row in `design/areas.md`; a new page a page
    plan and an `outline.md` entry.
-3. Screens: elements, states, interactions and accessibility as clauses, and a mockup when one helps
-   in mockitdown (`.id("E<n>")` per element a clause describes, `.ref(...)` to the criterion; an image only
-   for a screenshot or an import) with callouts citing the clauses.
-4. `sio-docs build` and `sio-docs check`; `sio-docs coverage --tier design` shows what still lacks a
+3. Screens and dialogs: elements, states, interactions and accessibility as clauses, and for each one you add or
+   change a mockup: a `.mockitdown` file in the pack the tier names (`sio-docs mockups` prints `pack`;
+   `.id("E<n>")` per element a clause describes, `.ref(...)` to the criterion; an image only for a screenshot
+   or an import) with callouts citing the clauses. Where no picture can help, write `mockup: none — <reason>`
+   in its front matter instead. Never leave a screen with neither.
+4. `sio-docs build` and `sio-docs check` (it fails a screen with neither a mockup nor an exemption); `sio-docs coverage --tier design` shows what still lacks a
    screen, a flow or a use case. Every acceptance criterion with a UI is satisfied by some item: say which
    in your comment. Record (`sio change record <issue> --kind …`); leave the label to the caller.

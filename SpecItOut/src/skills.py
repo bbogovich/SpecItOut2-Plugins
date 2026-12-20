@@ -106,10 +106,13 @@ f"""1. `sio-policy need design-format change-control issues-client cost`.
    (kept as they are). Otherwise delegate `ux-designer` with the issue number (a handed-off `design` issue
    lists its suspect items; a `design-request` goes through `sdd-design-triage` first). A suspect needing
    no change: `sio-docs repin <ID>`, reason on the issue.
-3. Delegate `ux-reviewer` (one revision round on failure), then `verdict-drafter` for the feasibility
+3. Each screen or dialog the change adds or changes has a mockup in the tier's pack (`sio-docs mockups`) or
+   `mockup: none — <reason>`; `sio-docs check` passes before the design is recorded. A tier with many
+   screens still lacking both is migrated as `design-format` says, not item by item.
+4. Delegate `ux-reviewer` (one revision round on failure), then `verdict-drafter` for the feasibility
    verdict, including architectural impact (none · local · global).
-4. Set the issue `ready` and report; the Architect's verdict and the PO decide.
-5. {COST}""")
+5. Set the issue `ready` and report; the Architect's verdict and the PO decide.
+6. {COST}""")
 
 S["sdd-adopt-prototype"] = ("Use in a project graduated from a VibeItOut prototype (`graduated_from` in its manifest) to analyse the frozen prototype and plan the production rebuild: evidence, candidates, architecture first, then features, design and requirements citing `Proto:ID@version`.",
 f"""1. `sio-policy need adoption review-policy definition issues-client cost`.
