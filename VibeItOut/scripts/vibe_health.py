@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import fnmatch
 import hashlib
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -157,6 +158,32 @@ def code_signals(proto: Proto, cfg: dict, run_tests: bool = False) -> dict:
             "amber": amber, "red": red, "status": "red" if red else "amber" if amber else "green"}
 
 
+def mockup_signals(proto: Proto) -> dict:
+    """The design tier's mockup state through `vio-docs mockups` (R-VIBE-025): {} without a design tier (C4), the
+    `mockups` and `screens_without_mockup` keys with one, and `mockups_unavailable` when the tier cannot be read.
+    Never raises: health must work when the documents library or a tier cannot load."""
+    if not proto.docs.exists():
+        return {}
+    try:
+        r = docs_tool(proto.docs, "mockups")
+    except (OSError, subprocess.SubprocessError) as e:
+        return {"mockups_unavailable": f"{type(e).__name__}: {e}"[:300]}
+    if r.returncode != 0:
+        err = (r.stderr or r.stdout).strip()
+        # no tier has a screens collection: a project without a design tier gets no new keys (C4)
+        if "no tier has a screens collection" in err or not (proto.docs / "design").exists():
+            return {}
+        return {"mockups_unavailable": err.splitlines()[-1][:300] if err else "vio-docs mockups failed"}
+    try:
+        d = json.loads(r.stdout)
+        counts = d["counts"]
+        missing = sorted(s["id"] for s in d["screens"] if s["state"] == "missing")
+        return {"mockups": {"drawn": counts["drawn"], "exempt": counts["exempt"], "missing": counts["missing"],
+                            "pack": d.get("pack")}, "screens_without_mockup": missing}
+    except (ValueError, KeyError, TypeError) as e:
+        return {"mockups_unavailable": f"unreadable output of vio-docs mockups: {e}"[:300]}
+
+
 def cmd_health(a) -> dict:
     proto = find_proto()
     cfg = proto.health_cfg()
@@ -204,6 +231,12 @@ def cmd_health(a) -> dict:
         docs_amber.append(f"{len(untested)} requirement(s) without test cases: backfill TC-n files")
     if unstable:
         docs_amber.append(f"{len(unstable)} unstable item(s) (≥{cfg['unstable_changes']} change records)")
+    mk = mockup_signals(proto)
+    if (mk.get("mockups") or {}).get("missing"):
+        n = mk["mockups"]["missing"]
+        docs_amber.append(f"{n} screen(s) without a mockup or exemption: draw them or run vio-docs mockups exempt")
+        if mk["mockups"]["pack"] is None:
+            docs_amber.append("design tier names no mockup pack: vio-docs mockups pack <id>")
     amber += docs_amber
     advice += cs["amber"] + cs["red"] + docs_amber
     last = proto.run_state().get("last_audit") or {}
@@ -214,6 +247,7 @@ def cmd_health(a) -> dict:
            "duplicate_examples": cs["dup_ex"], "todo": cs["todo"], "tests": cs["tests"], "suspects": suspects, "unstable_items": unstable,
            "untested_requirements": sorted(untested), "uncited_files": len(uncited),
            "code_status": cs["status"], "audit_due": audit_due, "status": status, "advice": "; ".join(advice) or "nothing to do"}
+    out.update(mk)
     if a.mark_audit:
         st = proto.run_state()
         st["last_audit"] = {"at": dt.datetime.now().isoformat(timespec="seconds"),
