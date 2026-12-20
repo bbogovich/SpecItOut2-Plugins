@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.10.2 | 2026-12-20 | `LIFE.1` | as built (#30): R-LIFE-029 pack refusals and hint |
 | 0.10.1 | 2026-12-20 | `ISSUE.1` | as built (#29): the design gate's exemptions for the runner, batch refusal wording (R-ISSUE-032) |
 | 0.10.0 | 2026-12-20 | `VAULT.1` | Vault retrieval queue (#34–#43): compare actors, baseline replay, fusion, full-text ranking, embedded text, weak signal, capture checks, project scope, capture metadata, backfill, read-only ledger |
 | 0.9.3 | 2026-12-20 | `DOCS.1` | as built (#28): inline markdown_extensions are left as written (R-DOCS-032.C7) |

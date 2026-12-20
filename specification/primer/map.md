@@ -197,7 +197,7 @@ R-LIFE-025 | requirements | active | 0.5.0 r1 | LIFE.1 | Host files and setup ch
 R-LIFE-026 | requirements | active | 0.2.0 r0 | LIFE.1 | Command routing by project kind
 R-LIFE-027 | requirements | active | 0.2.0 r0 | LIFE.1 | Publishing the documentation site
 R-LIFE-028 | requirements | active | 0.5.1 r3 | LIFE.1 | Lifecycle policies
-R-LIFE-029 | requirements | active | 0.9.0 r1 | LIFE.1 | A new design tier names its mockup pack
+R-LIFE-029 | requirements | active | 0.10.2 r2 | LIFE.1 | A new design tier names its mockup pack
 R-LIFE-030 | requirements | active | 0.9.0 r1 | LIFE.1 | SpecItOut design steps and shared policies: a mockup per screen
 R-PLUG-001 | requirements | active | 0.2.0 r0 | PLUG.1 | Build sequence and failure handling
 R-PLUG-002 | requirements | active | 0.2.0 r0 | PLUG.1 | Staging a plugin from its folder and shared/

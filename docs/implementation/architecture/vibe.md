@@ -17,7 +17,7 @@ Realizes **A-VIBE-1** – **A-VIBE-5**, stores **M-VIBE-1** – **M-VIBE-3**; re
 | `VibeItOut/bin/vio` | Shell dispatcher (A-VIBE-2, R-VIBE-022): `run`, `commit`, `health`, `graduate`, `init --layout prototype` → `scripts/vibe.py`; other `init`, `env`, `context`, `change`, `handoff`, `reconcile`, `source` → `scripts/lifecycle.py`; `templates` → `scripts/templates.py`; anything else → `scripts/issues.py` (the issue client). |
 | `VibeItOut/scripts/vibe.py` | The entry point (A-VIBE-1): run control, `vio commit`, both hook handlers, the parser and `main`; it imports the command modules below. Standard library only; shells out to git, `lib/sio_docs.py` and `bin/vio issues …`. `bin/vio` and the hooks call only this file. |
 | `VibeItOut/scripts/vibe_common.py` | The plumbing the others share (A-VIBE-1): `Refusal`, `Usage`, `emit`, `run`, `git`, `ident`, `docs_tool`, `client`, `Proto`, `find_proto`, `dirty`, `source_record`, `HEALTH_DEFAULTS` and the path and tier constants. Imports no sibling, so there is no cycle. |
-| `VibeItOut/scripts/vibe_init.py` | `vio init --layout prototype` with its templates (A-VIBE-1). |
+| `VibeItOut/scripts/vibe_init.py` | `vio init --layout prototype` with its templates (A-VIBE-1); `--mockup-pack` names the design tier's pack in its `docs.json` entry (R-LIFE-029). |
 | `VibeItOut/scripts/vibe_health.py` | `vio health`, the code signals and `since_audit` (A-VIBE-1). |
 | `VibeItOut/scripts/vibe_graduate.py` | `vio graduate`: readiness, freeze and `--to` (A-VIBE-1). Imports `cmd_health` from `vibe_health`. |
 | `VibeItOut/hooks/vibe-hooks.json` | SessionStart and PreToolUse registrations (A-VIBE-3), referenced from `.claude-plugin/plugin.json`. |

@@ -1,8 +1,8 @@
 ---
 title: "SpecItOut lifecycle and workflows"
-spec_version: 0.9.0
+spec_version: 0.10.2
 status: draft
-updated: 2026-12-19
+updated: 2026-12-20
 page_id: LIFE.1
 ---
 
@@ -298,11 +298,13 @@ text is in `shared/policies/`.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.10.2 | 2026-12-20 | as built (#30): --mockup-pack is also refused with --design-repo; the hint is printed before either missing-tool failure |
 | 0.9.0 | 2026-12-19 | corrected decision 4 (#6): mockitdown from PyPI, line mockitdown[markdown]>=0.5,<0.6, no MOCKITDOWN_SOURCE |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built; audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21); Topics cost and forge (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.9.0 | 2026-12-19 | corrected decision 4 (#6): mockitdown from PyPI, line mockitdown[markdown]>=0.5,<0.6, no MOCKITDOWN_SOURCE |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built; audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21); Topics cost and forge (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
