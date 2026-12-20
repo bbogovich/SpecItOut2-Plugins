@@ -8,13 +8,13 @@ page_id: IMPL.DOCS
 
 # Documents tool (sio-docs)
 
-Realizes **A-DOCS-1** to **A-DOCS-7**; stores **M-DOCS-1** to **M-DOCS-5**; requirements R-DOCS-001 – R-DOCS-030.
+Realizes **A-DOCS-1** to **A-DOCS-7**; stores **M-DOCS-1** to **M-DOCS-5**; requirements R-DOCS-001 – R-DOCS-031.
 
 ## Modules
 
 | Module | Element | Responsibility |
 |---|---|---|
-| `shared/lib/sio_docs.py` | A-DOCS-1, A-DOCS-4 | The entry point (706 lines): the authoring, release, reading, suspects and promote commands (`cmd_*`), the ledger dispatch and the `argparse` command line (`main`). Star-imports the five modules below (one import each, no second explicit list) and so re-exports their public names, so importers (`lifecycle.py`, `promote.py`, the tests) still say `sio_docs.<name>` |
+| `shared/lib/sio_docs.py` | A-DOCS-1, A-DOCS-4 | The entry point (716 lines): the authoring, release, reading, suspects and promote commands (`cmd_*`), the ledger dispatch and the `argparse` command line (`main`). Star-imports the five modules below (one import each, no second explicit list) and so re-exports their public names, so importers (`lifecycle.py`, `promote.py`, the tests) still say `sio_docs.<name>` |
 | `shared/lib/sio_items.py` | A-DOCS-2 | The item format (250 lines): front matter, clauses, `State`, `Item`, `state_hash`, tracked files, the `base.md` bundle |
 | `shared/lib/sio_changes.py` | A-DOCS-2 | Change records (279 lines): `word_diff`, clause operations, `udiff`/`upatch`, `make_cr`/`parse_cr`/`apply_cr` |
 | `shared/lib/sio_tiers.py` | A-DOCS-2, A-DOCS-4 | Tiers (240 lines): `Tier`, project and tier loading, upstream tiers and pins, `load_items`, `replay`, `state_at`, `never_released`, change sets |
@@ -22,6 +22,7 @@ Realizes **A-DOCS-1** to **A-DOCS-7**; stores **M-DOCS-1** to **M-DOCS-5**; requ
 | `shared/lib/sio_ledger.py` | A-DOCS-1 | The implementation ledger (175 lines): `ledger_*` and `cmd_ledger` |
 | `shared/lib/sio_pages.py` | A-DOCS-5 | `Site`: a tier assembled from `outline.md` and page plans (the design tier), its templates, links, mockups, flows, check and coverage; imported on demand by `pages_module()` |
 | `shared/lib/sio_mockups.py` | A-DOCS-5 | A mockup or an exemption per screen (R-DOCS-030): `tier_pack` (the pack from the tier's `docs.json` entry), `mockup_file` (what `{{mockup}}` renders), `exemption`, `check_item` (the check errors) and `coverage` (the warnings and the counts line); called by `Site.check` and `Site.coverage` |
+| `shared/lib/sio_mockups_cmd.py` | A-DOCS-1, A-DOCS-5 | `sio-docs mockups` (R-DOCS-031): `cmd_list` (every screen's state as JSON), `cmd_exempt` (`mockup: none — <reason>` on named or missing screens: checks everything first, a released screen is recorded `editorial`, an open draft is edited and recorded, a never-released screen is edited in place; never releases) and `cmd_pack` (writes `mockups.pack` into `docs.json`; imports `mockitdown.packs.registry` when it can to check the pack). `record_change` is passed in by `sio_docs.py` (it would be an import cycle) |
 | `runtime/specitout/spec/client.py` | A-DOCS-6 | `sio spec`: reads a compiled specification `docs/` (version, changes, pages, page, requirement, search, references) |
 | `runtime/specitout/docs/client.py` | A-DOCS-7 | `sio docs page`: one page or section from the `docs` branch through git |
 | `runtime/specitout/sio.py` | A-DOCS-6, A-DOCS-7 | the `spec` and `docs` parser groups and their dispatch in `run`; the one-JSON-document output contract (R-DOCS-027.C10) |
@@ -123,6 +124,7 @@ problem and exits 1 when there is any. The `sio` clients raise `IssueError`, whi
 | `SpecItOut/tests/test_pins.py` | pins, suspects within and across tiers, repin, locate, release tier choice (R-DOCS-017 – R-DOCS-020, R-DOCS-008, -009) |
 | `SpecItOut/tests/test_rename.py` | rename, aliases, area codes (R-DOCS-004.C5, R-DOCS-015.C3, R-DOCS-021) |
 | `SpecItOut/tests/test_design_tier.py` | the page-plan site and its check (R-DOCS-023, R-DOCS-024, R-DOCS-030, R-DOCS-003) |
+| `SpecItOut/tests/test_mockups_cmd.py` | the mockups list, exempt and pack, with a 131-screen tier (R-DOCS-031) |
 | `SpecItOut/tests/test_init_design.py` | the tier templates in each layout (R-DOCS-013, R-DOCS-029) |
 | `VibeItOut/tests/test_vibe.py` (`DesignTier`, `AdoptExisting.test_02_adopt`, `VibeFlow.test_07…`) | links to the definition, the ledger status page, requirements.txt, check failures (R-DOCS-013, -014, -023 – -026) |
 | `runtime/tests/test_spec_client.py`, `runtime/tests/test_spec_references.py` | `sio spec` (R-DOCS-027) |
@@ -140,6 +142,7 @@ cases say so.
   (`F-AREA-n`) are never reported (R-DOCS-024.C7).
 - `coverage` prints the warning count without the `maturity:` and `mockups:` lines (they are counts, not warnings).
 - A screen with no mockup and no exemption is a check error only when the tier names a pack; a `mockups` object without a `pack` counts as naming none (R-DOCS-030.C1, C4, C5).
+- `mockups exempt` never overwrites: a screen with an exemption, an invalid `mockup:` value or a mockup in its open draft is refused with the others unwritten; re-running `--missing` finds nothing and changes nothing. `mockups pack` writes `docs.json` with `ensure_ascii=False`, two-space indentation, and the file's trailing newline; `pack_checked` is false when `mockitdown` cannot be imported or its pack registry call fails (R-DOCS-031.C6).
 - An upstream `{"tier": "specification", …}` is looked up as the tier `spec`, so a federated project whose
   specification tier is named `specification` is skipped (R-DOCS-018.C1).
 - `release` stamps every pending item of the tier, including another session's unfinished items.

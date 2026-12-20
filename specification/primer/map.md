@@ -141,7 +141,7 @@ R-DOCS-027 | requirements | active | 0.2.0 r0 | DOCS.1 | Specification client (s
 R-DOCS-028 | requirements | active | 0.2.0 r0 | DOCS.1 | Docs-page client (sio docs page)
 R-DOCS-029 | requirements | active | 0.2.0 r0 | DOCS.1 | Tier configuration templates
 R-DOCS-030 | requirements | active | 0.9.1 r1 | DOCS.1 | Design tier: a mockup or an exemption per screen
-R-DOCS-031 | requirements | active | 0.8.0 r0 | DOCS.1 | Design tier: the mockups command
+R-DOCS-031 | requirements | active | 0.9.2 r1 | DOCS.1 | Design tier: the mockups command
 R-DOCS-032 | requirements | active | 0.9.0 r1 | DOCS.1 | Sites with a design tier render mockitdown
 R-ISSUE-001 | requirements | active | 0.2.0 r0 | ISSUE.1 | Project resolution and kind
 R-ISSUE-002 | requirements | active | 0.2.0 r0 | ISSUE.1 | Issue and comment files
