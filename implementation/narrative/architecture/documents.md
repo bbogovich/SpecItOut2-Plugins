@@ -8,7 +8,7 @@ page_id: IMPL.DOCS
 
 # Documents tool (sio-docs)
 
-Realizes **A-DOCS-1** to **A-DOCS-7**; stores **M-DOCS-1** to **M-DOCS-5**; requirements R-DOCS-001 – R-DOCS-031.
+Realizes **A-DOCS-1** to **A-DOCS-7**; stores **M-DOCS-1** to **M-DOCS-5**; requirements R-DOCS-001 – R-DOCS-032.
 
 ## Modules
 
@@ -23,6 +23,7 @@ Realizes **A-DOCS-1** to **A-DOCS-7**; stores **M-DOCS-1** to **M-DOCS-5**; requ
 | `shared/lib/sio_pages.py` | A-DOCS-5 | `Site`: a tier assembled from `outline.md` and page plans (the design tier), its templates, links, mockups, flows, check and coverage; imported on demand by `pages_module()` |
 | `shared/lib/sio_mockups.py` | A-DOCS-5 | A mockup or an exemption per screen (R-DOCS-030): `tier_pack` (the pack from the tier's `docs.json` entry), `mockup_file` (what `{{mockup}}` renders), `exemption`, `check_item` (the check errors) and `coverage` (the warnings and the counts line); called by `Site.check` and `Site.coverage` |
 | `shared/lib/sio_mockups_cmd.py` | A-DOCS-1, A-DOCS-5 | `sio-docs mockups` (R-DOCS-031): `cmd_list` (every screen's state as JSON), `cmd_exempt` (`mockup: none — <reason>` on named or missing screens: checks everything first, a released screen is recorded `editorial`, an open draft is edited and recorded, a never-released screen is edited in place; never releases) and `cmd_pack` (writes `mockups.pack` into `docs.json`; imports `mockitdown.packs.registry` when it can to check the pack). `record_change` is passed in by `sio_docs.py` (it would be an import cycle) |
+| `shared/lib/sio_mockitdown_site.py` | A-DOCS-3 | The mockitdown extension and fence in the generated site configuration (R-DOCS-032): `add_mockitdown` (line-based edit of the site file's text, `None` for an inline shape), `warnings` (the `default_pack` difference, the inline shape, a `requirements.txt` without mockitdown); `sio_build.design_pack` finds the design tier and its pack, `build_site_config` calls `add_mockitdown` unless the file mentions `mockitdown`, `write_site_requirements(mockitdown=True)` adds `mockitdown[markdown]>=0.5,<0.6` to a first `requirements.txt`; `Site.coverage` adds `warnings` |
 | `runtime/specitout/spec/client.py` | A-DOCS-6 | `sio spec`: reads a compiled specification `docs/` (version, changes, pages, page, requirement, search, references) |
 | `runtime/specitout/docs/client.py` | A-DOCS-7 | `sio docs page`: one page or section from the `docs` branch through git |
 | `runtime/specitout/sio.py` | A-DOCS-6, A-DOCS-7 | the `spec` and `docs` parser groups and their dispatch in `run`; the one-JSON-document output contract (R-DOCS-027.C10) |
@@ -157,3 +158,4 @@ cases say so.
 | 0.2.1 | 2026-12-14 | `sio_docs.py` split into `sio_items`, `sio_changes`, `sio_tiers`, `sio_build`, `sio_ledger` (#14) |
 | 0.0.17 | 2026-12-16 | `sio_docs.py` imports each sibling once (star) (#25) |
 | 0.0.18 | 2026-12-20 | `sio_mockups.py`: a mockup or an exemption per screen (#26) |
+| 0.0.19 | 2026-12-20 | `sio_mockitdown_site.py`: mockitdown in the generated site configuration and `requirements.txt` (#28) |

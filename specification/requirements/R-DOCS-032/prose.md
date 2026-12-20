@@ -9,3 +9,5 @@ package, pinned to the minor version: `mockitdown[markdown]>=0.5,<0.6`. The firs
 source variable and the developer's checkout; the developer corrected that (SRC-25). The line holds no machine path.
 
 `requirements.txt` is never overwritten once written, so an existing site is told what line to add.
+
+The extension and fence are added by editing the site file's lines, so comments and every other setting stay as written. A file whose extensions are written as an inline list is not edited (C7): the developer adds the two entries.

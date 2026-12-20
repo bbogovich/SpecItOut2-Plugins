@@ -19,18 +19,17 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VIBE-008 | Choosing the next issue | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
 | R-VIBE-015 | Health: document and process signals | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
 
-## Not started (6)
+## Not started (5)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
-| R-DOCS-032 | Sites with a design tier render mockitdown | — | 0.9.0 |  |  |
 | R-ISSUE-032 | Ready and the queue refuse screens without a mockup | — | 0.8.0 |  |  |
 | R-LIFE-029 | A new design tier names its mockup pack | — | 0.9.0 |  |  |
 | R-LIFE-030 | SpecItOut design steps and shared policies: a mockup per screen | — | 0.9.0 |  |  |
 | R-VIBE-025 | Health: screens without a mockup | — | 0.8.0 |  |  |
 | R-VIBE-026 | VibeItOut design steps: a mockup per screen | — | 0.8.0 |  |  |
 
-## Implemented (156)
+## Implemented (157)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -63,6 +62,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-DOCS-029 | Tier configuration templates | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-DOCS-030 | Design tier: a mockup or an exemption per screen | 0.9.1 | 0.9.1 | 2026-12-20 | #26 |
 | R-DOCS-031 | Design tier: the mockups command | 0.9.2 | 0.9.2 | 2026-12-20 | #27 |
+| R-DOCS-032 | Sites with a design tier render mockitdown | 0.9.3 | 0.9.3 | 2026-12-20 | #28 |
 | R-ISSUE-001 | Project resolution and kind | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-ISSUE-002 | Issue and comment files | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-ISSUE-003 | Command-line output contract | 0.2.0 | 0.2.0 | 2026-11-29 |  |

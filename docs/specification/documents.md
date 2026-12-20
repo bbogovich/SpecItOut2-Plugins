@@ -1,6 +1,6 @@
 ---
 title: "Documents tool (sio-docs)"
-spec_version: 0.9.2
+spec_version: 0.9.3
 status: draft
 updated: 2026-12-20
 page_id: DOCS.1
@@ -281,15 +281,19 @@ source variable and the developer's checkout; the developer corrected that (SRC-
 
 `requirements.txt` is never overwritten once written, so an existing site is told what line to add.
 
+The extension and fence are added by editing the site file's lines, so comments and every other setting stay as written. A file whose extensions are written as an inline list is not edited (C7): the developer adds the two entries.
+
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.9.3 | 2026-12-20 | as built (#28): inline markdown_extensions are left as written and coverage says to add the extension and fence by hand (C7) |
 | 0.9.2 | 2026-12-20 | as built (#27): exempt refuses retired screens, existing exemptions, invalid mockup values and open drafts that already have a mockup, and --missing with nothing to exempt changes nothing; an open draft is recorded, a never-released screen edited in place |
 | 0.9.1 | 2026-12-20 | as built (#26): coverage count leaves out the maturity and mockups lines; a mockups object without a pack names none |
 | 0.9.0 | 2026-12-19 | corrected decision 4 (#6): mockitdown from PyPI, line mockitdown[markdown]>=0.5,<0.6, no MOCKITDOWN_SOURCE |
 | 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.9.2 | 2026-12-20 | as built (#27): exempt refuses retired screens, existing exemptions, invalid mockup values and open drafts that already have a mockup, and --missing with nothing to exempt changes nothing; an open draft is recorded, a never-released screen edited in place |
 | 0.9.1 | 2026-12-20 | as built (#26): coverage count leaves out the maturity and mockups lines; a mockups object without a pack names none |
 | 0.9.0 | 2026-12-19 | corrected decision 4 (#6): mockitdown from PyPI, line mockitdown[markdown]>=0.5,<0.6, no MOCKITDOWN_SOURCE |
 | 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
