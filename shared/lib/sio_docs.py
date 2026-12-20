@@ -692,7 +692,7 @@ def main(argv=None) -> int:
                 errs, warns = site_of(t).check()
                 for w in warns:
                     print(f"  warn [{n}] {w}")
-                print(f"{n}: {len(warns) - 1} coverage warning(s), {len(errs)} error(s) (sio-docs check)")
+                print(f"{n}: {len([w for w in warns if not w.startswith(('maturity: ', 'mockups: '))])} coverage warning(s), {len(errs)} error(s) (sio-docs check)")
     elif a.cmd == "map":
         print(write_map(load_tier(root, a.tier)))
     else:

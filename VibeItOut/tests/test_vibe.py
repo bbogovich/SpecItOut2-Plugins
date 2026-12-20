@@ -575,7 +575,7 @@ class DesignTier(unittest.TestCase):
         self.assertIn("      - Screens: design/screens.md", mk)
         cov = self.docs_tool("coverage", "--tier", "design").stdout
         self.assertNotIn("F-1:", cov)
-        self.assertNotIn("SCR-GEN-01:", cov)
+        self.assertNotIn("SCR-GEN-01: no use case", cov)
 
     def test_02b_status_page_has_no_links_into_the_unpublished_ledger(self):
         # the ledger lives at implementation/ledger/, outside the built site: the status page must not link there

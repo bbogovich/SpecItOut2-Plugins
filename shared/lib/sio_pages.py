@@ -42,6 +42,8 @@ import os
 import re
 from pathlib import Path
 
+import sio_mockups
+
 DIRECTIVE = re.compile(r"^<!-- (list|each|include|diagram): (.*?) -->$", re.M)
 SECTION = re.compile(r"\{\{([#^])(\w+)\}\}(.*?)\{\{/\2\}\}", re.S)
 BLOCK_START = re.compile(r"^(- |\* |\d+\. |```|\| |<div|<table|!!! )")
@@ -513,6 +515,8 @@ class Site:
                 if p not in outline:
                     errs.append(f"page plan {p} is not in the outline")
         known = set(self.t.items) | set(self.upstream) | set(self.home)
+        pack, perrs = sio_mockups.tier_pack(self.cfg)
+        errs += perrs
         ext = tuple(self.cfg.get("external_prefixes", []))
         labels = set(self.cfg.get("labels", {}))
         for it in sorted(self.t.items.values(), key=lambda i: natural(i.id)):
@@ -546,6 +550,7 @@ class Site:
                 if letter(lab) == "X" and mm and f"S{mm.group(1)}" not in labs:
                     errs.append(f"{it.id}: {lab} cites step S{mm.group(1)}, which does not exist")
             errs += self.check_mockup(it, labs, warns, known)
+            errs += sio_mockups.check_item(it, pack)
             errs += self.check_flow(it, known)
             for rel, txt in it.state.files.items():
                 if rel.endswith(".mmd") and rel != "chart.mmd":
@@ -652,6 +657,7 @@ class Site:
                 continue
             if key not in served:
                 out.append(f"{key}: no design item serves this feature (or `design: none` on the feature)")
+        out += sio_mockups.coverage(self.t.items.values(), sio_mockups.tier_pack(self.cfg)[0], natural)
         counts: dict[str, int] = {}
         for i in self.t.items.values():
             counts[str(i.meta.get("maturity") or "stub")] = counts.get(str(i.meta.get("maturity") or "stub"), 0) + 1

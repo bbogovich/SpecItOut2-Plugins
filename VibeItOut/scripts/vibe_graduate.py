@@ -41,7 +41,7 @@ def readiness(proto: Proto, run_tests: bool) -> list[dict]:
     if "design" in proto.item_tiers:
         cov = docs_tool(proto.docs, "coverage", "--tier", "design")
         warns = [ln.strip() for ln in cov.stdout.splitlines()
-                 if ln.strip() and not ln.lstrip().startswith(("maturity:", "#")) and "coverage warning" not in ln and ln.strip() != "design:"]
+                 if ln.strip() and not re.sub(r"^warn \[\w+\] ", "", ln.strip()).startswith(("maturity:", "mockups:", "#")) and "coverage warning" not in ln and ln.strip() != "design:"]
         add("design coverage (features served, screens reached, use cases complete)", cov.returncode == 0 and not warns,
             "; ".join(warns[:8]) or (cov.stderr.strip()[-200:] if cov.returncode else ""))
     pages = [p for p in (proto.docs / "implementation" / "narrative").rglob("*.md")]

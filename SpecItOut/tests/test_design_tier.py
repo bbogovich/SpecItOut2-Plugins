@@ -137,7 +137,7 @@ expect("nav generated from the outline", "nav:\n  - Overview: index.md\n  - Use 
 code, out = sd("check")
 expect("check passes on the tier", code == 0, out)
 code, out = sd("coverage")
-expect("coverage warns about an unreached screen", "SCR-DEF-01" not in out and "UC-ARC-05: no a flow" in out, out)
+expect("coverage warns about an unreached screen", "SCR-DEF-01: no use case" not in out and "UC-ARC-05: no a flow" in out, out)
 
 # --- image mockup, tracked by hash
 (proj / "design/screens/SCR-DEF-01/mockup.png").write_bytes(b"\x89PNG fake")
@@ -200,5 +200,88 @@ broken("page plan missing from the outline", lambda: write("design/narrative/ext
 broken("chart.mmd disagrees with the N clauses",
        lambda: write("design/flows/FL-DEF-05/chart.mmd", "flowchart TD\n  a([PO on feature detail]) --> k{Kind?}\n  k -- Additive --> g[Agent drafts]:::agent --> e([Filed])\n"),
        "N edge 'Kind?' → 'Filed' (Revision) is not in chart.mmd")
+# --- R-DOCS-030: a mockup or an exemption per screen
+def scr(n, files=None, extra=None, clauses=None):
+    meta = {"id": f"SCR-DEF-{n}", "title": f"Screen {n}", "status": "draft", "version": "pending", "rev": 0, "area": "DEF",
+            "kind": "view", "maturity": "stub", "order": 20 + int(n)}
+    meta.update(extra or {})
+    item(f"design/screens/SCR-DEF-{n}/screen.md", meta, clauses or [], files)
+
+
+def set_cfg(**kw):
+    dj = json.loads((proj / ".specitout/docs.json").read_text())
+    for k, v in kw.items():
+        if v is None:
+            dj["tiers"]["design"].pop(k, None)
+        else:
+            dj["tiers"]["design"][k] = v
+    write(".specitout/docs.json", json.dumps(dj))
+
+
+def variant(mutate):
+    """Run `mutate` on a copy of the tier, then build, check and coverage; the tier is restored."""
+    snap = tmp / "snap9"
+    shutil.rmtree(snap, ignore_errors=True)
+    shutil.copytree(proj, snap)
+    mutate()
+    sd("build")
+    c, o = sd("check")
+    cc, co = sd("coverage", "--tier", "design")
+    shutil.rmtree(proj)
+    shutil.copytree(snap, proj)
+    return c, o, co
+
+
+PACK = {"pack": "swiftui"}
+# TC-1: missing mockup: error with a pack, warning without
+c, o, co = variant(lambda: (scr("09"), set_cfg(mockups=PACK)))
+expect("pack named: a screen without mockup or exemption fails check", c == 1 and "SCR-DEF-09: no mockup and no exemption — draw it in the swiftui pack (a .mockitdown file in its folder) or write mockup: none — <reason>" in o, o)
+c, o, co = variant(lambda: scr("09"))
+expect("no pack named: check passes", c == 0, o)
+expect("no pack named: coverage warns for the screen, naming base",
+       "SCR-DEF-09: no mockup and no exemption — draw it in the base pack" in co, co)
+expect("no pack named: one tier warning", co.count('design tier names no mockup pack ("mockups": {"pack": …} in .specitout/docs.json): screens without a mockup are warnings until it does (vio-docs mockups pack <id>)') == 1, co)
+c, o, co = variant(lambda: (scr("09"), set_cfg(mockups={"pack": "Swift UI"})))
+expect("pack with a space or capitals is an error", c == 1 and "mockups" in o and "pack" in o, o)
+c, o, co = variant(lambda: (scr("09"), set_cfg(mockups="swiftui")))
+expect("mockups that is not an object is an error", c == 1 and "mockups" in o and "object" in o, o)
+c, o, co = variant(lambda: set_cfg(mockups=PACK))
+expect("pack named: the drawn screens pass", c == 0, o)
+
+# TC-2: what counts as a mockup, and the exemption
+for name, files in (("screen.mockitdown", {"screen.mockitdown": "@Screen(pack: \"swiftui\") {}\n"}), ("mockup.html", {"mockup.html": '<div class="sio-mock" markdown="0"></div>\n'})):
+    c, o, co = variant(lambda: (scr("09", files), set_cfg(mockups=PACK)))
+    expect(f"{name} counts as a mockup", c == 0, o)
+c, o, co = variant(lambda: (scr("09"), (proj / "design/screens/SCR-DEF-09/mockup.png").write_bytes(b"\x89PNG"), set_cfg(mockups=PACK)))
+expect("a top-level image counts as a mockup", c == 0, o)
+c, o, co = variant(lambda: (scr("09", {"prose.md": "```mockitdown\n@Screen {}\n```\n"}), set_cfg(mockups=PACK)))
+expect("a mockitdown fence in prose.md does not count", c == 1 and "SCR-DEF-09: no mockup and no exemption" in o, o)
+for form in ("none — a system dialog", "none - a system dialog"):
+    c, o, co = variant(lambda: (scr("09", extra={"mockup": form}), set_cfg(mockups=PACK)))
+    expect(f"exemption {form!r} passes", c == 0, o)
+for bad in ("none", "todo", "none —", "none — "):
+    c, o, co = variant(lambda: (scr("09", extra={"mockup": bad}), set_cfg(mockups=PACK)))
+    expect(f"mockup: {bad!r} is an error", c == 1 and 'SCR-DEF-09: mockup: must be "none — <reason>"' in o, o)
+c, o, co = variant(lambda: (write("design/usecases/UC-DEF-01/usecase.md", (proj / "design/usecases/UC-DEF-01/usecase.md").read_text().replace("persona: PER-PO", "persona: PER-PO\nmockup: none — x")), set_cfg(mockups=PACK)))
+expect("mockup: on a use case is an error", c == 1 and 'UC-DEF-01: mockup: must be "none — <reason>"' in o, o)
+c, o, co = variant(lambda: (scr("09", {"screen.mockitdown": "@Screen {}\n"}, {"mockup": "none — x"}), set_cfg(mockups=PACK)))
+expect("both a mockup and an exemption passes, with the stale warning", c == 0 and "SCR-DEF-09: has a mockup; its exemption is stale" in co, (o, co))
+c, o, co = variant(lambda: (scr("09", extra={"status": "retired"}), set_cfg(mockups=PACK)))
+expect("a retired screen needs neither", c == 0, o)
+
+# TC-3: tags, pack and counts in coverage
+c, o, co = variant(lambda: (scr("09", {"screen.mockitdown": '@Screen { Button.id("E1") }\n'}, clauses=[("E1", "a | b | button"), ("E2", "c | d | field")]),
+                            set_cfg(mockups=PACK)))
+expect("untagged E clause warned, tagged one not", "SCR-DEF-09: E2 is not tagged in the mockup (.id(\"E2\"))" in co and "SCR-DEF-09: E1 is not" not in co, (o, co))
+c, o, co = variant(lambda: (scr("09", {"screen.mockitdown": '@Screen(pack: "fluent") {}\n'}), set_cfg(mockups=PACK)))
+expect("a mockup in another pack is warned", "SCR-DEF-09: the mockup draws in fluent, the tier's pack is swiftui" in co, co)
+c, o, co = variant(lambda: (scr("09", extra={"mockup": "none — x"}), scr("10"), scr("11", extra={"status": "retired"})))
+expect("counts line, retired screens left out", "mockups: 2 drawn, 1 exempt, 1 missing of 4 screens" in co, co)
+# a HackCAD-like tier (131 screens, no mockup, no pack named) must keep building: warnings only
+c, o, co = variant(lambda: [scr(f"{n:03d}") for n in range(100, 231)])
+expect("131 screens without mockups and without a pack: check passes", c == 0, o[-600:])
+expect("131 screens without mockups and without a pack: coverage warns for each, once for the tier",
+       co.count("no mockup and no exemption — draw it in the base pack") == 131 and co.count("design tier names no mockup pack") == 1
+       and "missing of 133 screens" in co and "0 error(s)" in co, co[-600:])
 print("all passed" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)
