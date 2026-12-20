@@ -1,8 +1,8 @@
 ---
 title: "SpecItOut lifecycle and workflows"
-spec_version: 0.5.1
+spec_version: 0.8.0
 status: draft
-updated: 2026-12-14
+updated: 2026-12-19
 page_id: LIFE.1
 ---
 
@@ -18,6 +18,34 @@ one requirement each (R-LIFE-007, R-LIFE-028).
 
 Every command prints JSON (except `sio context`) and refuses with a message rather than guessing. Requirements
 that carry over the earlier specification (SRC-17) say so in their prose.
+
+### R-LIFE-029 — A new design tier names its mockup pack
+
+**Requires:** R-LIFE-002, R-VIBE-003, R-DOCS-032
+
+The pack belongs to the design tier's configuration, not the manifest (decision 3 on issue #6), so the tier
+carries it wherever it lives, including a design repository shared by several products. `base` is
+mockitdown's own default pack, neutral between platforms; a project picks a framework pack (`swiftui`,
+`fluent`, `material`, …) at init or later with `vio-docs mockups pack`. A new tier has no screens, so naming
+a pack at init never fails a check.
+
+The hosted Pages build has no checkout of mockitdown, so its workflow names the public repository; this is the
+documented default of `MOCKITDOWN_SOURCE`. Locally the developer sets it to his checkout.
+
+---
+
+### R-LIFE-030 — SpecItOut design steps and shared policies: a mockup per screen
+
+**Requires:** R-LIFE-028, R-DOCS-031, R-DOCS-032
+
+SpecItOut projects with a design tier use the same library, the same check and the same issue client as
+VibeItOut prototypes, and had the same gap: `ux-designer` drew "a mockup when one helps", `ux-reviewer` did
+not look for a missing one, and `design-format` documented only the mockup's format (issue #6). The
+policies are shared, so this requirement changes them for both plugins; the steps are SpecItOut's own.
+
+`design-format` also told readers to `pip install mockitdown`, which fails: the package is not on PyPI.
+
+---
 
 ### R-LIFE-001 — Layouts and tier placement
 
@@ -270,10 +298,12 @@ text is in `shared/policies/`.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.8.0 | 2026-12-19 | New R-LIFE-029: A new design tier names its mockup pack; New R-LIFE-030: SpecItOut design steps and shared policies: a mockup per screen |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built; audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21); Topics cost and forge (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built; audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21); Topics cost and forge (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |

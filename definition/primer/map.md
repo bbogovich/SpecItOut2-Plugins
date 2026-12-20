@@ -5,6 +5,7 @@ id | kind | status | version r# | page | title
 F-DOCS-1 | requirements | active | 0.2.0 r0 | FEAT.DOCS | Documents kept as items with numbered clauses
 F-DOCS-10 | requirements | active | 0.2.0 r0 | FEAT.DOCS | The implementation ledger
 F-DOCS-11 | requirements | active | 0.2.0 r0 | FEAT.DOCS | Reading a specification or implementation site through the client
+F-DOCS-12 | requirements | active | 0.7.0 r0 | FEAT.DOCS | Every screen has a mockup or a stated exemption
 F-DOCS-2 | requirements | active | 0.2.0 r0 | FEAT.DOCS | Every change recorded and replayable
 F-DOCS-3 | requirements | active | 0.2.0 r0 | FEAT.DOCS | Versioned tier releases
 F-DOCS-4 | requirements | active | 0.2.0 r0 | FEAT.DOCS | A documentation site compiled from the items
@@ -14,6 +15,7 @@ F-DOCS-7 | requirements | active | 0.2.0 r0 | FEAT.DOCS | Suspect citations with
 F-DOCS-8 | requirements | active | 0.2.0 r0 | FEAT.DOCS | Renaming and promoting items
 F-DOCS-9 | requirements | active | 0.2.0 r0 | FEAT.DOCS | A design tier built from an outline and page plans
 F-ISSUE-1 | requirements | active | 0.2.0 r0 | FEAT.ISSUE | Issues kept in the repository
+F-ISSUE-10 | requirements | active | 0.7.0 r0 | FEAT.ISSUE | Issues citing a screen without a mockup are not ready
 F-ISSUE-2 | requirements | active | 0.2.0 r0 | FEAT.ISSUE | One issue client for agents, people and the app
 F-ISSUE-3 | requirements | active | 0.2.0 r0 | FEAT.ISSUE | Lifecycle labels and gates the client enforces
 F-ISSUE-4 | requirements | active | 0.2.0 r0 | FEAT.ISSUE | Priority, dependencies, labels and search

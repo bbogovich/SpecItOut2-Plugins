@@ -1,8 +1,8 @@
 ---
 title: "Documents tool (sio-docs)"
-spec_version: 0.7.1
+spec_version: 0.8.0
 status: draft
-updated: 2026-12-16
+updated: 2026-12-19
 page_id: DOCS.1
 ---
 
@@ -224,10 +224,72 @@ Migrated from R-DOC-012 (C2) of the earlier specification (SRC-17).
 Initialization (SpecItOut's `sio init`, VibeItOut's `vio init`) copies these and adjusts them to the layout; the
 render templates stay in the plugin unless a project overrides one.
 
+---
+
+### R-DOCS-030 — Design tier: a mockup or an exemption per screen
+
+**Requires:** R-DOCS-024
+
+A screen nobody has drawn used to pass every check (issue #6): `check_mockup` in `sio_pages.py` validated a
+mockup's tags and callouts when there was one, and said nothing when there was none. The developer decided that
+every screen and dialog has a mockup or a one-line exemption, and that a screen with neither is a check error.
+
+What counts as a mockup is what the site shows as one, so the check and `{{mockup}}` can never disagree. A
+mockitdown block pasted into the prose is not a mockup: it carries no `.id` tags the check can compare with
+the `E` clauses. The exemption follows the form features already use for a design they do not need,
+`design: none — <reason>`.
+
+The error applies only once the tier names its pack (R-DOCS-031 names it). Until then the same finding is a
+coverage warning, so design tiers made before this change keep building; naming the pack is the migration
+step, and `vio-docs mockups pack` refuses it while screens still lack both.
+
+---
+
+### R-DOCS-031 — Design tier: the mockups command
+
+**Requires:** R-DOCS-030
+
+The migration path for a design tier made before mockups were required (issue #6). HackCAD has 131 screens
+and dialogs and no mockup: hand-editing 131 items is not a migration. The developer (or `design-auditor`) runs
+
+    vio-docs mockups exempt --missing --reason "designed before mockups were required; the design audit backfills it" --issue <n>
+    vio-docs release --bump patch --tier design --summary "mockup exemptions"
+    vio-docs mockups pack swiftui
+
+and the design tier is gated from then on. Each exemption is an honest record that the screen has no picture
+yet, and `design-auditor` replaces exemptions with real mockups at each audit (R-VIBE-026). An exemption is
+`editorial` and released as a patch: it changes nothing the product must do.
+
+`mockups pack` refuses while screens are missing, because naming the pack turns each of them into a check
+error, and `vio commit` refuses a failing check.
+
+---
+
+### R-DOCS-032 — Sites with a design tier render mockitdown
+
+**Requires:** R-DOCS-013, R-DOCS-030
+
+The site could not render a mockup at all: neither the definition `site.yml` template nor the generated
+`requirements.txt` knew mockitdown (issue #6). The extension is added when `mkdocs.yml` is generated rather
+than written into `site.yml` templates, so existing sites gain it at their next build and its pack follows
+the design tier's configuration (one place, R-DOCS-030.C1). A site that configures mockitdown itself keeps
+its own settings.
+
+mockitdown is the developer's MIT project and is not on PyPI; the developer decided sites install it from his
+checkout. The plugins repository and the projects it generates are public, so the checkout's path cannot be
+written into them. pip expands `${NAME}` in a requirements file from the environment, so the file names the
+variable and each machine supplies the source: `MOCKITDOWN_SOURCE=file:///…/mockitdown/python` on the
+developer's machine, the public repository in the hosted Pages build (R-LIFE-029). The same mechanism is how
+templates already keep machine values out of generated files (`{{env}}_PORT` in the service templates).
+
+`requirements.txt` is never overwritten once written, so an existing site is told what line to add.
+
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.8.0 | 2026-12-19 | New R-DOCS-030: Design tier: a mockup or an exemption per screen; New R-DOCS-031: Design tier: the mockups command; New R-DOCS-032: Sites with a design tier render mockitdown |
 | 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
 | 0.2.0 | 2026-11-29 | Page created |

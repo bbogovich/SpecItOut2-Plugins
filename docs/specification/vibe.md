@@ -1,8 +1,8 @@
 ---
 title: "VibeItOut prototyping"
-spec_version: 0.7.0
+spec_version: 0.8.0
 status: draft
-updated: 2026-12-15
+updated: 2026-12-19
 page_id: VIBE.1
 ---
 
@@ -207,16 +207,42 @@ an agent its call was malformed rather than refused.
 Skills are short and name the policies and commands their steps need; the rules themselves live once,
 in the policies (A-VIBE-5).
 
+---
+
+### R-VIBE-025 — Health: screens without a mockup
+
+**Requires:** R-VIBE-014, R-DOCS-031
+
+Decision 1 on issue #6 counts screens without a mockup in health as well as in coverage. Health reads the same
+JSON as `vio-docs mockups`, so the two never disagree. Like the other document signals it is information
+that brings the audit forward; the hard stop is the check error and the issue client's refusal.
+
+---
+
+### R-VIBE-026 — VibeItOut design steps: a mockup per screen
+
+**Requires:** R-VIBE-024, R-DOCS-031, R-ISSUE-032
+
+Issue #6 traced the gap to the steps: `vibe-flow` asked for "a mockup when one helps", and none of
+`vibe-change`, `vibe-plan`, `prototype-planner` or `prototype-implementer` asked for one. The as-built
+screenshot of vibe-flow then became the first picture of a screen, after it was built.
+
+The steps now draw a mockup when the screen is designed, before its issues are filed; the issue client's
+gate (R-ISSUE-032) catches any step that forgets. The design audit is the backfill: HackCAD-sized tiers are
+migrated with one bulk exemption (R-DOCS-031), and each audit replaces exemptions with real mockups.
+
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.8.0 | 2026-12-19 | New R-VIBE-025: Health: screens without a mockup; New R-VIBE-026: VibeItOut design steps: a mockup per screen |
 | 0.7.0 | 2026-12-15 | import lines are not duplicated code (#21) |
 | 0.6.0 | 2026-12-15 | dup_exclude leaves copies kept on purpose out of the duplicate count (#21) |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built; audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19); vio commit with one side named commits only that side (SRC-20) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.7.0 | 2026-12-15 | import lines are not duplicated code (#21) |
 | 0.6.0 | 2026-12-15 | dup_exclude leaves copies kept on purpose out of the duplicate count (#21) |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built; audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |

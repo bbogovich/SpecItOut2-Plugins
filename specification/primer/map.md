@@ -140,6 +140,9 @@ R-DOCS-026 | requirements | active | 0.2.0 r0 | DOCS.1 | Ledger status, diff and
 R-DOCS-027 | requirements | active | 0.2.0 r0 | DOCS.1 | Specification client (sio spec)
 R-DOCS-028 | requirements | active | 0.2.0 r0 | DOCS.1 | Docs-page client (sio docs page)
 R-DOCS-029 | requirements | active | 0.2.0 r0 | DOCS.1 | Tier configuration templates
+R-DOCS-030 | requirements | active | 0.8.0 r0 | DOCS.1 | Design tier: a mockup or an exemption per screen
+R-DOCS-031 | requirements | active | 0.8.0 r0 | DOCS.1 | Design tier: the mockups command
+R-DOCS-032 | requirements | active | 0.8.0 r0 | DOCS.1 | Sites with a design tier render mockitdown
 R-ISSUE-001 | requirements | active | 0.2.0 r0 | ISSUE.1 | Project resolution and kind
 R-ISSUE-002 | requirements | active | 0.2.0 r0 | ISSUE.1 | Issue and comment files
 R-ISSUE-003 | requirements | active | 0.2.0 r0 | ISSUE.1 | Command-line output contract
@@ -165,6 +168,7 @@ R-ISSUE-028 | requirements | active | 0.2.0 r0 | ISSUE.1 | Migration onto a forg
 R-ISSUE-029 | requirements | active | 0.2.0 r0 | ISSUE.1 | Commit indicator and queue check
 R-ISSUE-030 | requirements | active | 0.2.0 r0 | ISSUE.1 | Planned entries and dispatch
 R-ISSUE-031 | requirements | active | 0.2.0 r0 | ISSUE.1 | Anchors and page notes
+R-ISSUE-032 | requirements | active | 0.8.0 r0 | ISSUE.1 | Ready and the queue refuse screens without a mockup
 R-LIFE-001 | requirements | active | 0.2.0 r0 | LIFE.1 | Layouts and tier placement
 R-LIFE-002 | requirements | active | 0.2.0 r0 | LIFE.1 | Design tier and shared design repository
 R-LIFE-003 | requirements | active | 0.2.0 r0 | LIFE.1 | Init dry run, apply and the files it writes
@@ -193,6 +197,8 @@ R-LIFE-025 | requirements | active | 0.5.0 r1 | LIFE.1 | Host files and setup ch
 R-LIFE-026 | requirements | active | 0.2.0 r0 | LIFE.1 | Command routing by project kind
 R-LIFE-027 | requirements | active | 0.2.0 r0 | LIFE.1 | Publishing the documentation site
 R-LIFE-028 | requirements | active | 0.5.1 r3 | LIFE.1 | Lifecycle policies
+R-LIFE-029 | requirements | active | 0.8.0 r0 | LIFE.1 | A new design tier names its mockup pack
+R-LIFE-030 | requirements | active | 0.8.0 r0 | LIFE.1 | SpecItOut design steps and shared policies: a mockup per screen
 R-PLUG-001 | requirements | active | 0.2.0 r0 | PLUG.1 | Build sequence and failure handling
 R-PLUG-002 | requirements | active | 0.2.0 r0 | PLUG.1 | Staging a plugin from its folder and shared/
 R-PLUG-003 | requirements | active | 0.5.0 r1 | PLUG.1 | VibeItOut command renaming
@@ -275,3 +281,5 @@ R-VIBE-021 | requirements | active | 0.2.0 r0 | VIBE.1 | Worktree guard
 R-VIBE-022 | requirements | active | 0.2.0 r0 | VIBE.1 | Verb routing in bin/vio
 R-VIBE-023 | requirements | active | 0.2.0 r0 | VIBE.1 | Output, exit codes and project discovery
 R-VIBE-024 | requirements | active | 0.5.0 r2 | VIBE.1 | Skills and agents
+R-VIBE-025 | requirements | active | 0.8.0 r0 | VIBE.1 | Health: screens without a mockup
+R-VIBE-026 | requirements | active | 0.8.0 r0 | VIBE.1 | VibeItOut design steps: a mockup per screen

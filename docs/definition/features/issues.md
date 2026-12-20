@@ -1,8 +1,8 @@
 ---
 title: "Features: Issue client"
-def_version: 0.2.0
+def_version: 0.7.0
 status: draft
-updated: 2026-11-29
+updated: 2026-12-19
 page_id: FEAT.ISSUE
 ---
 
@@ -109,8 +109,22 @@ are not worth an issue.
 **Change.** Anchors record where on a page something was raised, precisely enough to find the block again.
 Notes are lighter than issues: written once, listed per page, promoted when they turn out to matter.
 
+### F-ISSUE-10 — Issues citing a screen without a mockup are not ready
+
+**Requires:** F-DOCS-12, F-ISSUE-3, F-ISSUE-5
+
+**Problem.** Issues were queued and built from screens that had never been drawn (SRC-24); the as-built
+screenshot then became the first picture of the screen, after the fact.
+
+**Change.** The developer decided that such issues are refused at `ready` and at the queue, naming the
+screens. An exemption with its reason is the only way past, so every exception is written down in the
+design tier. A design tier that has not yet named its pack is not gated, which lets existing projects keep
+building until they migrate (F-DOCS-12).
+
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.7.0 | 2026-12-19 | New F-ISSUE-10: Issues citing a screen without a mockup are not ready |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |
