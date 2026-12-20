@@ -23,7 +23,7 @@ Realizes **A-VIBE-1** – **A-VIBE-5**, stores **M-VIBE-1** – **M-VIBE-3**; re
 | `VibeItOut/hooks/vibe-hooks.json` | SessionStart and PreToolUse registrations (A-VIBE-3), referenced from `.claude-plugin/plugin.json`. |
 | `VibeItOut/src/skills.py` | The eight skill texts and `X`, the extra front matter per skill (`vibe-status` is forked: `context`, `model`, `effort`); `render()` gives each `SKILL.md`, `main()` writes it (A-VIBE-4). `vibe-audit` files one audit issue, gives its number to the auditors and closes it; `code-auditor` runs alongside, the four that commit run one after another (definition, design, specification, site) because they share the docs worktree and `vio commit` builds and checks all of it (R-VIBE-024.C12). |
 | `VibeItOut/src/agents/` | `registry.json` (name, model, effort, `autoCompactWindow` when given, tools, policies, never-list) and `bodies/<name>.md`; compiled into `agents/<name>.md` by `scripts/build_vibeitout.py`. |
-| `VibeItOut/policies/` | `vibe-flow.md`, `vibe-queue.md`, `vibe-audit.md`, `graduation.md` and `registry.json` with their guard triggers (A-VIBE-5). |
+| `VibeItOut/policies/` | `vibe-flow.md`, `vibe-queue.md`, `vibe-audit.md`, `graduation.md` and `registry.json` with their guard triggers (A-VIBE-5). `vibe-flow` requires a mockup or exemption per screen a prompt adds or changes and the `mockups_missing` retry; `vibe-audit` holds the design completeness test and the Backfilling mockups procedure of `design-auditor` (R-VIBE-026). |
 
 ## Key functions
 
@@ -126,3 +126,4 @@ run. `VibeItOut/scripts/build_vibeitout.py` checks the generated skills and agen
 | 0.0.8 | 2026-12-14 | Audit order and the one audit issue described (#11) |
 | 0.0.9 | 2026-12-14 | `vibe.py` split into `vibe_common`, `vibe_init`, `vibe_health`, `vibe_graduate` (#13) |
 | 0.0.10 | 2026-12-15 | `dup_exclude` and import lines left out of the duplicate count described (#21) |
+| 0.0.11 | 2026-12-20 | Design steps of the policies, skills and agents: a mockup or exemption per screen, the backfill by `design-auditor` (#33) |
