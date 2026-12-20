@@ -281,5 +281,5 @@ R-VIBE-021 | requirements | active | 0.2.0 r0 | VIBE.1 | Worktree guard
 R-VIBE-022 | requirements | active | 0.2.0 r0 | VIBE.1 | Verb routing in bin/vio
 R-VIBE-023 | requirements | active | 0.2.0 r0 | VIBE.1 | Output, exit codes and project discovery
 R-VIBE-024 | requirements | active | 0.5.0 r2 | VIBE.1 | Skills and agents
-R-VIBE-025 | requirements | active | 0.8.0 r0 | VIBE.1 | Health: screens without a mockup
+R-VIBE-025 | requirements | active | 0.10.3 r1 | VIBE.1 | Health: screens without a mockup
 R-VIBE-026 | requirements | active | 0.8.0 r0 | VIBE.1 | VibeItOut design steps: a mockup per screen

@@ -1,8 +1,8 @@
 ---
 title: "VibeItOut prototyping"
-spec_version: 0.8.0
+spec_version: 0.10.3
 status: draft
-updated: 2026-12-19
+updated: 2026-12-20
 page_id: VIBE.1
 ---
 
@@ -235,13 +235,15 @@ migrated with one bulk exemption (R-DOCS-031), and each audit replaces exemption
 
 | Version | Date | Change |
 |---|---|---|
-| 0.8.0 | 2026-12-19 | New R-VIBE-025: Health: screens without a mockup; New R-VIBE-026: VibeItOut design steps: a mockup per screen |
+| 0.10.3 | 2026-12-20 | as built (#31): C5, health survives an unreadable design tier with mockups_unavailable; the pack advice is given only with a missing screen |
+| 0.8.0 | 2026-12-19 | New R-VIBE-026: VibeItOut design steps: a mockup per screen |
 | 0.7.0 | 2026-12-15 | import lines are not duplicated code (#21) |
 | 0.6.0 | 2026-12-15 | dup_exclude leaves copies kept on purpose out of the duplicate count (#21) |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built; audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19); vio commit with one side named commits only that side (SRC-20) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.8.0 | 2026-12-19 | New R-VIBE-026: VibeItOut design steps: a mockup per screen |
 | 0.7.0 | 2026-12-15 | import lines are not duplicated code (#21) |
 | 0.6.0 | 2026-12-15 | dup_exclude leaves copies kept on purpose out of the duplicate count (#21) |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built; audit (#12): test cases name the tests that verify them |
