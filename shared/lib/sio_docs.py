@@ -41,6 +41,9 @@ The tool is deterministic and standard-library only. Commands:
                                                front-matter citations of OLD are rewritten,
                                                recorded; text mentions are listed (--text rewrites them)
     sio-docs coverage [--tier T]               coverage warnings of a tier built from page plans (P79 §16)
+    sio-docs mockups [--tier T]                every screen's mockup state as JSON: drawn, exempt or missing (R-DOCS-031)
+    sio-docs mockups exempt (ID... | --missing) --reason R --issue N   `mockup: none — R` on each, recorded editorial, never released
+    sio-docs mockups pack ID                   name the tier's mockup pack in docs.json; refused while screens are missing
     sio-docs collapse ID                      repair an item released with records made while it was pending:
                                                drop base.md and the CRs, so it is new at its first version
 
@@ -68,6 +71,7 @@ from sio_changes import *  # noqa: F401,F403 — names importers use as sio_docs
 from sio_tiers import *  # noqa: F401,F403 — names importers use as sio_docs.<name>
 from sio_build import *  # noqa: F401,F403 — names importers use as sio_docs.<name>
 from sio_ledger import *  # noqa: F401,F403 — names importers use as sio_docs.<name>
+from sio_mockups_cmd import cmd_mockups
 
 
 # ---------------------------------------------------------------------------
@@ -663,6 +667,10 @@ def main(argv=None) -> int:
     s = sub.add_parser("rename"); s.add_argument("old"); s.add_argument("new"); s.add_argument("--summary"); s.add_argument("--text", action="store_true"); s.add_argument("--issue"); s.add_argument("--date")
     s = sub.add_parser("record"); s.add_argument("id"); s.add_argument("--kind", required=True, choices=["additive", "revision", "correction", "clarification", "editorial", "retire"]); s.add_argument("--summary", required=True); s.add_argument("--issue"); s.add_argument("--date")
     s = sub.add_parser("collapse"); s.add_argument("id")
+    s = sub.add_parser("mockups", help="list the mockup state of every screen; `exempt` and `pack` change it (R-DOCS-031)")
+    mo = s.add_subparsers(dest="op"); s.add_argument("--tier")
+    x = mo.add_parser("exempt"); x.add_argument("ids", nargs="*"); x.add_argument("--missing", action="store_true"); x.add_argument("--reason"); x.add_argument("--issue"); x.add_argument("--tier", default=argparse.SUPPRESS)
+    x = mo.add_parser("pack"); x.add_argument("pack"); x.add_argument("--tier", default=argparse.SUPPRESS)
     s = sub.add_parser("release"); s.add_argument("--bump", required=True, choices=["major", "minor", "patch"]); s.add_argument("--summary", required=True); s.add_argument("--issues"); s.add_argument("--date"); s.add_argument("--tier"); s.add_argument("--pending", action="store_true", help="release every tier with pending content")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
@@ -693,6 +701,8 @@ def main(argv=None) -> int:
                 for w in warns:
                     print(f"  warn [{n}] {w}")
                 print(f"{n}: {len([w for w in warns if not w.startswith(('maturity: ', 'mockups: '))])} coverage warning(s), {len(errs)} error(s) (sio-docs check)")
+    elif a.cmd == "mockups":
+        cmd_mockups(root, a, record_change)
     elif a.cmd == "map":
         print(write_map(load_tier(root, a.tier)))
     else:
