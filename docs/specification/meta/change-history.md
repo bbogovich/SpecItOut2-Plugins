@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.9.2 | 2026-12-20 | `DOCS.1` | R-DOCS-031 as built (#27): the refusals of mockups exempt |
 | 0.9.1 | 2026-12-20 | `DOCS.1` | as built (#26): R-DOCS-030 mockup check; coverage count wording |
 | 0.9.0 | 2026-12-19 | `DOCS.1`, `LIFE.1` | corrected decision 4 on #6: mockitdown from PyPI, pinned to the minor version |
 | 0.8.0 | 2026-12-19 | `DOCS.1`, `ISSUE.1`, `LIFE.1`, `VIBE.1` | mockup or exemption per screen: check, mockups command, mockitdown in sites, ready and queue gate, init pack, health, design steps (#6) |
