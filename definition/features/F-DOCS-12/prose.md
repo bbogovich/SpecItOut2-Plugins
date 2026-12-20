@@ -9,5 +9,6 @@ citing it are not ready (F-ISSUE-10). A tier that names no pack keeps building w
 migration path for existing design tiers. A tier with many undrawn screens names its pack after one bulk
 exemption, and the design audit then backfills real mockups and drops the exemptions as it goes.
 
-mockitdown is not on PyPI; the site installs it from a source the environment names (`MOCKITDOWN_SOURCE`), so
-the developer's checkout can be used locally while the generated files stay free of machine paths.
+mockitdown is on PyPI (0.1.0 to 0.5.0 when checked); the site installs it from there, pinned to the minor version
+(`mockitdown[markdown]>=0.5,<0.6`), so no source variable or machine path is involved. SRC-24 first assumed it was not on PyPI; the
+developer corrected that in SRC-25.

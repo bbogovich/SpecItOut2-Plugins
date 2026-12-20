@@ -5,7 +5,7 @@ id | kind | status | version r# | page | title
 F-DOCS-1 | requirements | active | 0.2.0 r0 | FEAT.DOCS | Documents kept as items with numbered clauses
 F-DOCS-10 | requirements | active | 0.2.0 r0 | FEAT.DOCS | The implementation ledger
 F-DOCS-11 | requirements | active | 0.2.0 r0 | FEAT.DOCS | Reading a specification or implementation site through the client
-F-DOCS-12 | requirements | active | 0.7.0 r0 | FEAT.DOCS | Every screen has a mockup or a stated exemption
+F-DOCS-12 | requirements | active | 0.8.0 r1 | FEAT.DOCS | Every screen has a mockup or a stated exemption
 F-DOCS-2 | requirements | active | 0.2.0 r0 | FEAT.DOCS | Every change recorded and replayable
 F-DOCS-3 | requirements | active | 0.2.0 r0 | FEAT.DOCS | Versioned tier releases
 F-DOCS-4 | requirements | active | 0.2.0 r0 | FEAT.DOCS | A documentation site compiled from the items

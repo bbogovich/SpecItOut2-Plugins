@@ -1,6 +1,6 @@
 ---
 title: "Documents tool (sio-docs)"
-spec_version: 0.8.0
+spec_version: 0.9.0
 status: draft
 updated: 2026-12-19
 page_id: DOCS.1
@@ -275,12 +275,9 @@ than written into `site.yml` templates, so existing sites gain it at their next 
 the design tier's configuration (one place, R-DOCS-030.C1). A site that configures mockitdown itself keeps
 its own settings.
 
-mockitdown is the developer's MIT project and is not on PyPI; the developer decided sites install it from his
-checkout. The plugins repository and the projects it generates are public, so the checkout's path cannot be
-written into them. pip expands `${NAME}` in a requirements file from the environment, so the file names the
-variable and each machine supplies the source: `MOCKITDOWN_SOURCE=file:///…/mockitdown/python` on the
-developer's machine, the public repository in the hosted Pages build (R-LIFE-029). The same mechanism is how
-templates already keep machine values out of generated files (`{{env}}_PORT` in the service templates).
+mockitdown is the developer's MIT project and is on PyPI (0.1.0 to 0.5.0 when checked), so the site names it like any
+package, pinned to the minor version: `mockitdown[markdown]>=0.5,<0.6`. The first decision on issue #6 assumed it was not on PyPI and used a
+source variable and the developer's checkout; the developer corrected that (SRC-25). The line holds no machine path.
 
 `requirements.txt` is never overwritten once written, so an existing site is told what line to add.
 
@@ -288,8 +285,10 @@ templates already keep machine values out of generated files (`{{env}}_PORT` in 
 
 | Version | Date | Change |
 |---|---|---|
-| 0.8.0 | 2026-12-19 | New R-DOCS-030: Design tier: a mockup or an exemption per screen; New R-DOCS-031: Design tier: the mockups command; New R-DOCS-032: Sites with a design tier render mockitdown |
+| 0.9.0 | 2026-12-19 | corrected decision 4 (#6): mockitdown from PyPI, line mockitdown[markdown]>=0.5,<0.6, no MOCKITDOWN_SOURCE |
+| 0.8.0 | 2026-12-19 | New R-DOCS-030: Design tier: a mockup or an exemption per screen; New R-DOCS-031: Design tier: the mockups command |
 | 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.8.0 | 2026-12-19 | New R-DOCS-030: Design tier: a mockup or an exemption per screen; New R-DOCS-031: Design tier: the mockups command |
 | 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
 | 0.2.0 | 2026-11-29 | Page created |

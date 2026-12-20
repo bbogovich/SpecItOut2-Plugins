@@ -4,4 +4,4 @@ title: Pages workflow and publish hint
 verifies: [C3, C4]
 ---
 
-`VibeItOut/tests/test_vibe.py`: the `pages.yml` of a prototype with a design tier sets `MOCKITDOWN_SOURCE: git+https://github.com/bbogovich/mockitdown@main#subdirectory=python` on the install step, and one without a design tier does not mention it. `SpecItOut/tests/test_launchers.py` (or a new shell test): `publish_pages.sh` in a site whose `requirements.txt` names mockitdown, with `MOCKITDOWN_SOURCE` unset and no zensical, prints the `MOCKITDOWN_SOURCE` hint.
+`VibeItOut/tests/test_vibe.py`: the `pages.yml` of a prototype with a design tier installs `requirements.txt` as written and mentions no `MOCKITDOWN_SOURCE` or mockitdown source URL, and one without a design tier does not mention mockitdown. `SpecItOut/tests/test_launchers.py` (or a new shell test): `publish_pages.sh` in a site whose `requirements.txt` names mockitdown, with no mockitdown package and no zensical in the environment, prints the line `mockitdown[markdown]>=0.5,<0.6` in its hint.

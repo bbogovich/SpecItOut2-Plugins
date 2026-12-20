@@ -1,6 +1,6 @@
 ---
 title: "SpecItOut lifecycle and workflows"
-spec_version: 0.8.0
+spec_version: 0.9.0
 status: draft
 updated: 2026-12-19
 page_id: LIFE.1
@@ -29,8 +29,8 @@ mockitdown's own default pack, neutral between platforms; a project picks a fram
 `fluent`, `material`, …) at init or later with `vio-docs mockups pack`. A new tier has no screens, so naming
 a pack at init never fails a check.
 
-The hosted Pages build has no checkout of mockitdown, so its workflow names the public repository; this is the
-documented default of `MOCKITDOWN_SOURCE`. Locally the developer sets it to his checkout.
+The hosted Pages build installs the site's `requirements.txt`, which names mockitdown from PyPI
+(`mockitdown[markdown]>=0.5,<0.6`, R-DOCS-032), so the workflow needs no source variable (SRC-25 corrected the first decision, which had one).
 
 ---
 
@@ -43,7 +43,7 @@ VibeItOut prototypes, and had the same gap: `ux-designer` drew "a mockup when on
 not look for a missing one, and `design-format` documented only the mockup's format (issue #6). The
 policies are shared, so this requirement changes them for both plugins; the steps are SpecItOut's own.
 
-`design-format` also told readers to `pip install mockitdown`, which fails: the package is not on PyPI.
+`design-format` also told readers to `pip install mockitdown`, which was thought to fail. The package is on PyPI (SRC-25); the policy now says what `requirements.txt` names, and never that the package is unavailable.
 
 ---
 
@@ -298,7 +298,7 @@ text is in `shared/policies/`.
 
 | Version | Date | Change |
 |---|---|---|
-| 0.8.0 | 2026-12-19 | New R-LIFE-029: A new design tier names its mockup pack; New R-LIFE-030: SpecItOut design steps and shared policies: a mockup per screen |
+| 0.9.0 | 2026-12-19 | corrected decision 4 (#6): mockitdown from PyPI, line mockitdown[markdown]>=0.5,<0.6, no MOCKITDOWN_SOURCE |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built; audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21); Topics cost and forge (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |

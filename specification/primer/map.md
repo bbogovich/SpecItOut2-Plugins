@@ -142,7 +142,7 @@ R-DOCS-028 | requirements | active | 0.2.0 r0 | DOCS.1 | Docs-page client (sio d
 R-DOCS-029 | requirements | active | 0.2.0 r0 | DOCS.1 | Tier configuration templates
 R-DOCS-030 | requirements | active | 0.8.0 r0 | DOCS.1 | Design tier: a mockup or an exemption per screen
 R-DOCS-031 | requirements | active | 0.8.0 r0 | DOCS.1 | Design tier: the mockups command
-R-DOCS-032 | requirements | active | 0.8.0 r0 | DOCS.1 | Sites with a design tier render mockitdown
+R-DOCS-032 | requirements | active | 0.9.0 r1 | DOCS.1 | Sites with a design tier render mockitdown
 R-ISSUE-001 | requirements | active | 0.2.0 r0 | ISSUE.1 | Project resolution and kind
 R-ISSUE-002 | requirements | active | 0.2.0 r0 | ISSUE.1 | Issue and comment files
 R-ISSUE-003 | requirements | active | 0.2.0 r0 | ISSUE.1 | Command-line output contract
@@ -197,8 +197,8 @@ R-LIFE-025 | requirements | active | 0.5.0 r1 | LIFE.1 | Host files and setup ch
 R-LIFE-026 | requirements | active | 0.2.0 r0 | LIFE.1 | Command routing by project kind
 R-LIFE-027 | requirements | active | 0.2.0 r0 | LIFE.1 | Publishing the documentation site
 R-LIFE-028 | requirements | active | 0.5.1 r3 | LIFE.1 | Lifecycle policies
-R-LIFE-029 | requirements | active | 0.8.0 r0 | LIFE.1 | A new design tier names its mockup pack
-R-LIFE-030 | requirements | active | 0.8.0 r0 | LIFE.1 | SpecItOut design steps and shared policies: a mockup per screen
+R-LIFE-029 | requirements | active | 0.9.0 r1 | LIFE.1 | A new design tier names its mockup pack
+R-LIFE-030 | requirements | active | 0.9.0 r1 | LIFE.1 | SpecItOut design steps and shared policies: a mockup per screen
 R-PLUG-001 | requirements | active | 0.2.0 r0 | PLUG.1 | Build sequence and failure handling
 R-PLUG-002 | requirements | active | 0.2.0 r0 | PLUG.1 | Staging a plugin from its folder and shared/
 R-PLUG-003 | requirements | active | 0.5.0 r1 | PLUG.1 | VibeItOut command renaming

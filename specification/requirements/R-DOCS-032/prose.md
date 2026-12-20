@@ -4,11 +4,8 @@ than written into `site.yml` templates, so existing sites gain it at their next 
 the design tier's configuration (one place, R-DOCS-030.C1). A site that configures mockitdown itself keeps
 its own settings.
 
-mockitdown is the developer's MIT project and is not on PyPI; the developer decided sites install it from his
-checkout. The plugins repository and the projects it generates are public, so the checkout's path cannot be
-written into them. pip expands `${NAME}` in a requirements file from the environment, so the file names the
-variable and each machine supplies the source: `MOCKITDOWN_SOURCE=file:///…/mockitdown/python` on the
-developer's machine, the public repository in the hosted Pages build (R-LIFE-029). The same mechanism is how
-templates already keep machine values out of generated files (`{{env}}_PORT` in the service templates).
+mockitdown is the developer's MIT project and is on PyPI (0.1.0 to 0.5.0 when checked), so the site names it like any
+package, pinned to the minor version: `mockitdown[markdown]>=0.5,<0.6`. The first decision on issue #6 assumed it was not on PyPI and used a
+source variable and the developer's checkout; the developer corrected that (SRC-25). The line holds no machine path.
 
 `requirements.txt` is never overwritten once written, so an existing site is told what line to add.

@@ -4,5 +4,5 @@ mockitdown's own default pack, neutral between platforms; a project picks a fram
 `fluent`, `material`, …) at init or later with `vio-docs mockups pack`. A new tier has no screens, so naming
 a pack at init never fails a check.
 
-The hosted Pages build has no checkout of mockitdown, so its workflow names the public repository; this is the
-documented default of `MOCKITDOWN_SOURCE`. Locally the developer sets it to his checkout.
+The hosted Pages build installs the site's `requirements.txt`, which names mockitdown from PyPI
+(`mockitdown[markdown]>=0.5,<0.6`, R-DOCS-032), so the workflow needs no source variable (SRC-25 corrected the first decision, which had one).
