@@ -9,7 +9,7 @@ page_id: IMPL.ISSUE
 # Issue client
 
 Realizes **A-ISSUE-1** to **A-ISSUE-13** and the entities **M-ISSUE-1** to **M-ISSUE-6**; implements
-R-ISSUE-001 – R-ISSUE-031 (see the specification page *Issue client*). Decisions: ADR-ISSUE-1 to ADR-ISSUE-5.
+R-ISSUE-001 – R-ISSUE-032 (see the specification page *Issue client*). Decisions: ADR-ISSUE-1 to ADR-ISSUE-5.
 
 ## Modules
 
@@ -18,8 +18,9 @@ R-ISSUE-001 – R-ISSUE-031 (see the specification page *Issue client*). Decisio
 | `runtime/specitout/sio.py` | A-ISSUE-1 | argparse tree (`_Parser.error` raises `UsageError`), `run(argv) -> (code, dict)`, `main` emits one JSON document |
 | `runtime/specitout/issues/api.py` | A-ISSUE-2 | the import point (274 lines) for every operation: reads (`list_issues`, `show`, `comments`, `labels`), label provisioning, `sync`, `sync_status`, and re-exports of every public name in the four modules below, `store.py`'s `Doc`, `LocalStore`, `comment_filename`, `note_filename` and `read_doc`, and the one private name a test reaches, `_mutate_local` (`api.<name>` is unchanged for `sio.py`, `server.py`, `migrate.py` and the tests). The helpers the modules share (`_commit_msg`, `_queue_guard`, `_push_issue`, `_settle`, `SETTLE_ACTOR` and the other 19 private names) are not re-exported; `api.py` imports the five it uses itself |
 | `runtime/specitout/issues/_ctx.py` | A-ISSUE-2 | (211 lines) `Context` (config, one SQLite connection, `project()`, `store()`), commit-message builders, `_reindex_one`, `_ensure_indexed`, `_queue_entries`, `_queue_guard`; imports none of the other four |
-| `runtime/specitout/issues/issue_write.py` | A-ISSUE-2 | (431 lines) `create`, `comment`, `label`, `edit`, `edit_comment`, `close`, `reopen`; `_mutate_local`, `_push_issue`, `_finish_on_outcome` |
-| `runtime/specitout/issues/queue_api.py` | A-ISSUE-2 | (450 lines) `queue`, `queue_check`, `enqueue`, `dispatch`, `queue_start`, `queue_finish`, `cancel`, `resume`; `_settle`, `_move_entry` |
+| `runtime/specitout/issues/issue_write.py` | A-ISSUE-2 | (439 lines) `create`, `comment`, `label`, `edit`, `edit_comment`, `close`, `reopen`; `_mutate_local`, `_push_issue`, `_finish_on_outcome` |
+| `runtime/specitout/issues/queue_api.py` | A-ISSUE-2 | (455 lines) `queue`, `queue_check`, `enqueue`, `dispatch`, `queue_start`, `queue_finish`, `cancel`, `resume`; `_settle`, `_move_entry` |
+| `runtime/specitout/issues/design_gate.py` | A-ISSUE-2 | (181 lines) the design gate (R-ISSUE-032): `DesignGate` finds the design tier through the manifest's `tiers` (plain JSON), imports the documents library (`lib/sio_tiers.py`, `sio_mockups.py`, `sio_items.py`) only once a pack is named, and answers `missing(issue, spec_refs)`; `check_ready` and `refuse` raise `Refused` (an `IssueError` with `details`); any failure to read the documents becomes `design_gate: unavailable: <reason>` and refuses nothing |
 | `runtime/specitout/issues/notes.py` | A-ISSUE-2 | (141 lines) `notes_list`, `notes_add`, `notes_edit`, `notes_promote` |
 | `runtime/specitout/issues/model.py` | A-ISSUE-3 | vocabulary and rules; `IssueError` |
 | `runtime/specitout/issues/store.py` | A-ISSUE-4 | `LocalStore`: files, `locked()` (fcntl), `_atomic_write`, one commit per write |
@@ -43,6 +44,7 @@ The policy agents follow is `shared/policies/issues-client.md` (`vio-policy need
 |---|---|
 | `issue_write.create` | `milestone` (R-ISSUE-008.C12); validates actor, title, type for kind; `migrate.require_decided`; spec refs (R-ISSUE-008.C2); `starting_label`, then an optional move to a given label; on a forge `client.create_issue` first, then the file with a baseline and `mark_written`, then `_push_issue` |
 | `issue_write._mutate_local` | the write template: lock → read → `sync.prepare_write` → change → `modified`/`modified-by` → `mark_written` → commit → `_reindex_one` → optional `after` (outcome finish) → unlock → push |
+| `design_gate.check_ready` / `DesignGate.missing` | R-ISSUE-032: `issue_write.create` (final label `ready`, implementation type), `issue_write.label` (`--set ready`, not for the run holding the issue's entry, not on an issue already `ready`) and `queue_api.enqueue` (`implement`, every issue checked, one refusal listing all); `queue_start`, `queue_finish`, `dispatch`, `cancel` never ask it; `server._patch` carries a `design_gate` note into its response |
 | `_ctx._queue_guard` | R-ISSUE-017.C1; called by `label`, `edit`, `close`, `reopen` |
 | `issue_write._finish_on_outcome` | R-ISSUE-018.C5, under the label write's lock |
 | `queue_api._settle` | R-ISSUE-018.C8, on `queue` and `resume` |

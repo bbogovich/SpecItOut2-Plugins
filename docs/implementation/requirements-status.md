@@ -4,7 +4,7 @@
 
 Specification .. A requirement is **outdated** when the specification changed it after the version recorded here; `vio-docs ledger diff <ID>` shows the clauses to apply.
 
-## Changes pending (10)
+## Changes pending (22)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -14,22 +14,33 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-LIFE-028 | Lifecycle policies | 0.5.0 | 0.5.1 | 2026-12-14 | #10 |
 | R-PLUG-016 | Guarding commands | 0.5.0 | 0.5.1 | 2026-12-14 | #8 |
 | R-PLUG-019 | Policy audit | 0.5.0 | 0.5.1 | 2026-12-14 | #8 |
-| R-VAULT-002 | Policies, skills and agents | 0.5.0 | 0.5.1 | 2026-12-14 | #10 |
+| R-VAULT-002 | Policies, skills and agents | 0.5.0 | 0.10.0 | 2026-12-14 | #10 |
+| R-VAULT-005 | The index is derived, and incremental | 0.2.0 | 0.10.0 | 2026-11-29 |  |
+| R-VAULT-006 | Keyword and project scopes narrow; they never boost | 0.2.0 | 0.10.0 | 2026-11-29 |  |
+| R-VAULT-007 | Full-text ranking | 0.2.0 | 0.10.0 | 2026-11-29 |  |
+| R-VAULT-010 | Handoff questions, brief answers and alternative phrasings | 0.2.0 | 0.10.0 | 2026-11-29 |  |
+| R-VAULT-013 | Chunk vectors and the optional embedder | 0.2.0 | 0.10.0 | 2026-11-29 |  |
+| R-VAULT-014 | Hybrid seeds and the weak-match signal | 0.2.0 | 0.10.0 | 2026-11-29 |  |
+| R-VAULT-016 | Capture writes and indexes in one operation | 0.2.0 | 0.10.0 | 2026-11-29 |  |
+| R-VAULT-022 | Projects: inventory, scope, inference and backfill | 0.2.0 | 0.10.0 | 2026-11-29 |  |
+| R-VAULT-023 | Query ids and relevance feedback | 0.2.0 | 0.10.0 | 2026-11-29 |  |
+| R-VAULT-025 | The curation report and the curator | 0.2.0 | 0.10.0 | 2026-11-29 |  |
+| R-VAULT-026 | Health and inspection commands | 0.2.0 | 0.10.0 | 2026-11-29 |  |
+| R-VAULT-030 | Retrieval changes are measured: proposals and the evaluation harness | 0.2.0 | 0.10.0 | 2026-12-15 | #22 |
 | R-VIBE-007 | Run state transitions | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
 | R-VIBE-008 | Choosing the next issue | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
 | R-VIBE-015 | Health: document and process signals | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
 
-## Not started (5)
+## Not started (4)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
-| R-ISSUE-032 | Ready and the queue refuse screens without a mockup | — | 0.8.0 |  |  |
 | R-LIFE-029 | A new design tier names its mockup pack | — | 0.9.0 |  |  |
 | R-LIFE-030 | SpecItOut design steps and shared policies: a mockup per screen | — | 0.9.0 |  |  |
 | R-VIBE-025 | Health: screens without a mockup | — | 0.8.0 |  |  |
 | R-VIBE-026 | VibeItOut design steps: a mockup per screen | — | 0.8.0 |  |  |
 
-## Implemented (157)
+## Implemented (146)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -88,6 +99,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-ISSUE-029 | Commit indicator and queue check | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-ISSUE-030 | Planned entries and dispatch | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-ISSUE-031 | Anchors and page notes | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-ISSUE-032 | Ready and the queue refuse screens without a mockup | 0.10.1 | 0.10.1 | 2026-12-20 | #29 |
 | R-LIFE-001 | Layouts and tier placement | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-LIFE-002 | Design tier and shared design repository | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-LIFE-003 | Init dry run, apply and the files it writes | 0.2.0 | 0.2.0 | 2026-11-29 |  |
@@ -143,32 +155,20 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VAULT-001 | Session-start context and the end-of-turn nudge | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-003 | Every command prints one JSON object | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-004 | Note format and the closed relation vocabulary | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-005 | The index is derived, and incremental | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-006 | Keyword and project scopes narrow; they never boost | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-007 | Full-text ranking | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-008 | Hubs, exclusions, daily logs and stale notes are left out | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-009 | Graph expansion and the context answer | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-010 | Handoff questions, brief answers and alternative phrasings | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-011 | Paths and routes between notes | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-012 | Note text is returned as fenced, untrusted data | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-013 | Chunk vectors and the optional embedder | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-014 | Hybrid seeds and the weak-match signal | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-015 | Enrichment keys from a local model | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-016 | Capture writes and indexes in one operation | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-017 | Links are checked and reciprocated on write | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-018 | Read-only areas are never written | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-019 | Near-copies are refused and corrections supersede | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-020 | Editing a note and its keywords in place | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-021 | Moving, deleting, merging and renaming terms | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-022 | Projects: inventory, scope, inference and backfill | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-023 | Query ids and relevance feedback | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-024 | The daily event log and publishing to the app | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-025 | The curation report and the curator | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-026 | Health and inspection commands | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-027 | The index store: SQLite or PostgreSQL | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-028 | The HTTP API and the watcher | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-029 | Configuration resolution | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VAULT-030 | Retrieval changes are measured: proposals and the evaluation harness | 0.2.0 | 0.2.0 | 2026-12-15 | #22 |
 | R-VIBE-001 | Prototype initialization: arguments, dry run and refusals | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-002 | Prototype initialization: branches, worktree and commits | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-003 | Prototype manifest and documentation configuration | 0.2.0 | 0.2.0 | 2026-11-29 |  |

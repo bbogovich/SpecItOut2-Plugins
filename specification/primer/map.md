@@ -168,7 +168,7 @@ R-ISSUE-028 | requirements | active | 0.2.0 r0 | ISSUE.1 | Migration onto a forg
 R-ISSUE-029 | requirements | active | 0.2.0 r0 | ISSUE.1 | Commit indicator and queue check
 R-ISSUE-030 | requirements | active | 0.2.0 r0 | ISSUE.1 | Planned entries and dispatch
 R-ISSUE-031 | requirements | active | 0.2.0 r0 | ISSUE.1 | Anchors and page notes
-R-ISSUE-032 | requirements | active | 0.8.0 r0 | ISSUE.1 | Ready and the queue refuse screens without a mockup
+R-ISSUE-032 | requirements | active | 0.10.1 r1 | ISSUE.1 | Ready and the queue refuse screens without a mockup
 R-LIFE-001 | requirements | active | 0.2.0 r0 | LIFE.1 | Layouts and tier placement
 R-LIFE-002 | requirements | active | 0.2.0 r0 | LIFE.1 | Design tier and shared design repository
 R-LIFE-003 | requirements | active | 0.2.0 r0 | LIFE.1 | Init dry run, apply and the files it writes

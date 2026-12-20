@@ -1,8 +1,8 @@
 ---
 title: "Issue client"
-spec_version: 0.8.0
+spec_version: 0.10.1
 status: draft
-updated: 2026-12-19
+updated: 2026-12-20
 page_id: ISSUE.1
 ---
 
@@ -331,7 +331,7 @@ screens themselves.
 
 | Version | Date | Change |
 |---|---|---|
-| 0.8.0 | 2026-12-19 | New R-ISSUE-032: Ready and the queue refuse screens without a mockup |
+| 0.10.1 | 2026-12-20 | as built (#29): the runner's own moves are not gated (C9); a refused batch names every issue (C10); tests named |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.2.0 | 2026-11-29 | Page created |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
