@@ -13,10 +13,12 @@ from . import migrate as migratemod
 from . import model as m
 from . import sync as syncmod
 from . import workqueue as wq
+from .design_gate import check_ready
 from ._ctx import (Context,
                    UNSET,
                    _check_anchor_site,
                    _commit_msg,
+                   _queue_entries,
                    _queue_guard,
                    _queue_msg,
                    _queue_written,
@@ -95,6 +97,7 @@ def create(ctx: Context, *, project=None, title: str, issue_type: str, body: str
     _check_topical(p, m.topical(labels))
     priority = m.validate_priority(priority)
     depends_on = m.validate_depends_on(depends_on, project_name=p.name)
+    gate_note = check_ready(p, None, spec_refs, new=True) if start == "ready" and impl else {}   # R-ISSUE-032
 
     forge = p.backend != "none"
     if forge:
@@ -131,7 +134,7 @@ def create(ctx: Context, *, project=None, title: str, issue_type: str, body: str
             syncmod.mark_written(store, n, doc, ())
         commit = store.write_issue(doc, _commit_msg("created", n, actor, title))
         _reindex_one(ctx, p, store, n)
-    out = {"created": None, "commit": commit}
+    out = {"created": None, "commit": commit, **gate_note}
     if forge:
         out["sync"] = _push_issue(ctx, p, n)
     out["created"] = _row_summary(ctx, p.key, n)
@@ -300,6 +303,7 @@ def label(ctx: Context, *, project=None, n: int, set_label=None, add=None, remov
     cur = _current(ctx, p, n)
     kind = p.kind_for(cur["type"])
     labels = cur["labels"]
+    gate_note = {}
     _check_topical(p, [lab for lab in add if lab not in labels])
     if set_label:
         m.validate_lifecycle_for_type(set_label, cur["type"] or "", kind == "implementation")
@@ -313,6 +317,10 @@ def label(ctx: Context, *, project=None, n: int, set_label=None, add=None, remov
                 raise m.IssueError(f"bug #{n} cannot move to {set_label!r}: there is no analysis comment. "
                                    "Record the cause, the spec pages involved and the proposed fix "
                                    "with `sio issues comment` first (R-ISSUE-008)")
+        if set_label == "ready" and kind == "implementation" and m.lifecycle_of(labels) != "ready" \
+                and not (run and run == (wq.active_entry(_queue_entries(ctx, p), n) or {}).get("run")):
+            # R-ISSUE-032: not for the run holding the issue's entry (a review finishing with `ready`)
+            gate_note = check_ready(p, n, cur["spec-refs"])
         labels = [set_label] + m.topical(labels)
     labels = [lab for lab in labels if lab not in remove] + [lab for lab in add if lab not in labels]
     # A forge refuses a label it does not define; say so now rather than leave the write
@@ -327,8 +335,8 @@ def label(ctx: Context, *, project=None, n: int, set_label=None, add=None, remov
 
     def apply(values, _doc):
         values["labels"] = labels
-    return _mutate_local(ctx, p, n, actor, "labels " + ", ".join(labels), apply, after=finish,
-                         fields=["labels"])
+    return {**_mutate_local(ctx, p, n, actor, "labels " + ", ".join(labels), apply, after=finish,
+                            fields=["labels"]), **gate_note}
 
 
 def edit(ctx: Context, *, project=None, n: int, title=None, assignees=None, milestone=None,

@@ -8,6 +8,7 @@ from . import commits as commitsmod
 from . import index as idx
 from . import model as m
 from . import workqueue as wq
+from .design_gate import DesignGate
 from ._ctx import (Context,
                    _ensure_indexed,
                    _queue_entries,
@@ -173,6 +174,7 @@ def enqueue(ctx: Context, *, project=None, ids, action: str, actor=None, run=Non
     with store.locked():
         doc = store.read_queue()
         entries = wq.entries_of(doc.values)
+        gate, unmet = DesignGate(p), []   # R-ISSUE-032: implement only
         starting = {}   # issue -> its planned entry, started in place by this trigger
         for n in ids:
             row = idx.issue_row(ctx.conn, p.key, n)
@@ -189,6 +191,9 @@ def enqueue(ctx: Context, *, project=None, ids, action: str, actor=None, run=Non
                     f"{'no issue in this batch was queued' if len(ids) > 1 else 'nothing was queued'} "
                     "(R-ISSUE-016)")
             wq.check_action_allowed(action, n, row["lifecycle"], row["state"], row["type"])
+            if action == "implement" and p.kind_for(row["type"]) == "implementation":
+                unmet += gate.missing(n, json.loads(row["spec_refs"] or "[]"))
+        gate.refuse(unmet)
         ts = now()
         # A run minted here belongs to no process that outlives the work: the CLI exits as
         # soon as it returns, and the HTTP server is not the session that does the work. So
@@ -214,7 +219,7 @@ def enqueue(ctx: Context, *, project=None, ids, action: str, actor=None, run=Non
             "no run" if plan else f"run {run}"))
     _queue_written(ctx, p)
     return {"run": run, "action": action, "count": len(out_entries),
-            "entries": [wq.report(e) for e in out_entries], "commit": commit}
+            "entries": [wq.report(e) for e in out_entries], "commit": commit, **gate.note}
 
 
 def dispatch(ctx: Context, *, project=None, ids=None, runs=None, actor=None) -> dict:

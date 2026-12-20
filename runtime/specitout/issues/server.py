@@ -292,8 +292,10 @@ def make_handler(cfg: dict, token: str, workspaces_path: Path | None):
                                           "spec_refs", "spec_version") if k in body}
             if edits:
                 api.edit(ctx, project=key, n=n, actor=actor, run=run, **edits)
+            note = {}
             if body.get("label"):
-                api.label(ctx, project=key, n=n, set_label=body["label"], actor=actor, run=run)
+                labelled = api.label(ctx, project=key, n=n, set_label=body["label"], actor=actor, run=run)
+                note = {k: labelled[k] for k in ("design_gate",) if k in labelled}   # R-ISSUE-032 C7
             state = body.get("state")
             if state == "closed":
                 api.close(ctx, project=key, n=n, reason=body.get("state_reason") or "completed", actor=actor,
@@ -304,7 +306,7 @@ def make_handler(cfg: dict, token: str, workspaces_path: Path | None):
                 raise HTTPError(422, "state must be 'open' or 'closed'")
             if not (edits or body.get("label") or state):
                 raise HTTPError(422, "nothing to change")
-            return api.show(ctx, project=key, n=n)
+            return {**api.show(ctx, project=key, n=n), **note}
 
         def do_GET(self):
             self._dispatch("GET")
