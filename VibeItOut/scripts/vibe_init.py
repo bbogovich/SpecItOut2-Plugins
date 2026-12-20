@@ -75,7 +75,7 @@ def tier_template(tier: str, name: str) -> dict[str, str]:
     return out
 
 
-def docs_config(name: str, design: bool = False) -> dict:
+def docs_config(name: str, design: bool = False, pack: str | None = None) -> dict:
     d = json.loads((TEMPLATES / "docs.definition.json").read_text())
     s = json.loads((TEMPLATES / "docs.specification.json").read_text())
     d.update(title=f"{name} Definition", source="definition", docs_prefix="definition/")
@@ -90,6 +90,8 @@ def docs_config(name: str, design: bool = False) -> dict:
         d["collections"].pop("design", None)
         g = json.loads((TEMPLATES / "docs.design.json").read_text())
         g.update(title=f"{name} Design", source="design", docs_prefix="design/", upstream=["definition"])
+        if pack:
+            g["mockups"] = {"pack": pack}              # R-LIFE-029 C1: in docs.json, never in sdd.json
         tiers["design"] = g
     tiers.update(specification=s, implementation=impl)
     return {"docs": "docs", "site": "site.yml", "tiers": tiers,
@@ -206,6 +208,10 @@ def cmd_init(a) -> dict:
     branch = (run(["git", "branch", "--show-current"], repo, check=False).stdout.strip() or "main") if a.existing else "main"
     design = a.design == "yes" or (a.design == "auto" and a.impl_kind not in NO_UI_KINDS)
     tiers = ["definition"] + (["design"] if design else []) + ["specification", "implementation"]
+    try:
+        pack = lifecycle.mockup_pack(a, design)
+    except SystemExit as e:
+        raise Refusal(str(e))
     manifest = {
         "project": a.name, "kind": "prototype", "forge": a.forge,
         "docs": {"branch": "docs", "worktree": rel_docs, "tiers": tiers},
@@ -245,7 +251,7 @@ def cmd_init(a) -> dict:
     docs_files["implementation/narrative/index.md"] = IMPL_INDEX.format(name=a.name, build=build, test=test)
     docs_files["implementation/narrative/architecture/index.md"] = IMPL_ARCH
     docs_files["site.yml"] = site_yml(a.name, design)
-    docs_files[".specitout/docs.json"] = json.dumps(docs_config(a.name, design), indent=2) + "\n"
+    docs_files[".specitout/docs.json"] = json.dumps(docs_config(a.name, design, pack), indent=2) + "\n"
     docs_files[".gitignore"] = "site/\n.tt-check/\n.cache/\n.venv/\n.DS_Store\n"
     if on_github(repo, a.forge):
         docs_files[".github/workflows/pages.yml"] = PAGES_WORKFLOW

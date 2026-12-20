@@ -141,6 +141,25 @@ base = init("consolidated", "n", "--impl-kind", "library", "--lang", "python", "
 expect("library: no design tier", not (base / "Acme-Specification" / "design").exists()
        and "design" not in manifest(base / "Acme-Specification")["kind"])
 
+# -- the design tier names its mockup pack (R-LIFE-029 C1, C2) ----------------------------------------------
+for layout, d, who in (("consolidated", "mp1", "Acme-Specification"), ("federated", "mp2", "Acme-Design"),
+                       ("standalone", "mp3", "Acme")):
+    extra = ["--impl-kind", "cli", "--lang", "python", "--no-scaffold"] if layout == "standalone" else []
+    repo = init(layout, d, "--design", "yes", *extra)
+    repo = repo / who
+    expect(f"{layout}: the design tier names the base pack", docs_json(repo)["tiers"]["design"].get("mockups") == {"pack": "base"},
+           docs_json(repo)["tiers"]["design"])
+    expect(f"{layout}: sdd.json names no pack", "mockups" not in json.dumps(manifest(repo)))
+    check(repo, f"{layout} with a pack")
+repo = init("consolidated", "mp4", "--design", "yes", "--mockup-pack", "fluent") / "Acme-Specification"
+expect("--mockup-pack fluent is written", docs_json(repo)["tiers"]["design"]["mockups"] == {"pack": "fluent"}, docs_json(repo))
+repo = init("consolidated", "mp5", "--design", "no") / "Acme-Specification"
+expect("no design tier: no mockups key anywhere", "mockups" not in json.dumps(docs_json(repo)))
+for d, extra in (("mp6", ["--design", "no", "--mockup-pack", "fluent"]), ("mp7", ["--design", "yes", "--mockup-pack", "Bad Pack"]),
+                 ("mp8", ["--impl-kind", "library", "--mockup-pack", "fluent"])):
+    rc, out = sio("init", "--name", "Acme", "--layout", "consolidated", "--dir", str(TMP / d), *extra, "--apply")
+    expect(f"refused {extra}", rc != 0 and not (TMP / d).exists(), out)
+
 if not os.environ.get("KEEP"):
     shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{'FAILED' if fails else 'OK'}: {fails} failure(s)")

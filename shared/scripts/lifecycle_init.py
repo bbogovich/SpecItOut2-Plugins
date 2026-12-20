@@ -64,7 +64,24 @@ def wants_design(a) -> bool:
     return a.design == "yes" or (a.design == "auto" and getattr(a, "impl_kind", None) not in NO_UI_KINDS)
 
 
-def tier_config(tier: str, name: str, prefix: str, where: dict, repo: Path) -> dict:
+def mockup_pack(a, design: bool) -> str | None:
+    """The pack a new design tier names (R-LIFE-029 C1, C2): `--mockup-pack`, else `base`; None with no design tier.
+    Refuses `--mockup-pack` without a design tier and an id R-DOCS-030.C1 rejects, before anything is written."""
+    given = getattr(a, "mockup_pack", None)
+    if not design:
+        if given is not None:
+            raise SystemExit("--mockup-pack needs a design tier this init creates (--design yes, or --design auto "
+                             "with an app or other kind; a --design-repo joins a design that names its own pack)")
+        return None
+    pack = "base" if given is None else given
+    sys.path.insert(0, str(ROOT / "lib"))
+    import sio_mockups
+    if not isinstance(pack, str) or not sio_mockups.PACK.fullmatch(pack):
+        raise SystemExit(f"--mockup-pack {pack!r}: a mockup pack id is lower-case letters, digits and hyphens")
+    return pack
+
+
+def tier_config(tier: str, name: str, prefix: str, where: dict, repo: Path, pack: str | None = None) -> dict:
     """One tier's docs.json entry, for a repository that holds it."""
     cfg = json.loads((TEMPLATES / f"docs.{tier}.json").read_text())
     cfg["docs_prefix"] = prefix
@@ -81,6 +98,8 @@ def tier_config(tier: str, name: str, prefix: str, where: dict, repo: Path) -> d
         up_cfg.append(u if where[u] == repo else {"tier": u, "repository": os.path.relpath(where[u], repo)})
     if up_cfg or tier == "design":
         cfg["upstream"] = up_cfg
+    if tier == "design" and pack:
+        cfg["mockups"] = {"pack": pack}              # R-LIFE-029 C1: in docs.json, never in sdd.json
     if tier == "specification" and design:
         cfg["external_prefixes"] = sorted(set(cfg.get("external_prefixes") or []) | set(DESIGN_PREFIXES))
     return cfg
@@ -181,6 +200,7 @@ def cmd_init(a) -> None:
                 if t in where:
                     where[t] = where["implementation"]
     docs_tiers = [t for t in DOC_TIERS if t in where and where[t] != shared_design]
+    pack = mockup_pack(a, "design" in docs_tiers)
     plan: dict[Path, dict[str, str]] = {}
     for tier in docs_tiers:
         repo = where[tier]
@@ -206,7 +226,7 @@ def cmd_init(a) -> None:
         tt_tiers = {}
         for t in docs_tiers:
             if where[t] == repo:
-                tt_tiers["spec" if t == "specification" else t] = tier_config(t, a.name, tiers[t]["docsPrefix"], where, repo)
+                tt_tiers["spec" if t == "specification" else t] = tier_config(t, a.name, tiers[t]["docsPrefix"], where, repo, pack)
         if tt_tiers:
             cfg = {"docs": "docs", "tiers": tt_tiers}
             head = (TEMPLATES / "definition" / "site.yml").read_text().split("\nnav:")[0]

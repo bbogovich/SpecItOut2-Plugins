@@ -26,7 +26,7 @@ S["vibe-init"] = ("Use to start a new prototype with VibeItOut: one repository w
    language and platform, and a paragraph describing the product (stored verbatim as SRC-1; say so).
 3. With a kind: `vio templates match --kind K [--platform P] [--language L]`.
 4. Dry run: `vio init --name N --layout prototype --dir D [--impl-kind K --lang L --platform P
-   --template ID] --description "<paragraph>"`. Show the plan. It has a design tier unless the kind
+   --template ID] [--mockup-pack ID if named] --description "<paragraph>"`. Show the plan. It has a design tier unless the kind
    is library, cli or service; `--design yes|no` if the developer says otherwise. On confirmation, `--apply`.
 5. `vio issues forge` in the new repository. `can_create` (no remote; gh or gt signed in): ask which
    forge, owner, name and visibility, then `vio issues forge --create …`, or `--decline`. `undecided`:

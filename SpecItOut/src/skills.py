@@ -40,7 +40,8 @@ S["sdd-init"] = ("Use when starting a new product or bringing a repository under
    UI, existing repositories, then the implementation questions `impl-common` lists.
 3. `sio templates match --kind K --platform P [--framework F] [--language L]`; `sio templates show <id>`.
 4. Dry run `sio init --name N --layout L --dir D --impl-kind K --lang L --platform P[,P] [--framework F]
-   --targets T[,T] [--deps a,b] [--template ID] [--design yes|no] [--brief F]`; show the plan; on
+   --targets T[,T] [--deps a,b] [--template ID] [--design yes|no] [--mockup-pack ID] [--brief F]`; show the plan
+   (a design tier names the `base` mockup pack unless the developer names one: `--mockup-pack`); on
    confirmation, `--apply`.
 5. `sio-docs check` in each repository. A brief: `sdd-ingest` on the batch init made.
 6. In each repository: `sio issues forge`. `can_create` (no remote; gh or gt signed in): ask which forge,

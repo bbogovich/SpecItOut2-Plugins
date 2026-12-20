@@ -128,5 +128,19 @@ expect("config --set-token reaches the client", r.returncode == 0 and "gitea" in
 r = subprocess.run([str(ROOT / "bin" / "sio"), "config", "show"], capture_output=True, text=True, cwd=tmp / "none", env=senv)
 expect("config show still runs the stage script", r.returncode == 0 and '"delegation"' in r.stdout, (r.stdout + r.stderr)[-300:])
 
+# 6. publish_pages.sh names the mockitdown requirement when the package and the site tool are missing (R-LIFE-029 C4).
+site = tmp / "site"
+site.mkdir()
+for cmd in (["git", "init", "-q"], ["git", "config", "user.email", "t@t"], ["git", "config", "user.name", "t"]):
+    subprocess.run(cmd, cwd=site, check=True)
+(site / "requirements.txt").write_text("zensical>=0.1.4,<0.2\nmockitdown[markdown]>=0.5,<0.6\n")
+penv = {"PATH": "/usr/bin:/bin", "HOME": str(tmp / "phome"), "PAGES_FORGE": "github"}
+r = subprocess.run(["sh", str(ROOT / "scripts" / "publish_pages.sh")], capture_output=True, text=True, cwd=site, env=penv)
+expect("publish-pages hints at mockitdown", r.returncode == 2 and "mockitdown[markdown]>=0.5,<0.6" in r.stderr
+       and "zensical not found" in r.stderr, r.stderr)
+(site / "requirements.txt").write_text("zensical>=0.1.4,<0.2\n")
+r = subprocess.run(["sh", str(ROOT / "scripts" / "publish_pages.sh")], capture_output=True, text=True, cwd=site, env=penv)
+expect("publish-pages without mockitdown in requirements prints no such hint", "mockitdown" not in r.stderr, r.stderr)
+
 print("all passed" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)

@@ -4,7 +4,7 @@ health and graduation.
 
     vio init --name N --layout prototype --dir D [--impl-kind K --lang L --platform P,.. --framework F
              --targets T,.. --deps a,b --template ID --bundle-prefix P --no-scaffold] [--forge F]
-             [--description TEXT | --description-file F] [--design auto|yes|no] [--existing]
+             [--description TEXT | --description-file F] [--design auto|yes|no] [--mockup-pack ID] [--existing]
              [--build CMD] [--test CMD] [--apply]
                       one repository: code on `main`, the documentation tiers (definition, design when the
                       product has a UI, specification, implementation) on an orphan `docs` branch checked
@@ -399,6 +399,7 @@ def parser() -> Parser:
     s.add_argument("--description"); s.add_argument("--description-file"); s.add_argument("--apply", action="store_true")
     s.add_argument("--design", choices=["auto", "yes", "no"], default="auto",
                    help="a design tier (P79); auto: yes unless --impl-kind is library, cli or service")
+    s.add_argument("--mockup-pack", help="the mockitdown design pack a new design tier names (default base; R-LIFE-029)")
     s.add_argument("--existing", action="store_true",
                    help="adopt the existing repository at --dir: write only the manifest, CLAUDE.md (appended), "
                         "settings (merged) and .gitignore on its current branch, and add the docs worktree beside it")

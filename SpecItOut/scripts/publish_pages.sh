@@ -76,11 +76,22 @@ if [ "$if_changed" = 1 ]; then
   fi
 fi
 
+# A site with a design tier renders mockitdown (R-LIFE-029 C4): say which package, before a missing tool fails.
+mockitdown_hint() {
+  grep -qi '^[[:space:]]*mockitdown' requirements.txt || return 0
+  for py in .venv/bin/python python3; do
+    command -v "$py" >/dev/null 2>&1 && "$py" -c 'import mockitdown' >/dev/null 2>&1 && return 0
+  done
+  echo "publish-pages: requirements.txt names mockitdown and this environment has no mockitdown package; install:" >&2
+  echo "  mockitdown[markdown]>=0.5,<0.6   (or pip install -r requirements.txt)" >&2
+}
+
 if grep -q '^zensical' requirements.txt; then
   if [ -n "${ZENSICAL:-}" ]; then zensical="$ZENSICAL"
   elif [ -x .venv/bin/zensical ]; then zensical=.venv/bin/zensical
   elif command -v zensical >/dev/null 2>&1; then zensical=zensical
   else
+    mockitdown_hint
     echo "publish-pages: zensical not found. Install it (Python 3.11+), e.g.:" >&2
     echo "  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt" >&2
     exit 2
@@ -104,6 +115,7 @@ elif [ -x .venv/bin/mkdocs ]; then
 elif command -v mkdocs >/dev/null 2>&1; then
   mkdocs=mkdocs
 else
+  mockitdown_hint
   echo "publish-pages: mkdocs not found. Install it, e.g.:" >&2
   echo "  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt" >&2
   exit 2

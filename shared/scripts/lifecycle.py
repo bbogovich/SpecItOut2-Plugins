@@ -87,6 +87,7 @@ def main() -> int:
     s.add_argument("--brief", action="append", help="a project brief or design brief to ingest into the new definition (repeatable)")
     s.add_argument("--design", choices=["auto", "yes", "no"], default="auto",
                    help="a design tier (P79); auto: yes unless --impl-kind is library, cli or service")
+    s.add_argument("--mockup-pack", help="the mockitdown design pack a new design tier names (default base; R-LIFE-029)")
     s.add_argument("--dir", required=True); s.add_argument("--impl"); s.add_argument("--forge", default="none"); s.add_argument("--apply", action="store_true")
     s.add_argument("--impl-kind", choices=["app", "library", "cli", "service", "other"]); s.add_argument("--lang"); s.add_argument("--platform")
     s.add_argument("--framework"); s.add_argument("--targets"); s.add_argument("--deps"); s.add_argument("--template")

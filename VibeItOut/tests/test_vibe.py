@@ -563,7 +563,7 @@ class DesignTier(unittest.TestCase):
               "realizes: [UC-GEN-01]\n---\nN1: start \"List\" [SCR-GEN-01] → N2\nN2: end \"Task added\"\n")
         write(g / "screens" / "SCR-GEN-01" / "screen.md",
               "---\nid: SCR-GEN-01\ntitle: Task list\nstatus: draft\nversion: pending\nrev: 0\narea: GEN\nmaturity: draft\n"
-              "kind: window\n---\nE1: new task | text field | Return adds it\n")
+              "kind: window\nmockup: none — the test draws no mockup\n---\nE1: new task | text field | Return adds it\n")
         self.docs_tool("build")
         self.docs_tool("check")
         uc = (self.docs / "docs" / "design" / "use-cases.md").read_text()
