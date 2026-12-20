@@ -2,8 +2,8 @@
 id: R-VAULT-005
 title: The index is derived, and incremental
 status: active
-version: 0.2.0
-rev: 0
+version: 0.10.0
+rev: 1
 page: VAULT.1
 slot: reqs
 order: 5
@@ -11,7 +11,7 @@ source: [F-VAULT-2]
 constrained_by: [A-VAULT-2]
 requires: [R-VAULT-004]
 reverse_engineered: true
-hash: a1c128653fa7
+hash: b055d2d6384c
 ---
 
 C1: The notes MUST be the only source of truth: `sio-vault index --full` MUST rebuild every row of the index from them.
@@ -24,3 +24,4 @@ C7: The result MUST report `indexed`, `skipped`, `removed`, `edges`, `annotated_
 C8: A whole-vault index MUST run as a full pass when the index has not yet derived keywords from vocabulary tags, and when the enrichment key file in use differs from the one the index recorded.
 C9: The index schema MUST change only by additive migration, and a reader that opens an index with an older `schema_version` MUST migrate it once.
 C10: A note larger than `maxFtsBytes` (default 524,288) MUST have its body cut to that many characters in the full-text index only.
+C11: The index MUST hold the proposals ledger (one pseudo-note per proposal, path `@proposals/VP-<n>`) and the analysis reports and assessments (`@analysis/<file>`) as read-only notes that `search` and `context` return and mark `readOnly`, and every write command MUST refuse them.

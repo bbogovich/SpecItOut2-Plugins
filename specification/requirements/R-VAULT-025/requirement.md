@@ -2,8 +2,8 @@
 id: R-VAULT-025
 title: The curation report and the curator
 status: active
-version: 0.2.0
-rev: 0
+version: 0.10.0
+rev: 1
 page: VAULT.1
 slot: reqs
 order: 25
@@ -11,7 +11,7 @@ source: [F-VAULT-8]
 constrained_by: [A-VAULT-6, A-VAULT-7]
 requires: [R-VAULT-024]
 reverse_engineered: true
-hash: 22ede4d0cb8d
+hash: 12ca9319eea1
 pins: [specification@0.7.1]
 ---
 
@@ -22,3 +22,5 @@ C4: The report MUST leave out the events of queries served by `vg serve` (`argum
 C5: An unparseable log line MUST be skipped without changing the counts.
 C6: The report MUST add `similar_unlinked`: up to 30 note pairs whose similarity lies in the model's similar band (snowflake-arctic-embed-m-v1.5 0.809–0.944, bge-small-en-v1.5 0.90–0.97) and that have no link either way, leaving out daily logs and excluded folders, or `available: false` with the reason when vectors are unavailable.
 C7: The `vault-curator` agent MUST offer a curation pass and a read-only effectiveness analysis, MUST take its work from this report, `sio-vault doctor` and `sio-vault stats`, and MUST report contradictions, deletions and mislabelled hubs to the developer instead of resolving them.
+C8: The report MUST leave out the events of actors whose name starts with `agent:compare` or `bench` (backend-comparison and benchmark runs), unless `--include-compare` is given, and MUST report how many it left out.
+C9: The report MUST add `absent_not_captured`: the queries reported `--absent` that no capture in the same session followed within 120 minutes, each with its query id, text and session.

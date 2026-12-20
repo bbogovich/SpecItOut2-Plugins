@@ -1,8 +1,8 @@
 ---
 title: "Features: SIO-Vault knowledge vault"
-def_version: 0.2.0
+def_version: 0.9.0
 status: draft
-updated: 2026-11-29
+updated: 2026-12-20
 page_id: FEAT.VAULT
 ---
 
@@ -132,4 +132,6 @@ Migrated from ADR-1 and R-VAULT-033 of the earlier specification (SRC-17).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.9.0 | 2026-12-20 | #34: compare actors left out of curation, project scope in feedback reports, labelled baseline set and replay (VP-42) |
+| 0.2.0 | 2026-11-29 | Page created |
 | 0.2.0 | 2026-11-29 | Page created |

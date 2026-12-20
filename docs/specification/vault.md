@@ -1,8 +1,8 @@
 ---
 title: "SIO-Vault knowledge vault"
-spec_version: 0.5.1
+spec_version: 0.10.0
 status: draft
-updated: 2026-12-14
+updated: 2026-12-20
 page_id: VAULT.1
 ---
 
@@ -82,6 +82,8 @@ modification time first and its content hash second, so a touched but unchanged 
 Migrated from R-VAULT-005 of the earlier specification (SRC-17), with the WAL and rebuild constraints of the
 earlier A-VAULT-2.
 
+Agents asked the vault what had been proposed or measured and found nothing, because the ledger and the assessments lived outside it (VP-30).
+
 ---
 
 ### R-VAULT-006 — Keyword and project scopes narrow; they never boost
@@ -92,6 +94,8 @@ names the nearest ones, and it is still logged for curation.
 
 Migrated from R-VAULT-006 of the earlier specification (SRC-17); the project scope is new.
 
+A project id used as a keyword silently narrowed a query to the few notes that carry it as a keyword (VP-26).
+
 ---
 
 ### R-VAULT-007 — Full-text ranking
@@ -101,6 +105,8 @@ of 131 questions, and four to seven times faster (ADR-VAULT-3); coverage stays a
 
 Migrated from R-VAULT-007, R-VAULT-008 and R-VAULT-014 of the earlier specification (SRC-17). As built, the
 earlier coverage score is no longer the default (C1, C10) and the bm25 window is `max(4 × limit, 40)`.
+
+Field weights alone did not keep a short note that mentions a phrase from outranking the notes titled with it (VP-45: "GUI history research", re-run ten times), and long multi-topic notes won all-terms matches (VP-15). Prefix expansion turned short proper nouns and numbers into matches on unrelated words (VP-38: "OPENSTEP 4.2" matched "rev 4"). Capture checks run `search --hybrid`, so a paraphrased existing note is found before a duplicate is written (VP-43).
 
 ---
 
@@ -134,6 +140,8 @@ Migrated from R-VAULT-012, R-VAULT-013, R-VAULT-029 and R-VAULT-031 of the earli
 A handoff question is answered by the newest record of the subject, not by the best text or meaning match:
 an older session's handoff about another project used to win. The brief form keeps what decides the next step
 and drops the edge list, about half the tokens.
+
+"What did the latest measurement show?" returned older evaluation notes first (VP-28), and project handoffs listed daily logs that never mention the project (VP-35).
 
 ---
 
@@ -170,6 +178,8 @@ Migrated from R-VAULT-027 and R-VAULT-043 of the earlier specification (SRC-17).
 (every embedder within cosine 0.9999 of the reference) is kept as the embedders' design: both read the
 model's published files and share one tokenizer, but no automated parity check exists in the suite.
 
+Figures and symbols carry little meaning for the embedder and drew unrelated vector neighbours (VP-31), while formula-dense notes ranked below thinner notes for their own topic (VP-34).
+
 ---
 
 ### R-VAULT-014 — Hybrid seeds and the weak-match signal
@@ -182,6 +192,8 @@ and an index can carry its own calibration (`runtime/eval/calibrate_thresholds.p
 
 Migrated from R-VAULT-045 of the earlier specification (SRC-17), with F-KNOW-26's calibrated weak-match
 signal of the earlier definition (SRC-18).
+
+Rank fusion treats every list's ranks alike, so after a strong full-text match it filled ranks 2–3 with vector neighbours at 0.29–0.35 that nothing supported (VP-8, VP-39: "Psion Series 3a", "QNX Photon", "OS/2 Warp 4"). An all-terms match was never flagged weak, however low its similarity (VP-3). The weak-match level is per model: 0.397 for snowflake-arctic-embed-m-v1.5 with enrichment keys, not the 0.7 earlier texts gave, which was bge-small's.
 
 ---
 
@@ -208,6 +220,8 @@ makes visible.
 
 Migrated from R-VAULT-015 and R-VAULT-018 of the earlier specification (SRC-17); project inference, the
 folder tag and the vocabulary-tag keywords are new.
+
+Captures without keywords, or with the project id given as a keyword, were invisible to scoped queries (VP-40, VP-27), and the working directory's project was given to notes about another subject (VP-32). Capture now refuses the first two and takes the project from the notes it links to first.
 
 ---
 
@@ -277,6 +291,8 @@ queries. Inferring it at capture time keeps new notes in reach of `--project` sc
 
 New in this specification.
 
+Project scope missed a subject's core notes filed under a predecessor or related project (VP-37) or under an id the inventory does not register (VP-41); notes tagged with a project id were invisible to `--project` (VP-33). Inbox notes without keywords or projects drop out of every scoped query (VP-7, VP-40: a keyword-less QuickXplain note missed by `--keyword cad`); the backfill proposes, the developer reviews the plan, and only then is it applied.
+
 ---
 
 ### R-VAULT-023 — Query ids and relevance feedback
@@ -287,6 +303,8 @@ deleted index or a recreated database container never loses them (ADR-VAULT-4).
 
 Migrated from R-VAULT-040 and R-VAULT-041 of the earlier specification (SRC-17). As built, ids and feedback
 live in the query-log database, not in `query_feedback` lines of the daily log, and `vg serve` assigns no id.
+
+A query scoped with `--project` used to show an empty keyword, so a miss caused by the project scope looked unscoped (VP-42).
 
 ---
 
@@ -310,6 +328,8 @@ expanded note was reached. App replays are left out by default: they are not age
 Migrated from R-VAULT-022, R-VAULT-023, R-VAULT-037 and R-VAULT-047 of the earlier specification (SRC-17).
 As built, the similar band is per model, and the curator's effectiveness analysis reads the query log rather
 than `query_feedback` log lines.
+
+Backend-comparison runs replay the same queries many times: on 2026-12-14 one such run was 533 of the 936 query events curation counted, and filled its zero-result and any-term lists. Left out by default, they no longer pass for real traffic (#34). An absence report that no capture followed is a finding the vault still lacks (#39).
 
 ---
 
@@ -359,14 +379,18 @@ Migrated from R-VAULT-028 of the earlier specification (SRC-17) and F-KNOW-13 of
 (SRC-18). As built, the data set is generated by a local model rather than drawn from a frozen
 twelve-question set.
 
+The generated question set (C5) measures retrieval on questions a model wrote. The baseline set (C7) measures it on questions agents actually asked, labelled by their own feedback, so a ranking change is judged by the queries it would have helped or hurt. The replay runs as `agent:compare`, which curation leaves out (R-VAULT-025.C8), and logs nothing.
+
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.10.0 | 2026-12-20 | #34: compare actors left out of curation, project scope in feedback reports, labelled baseline set and replay (VP-42) |
 | 0.5.1 | 2026-12-14 | audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.1 | 2026-12-14 | audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
 | 0.2.0 | 2026-11-29 | Page created |

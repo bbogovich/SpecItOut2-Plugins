@@ -2,15 +2,15 @@
 id: R-VAULT-002
 title: Policies, skills and agents
 status: active
-version: 0.5.1
-rev: 3
+version: 0.10.0
+rev: 4
 page: VAULT.1
 slot: reqs
 order: 2
 source: [F-VAULT-1, F-REF-2, SRC-21]
 constrained_by: [A-VAULT-7]
 reverse_engineered: true
-hash: cceb74f79a95
+hash: 2e188d86501c
 refs: [R-REF-004]
 ---
 
@@ -26,3 +26,5 @@ C9: The agents `vault-librarian`, `vault-scribe` and `vault-curator` MUST declar
 C10: The `vault-curator` agent MUST curate at most 20 notes per pass, MUST NOT delete a note, change a note's body or write a read-only area, and MUST list contradictions under "Needs developer decision" instead of picking a winner.
 C11: The agents `vault-curator`, `vault-librarian` and `vault-scribe` MUST declare the effort `medium`, `low` and `low`.
 C12: No SIO-Vault skill or agent may call a command or cite a policy that SIO-Vault does not ship, or carry a plugin version other than the one released.
+C13: The policies MUST NOT state a numeric weak-match level; they MUST name `sio-vault vectors status` as where the level in effect is shown.
+C14: The capture policy's check step MUST run `sio-vault search "<key phrase>" --hybrid --keyword <scope> --limit 5`.

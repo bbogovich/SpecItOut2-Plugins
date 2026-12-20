@@ -2,8 +2,8 @@
 id: R-VAULT-010
 title: Handoff questions, brief answers and alternative phrasings
 status: active
-version: 0.2.0
-rev: 0
+version: 0.10.0
+rev: 1
 page: VAULT.1
 slot: reqs
 order: 10
@@ -11,7 +11,7 @@ source: [F-VAULT-3]
 constrained_by: [A-VAULT-3]
 requires: [R-VAULT-009]
 reverse_engineered: true
-hash: ba38706e2b92
+hash: 6bd5b5c29286
 pins: [specification@0.7.1]
 ---
 
@@ -21,3 +21,5 @@ C3: `context --brief` (or `VG_BRIEF=1`, or `contextFormat: "brief"` in the confi
 C4: The query log MUST record the full context answer whether or not `--brief` shaped what was printed.
 C5: `context --also "A | B"` MUST seed from the question and up to three alternative phrasings, fused by reciprocal rank, and MUST report the answer as weak only when every phrasing is weak.
 C6: `--entity-links` (or `VG_ENTITY=1`, or `entityLinking` in the configuration) MUST add to the fusion, as a third list, the notes whose short title (at most four words, at least two of them content words of six or more letters in all) the query contains word for word.
+C7: A query asking for the latest result (`latest`, `newest`, `most recent`, `current`) MUST break near-ties (scores within 10% of each other) between notes of the same type by their `updated` date, newest first, and MUST say so in `recency`.
+C8: A handoff answer scoped with `--project` MUST list only the daily logs that mention the project's id, name or an alias.

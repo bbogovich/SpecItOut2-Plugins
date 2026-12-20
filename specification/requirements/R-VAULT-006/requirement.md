@@ -2,15 +2,15 @@
 id: R-VAULT-006
 title: Keyword and project scopes narrow; they never boost
 status: active
-version: 0.2.0
-rev: 0
+version: 0.10.0
+rev: 1
 page: VAULT.1
 slot: reqs
 order: 6
 source: [F-VAULT-3, F-VAULT-7]
 constrained_by: [A-VAULT-3]
 reverse_engineered: true
-hash: 76cc845d53d0
+hash: fd658eb33571
 pins: [specification@0.7.1]
 ---
 
@@ -23,3 +23,4 @@ C6: A carried keyword whose scope matches nothing MUST return an empty result wh
 C7: `--project a,b` MUST keep the seeds (search matches and the vector list) to notes in any of the named projects, resolving an inventory alias or name to its id, and MUST NOT restrict graph expansion.
 C8: A project id that no note carries and the inventory does not define MUST be the error `unknown project '<id>'` with `nearest` ids and exit 2; an inventory project that no note carries MUST return an empty result with a hint saying it has no notes yet.
 C9: A query refused for an unknown keyword or project MUST still be logged, with zero results, in the query log and the event log.
+C10: A `--keyword` that notes carry and that is also a project id MUST run as given, and the answer MUST carry a `warning` naming `--project <k>`.

@@ -50,10 +50,10 @@ F-VAULT-10 | requirements | active | 0.2.0 r0 | FEAT.VAULT | A choice of index s
 F-VAULT-2 | requirements | active | 0.2.0 r0 | FEAT.VAULT | A knowledge graph of plain Markdown notes
 F-VAULT-3 | requirements | active | 0.2.0 r0 | FEAT.VAULT | Scoped, ranked retrieval with graph expansion
 F-VAULT-4 | requirements | active | 0.2.0 r0 | FEAT.VAULT | Retrieval by meaning, kept optional
-F-VAULT-5 | requirements | active | 0.2.0 r0 | FEAT.VAULT | Capture that checks before it writes
+F-VAULT-5 | requirements | active | 0.9.0 r1 | FEAT.VAULT | Capture that checks before it writes
 F-VAULT-6 | requirements | active | 0.2.0 r0 | FEAT.VAULT | Repair and reorganise notes in place
-F-VAULT-7 | requirements | active | 0.2.0 r0 | FEAT.VAULT | Projects as note metadata
-F-VAULT-8 | requirements | active | 0.2.0 r0 | FEAT.VAULT | Retrieval measured from real use
+F-VAULT-7 | requirements | active | 0.9.0 r1 | FEAT.VAULT | Projects as note metadata
+F-VAULT-8 | requirements | active | 0.9.0 r1 | FEAT.VAULT | Retrieval measured from real use
 F-VAULT-9 | requirements | active | 0.2.0 r0 | FEAT.VAULT | Graph health and inspection
 F-VIBE-1 | requirements | active | 0.2.0 r0 | FEAT.VIBE | Create a prototype repository
 F-VIBE-10 | requirements | active | 0.2.0 r0 | FEAT.VIBE | One vio command for every verb

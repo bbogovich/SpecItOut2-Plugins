@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.9.0 | 2026-12-20 | `FEAT.VAULT` | Vault retrieval queue (#34–#43): baseline replay, refused keyword-less captures, followed related projects |
 | 0.8.0 | 2026-12-19 | `FEAT.DOCS` | corrected decision 4 on #6: mockitdown from PyPI, pinned to the minor version |
 | 0.7.0 | 2026-12-19 | `FEAT.DOCS`, `FEAT.ISSUE` | every screen has a mockup or a stated exemption; issues citing one without are not ready (#6) |
 | 0.6.0 | 2026-12-15 | `FEAT.VIBE` | import lines are not duplicated code (#21) |
