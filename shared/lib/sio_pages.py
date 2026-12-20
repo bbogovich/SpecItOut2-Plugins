@@ -42,6 +42,7 @@ import os
 import re
 from pathlib import Path
 
+import sio_mockitdown_site
 import sio_mockups
 
 DIRECTIVE = re.compile(r"^<!-- (list|each|include|diagram): (.*?) -->$", re.M)
@@ -658,6 +659,8 @@ class Site:
             if key not in served:
                 out.append(f"{key}: no design item serves this feature (or `design: none` on the feature)")
         out += sio_mockups.coverage(self.t.items.values(), sio_mockups.tier_pack(self.cfg)[0], natural)
+        if "screens" in (self.cfg.get("collections") or {}):
+            out += sio_mockitdown_site.warnings(self.t.root, sio_mockups.tier_pack(self.cfg)[0])
         counts: dict[str, int] = {}
         for i in self.t.items.values():
             counts[str(i.meta.get("maturity") or "stub")] = counts.get(str(i.meta.get("maturity") or "stub"), 0) + 1

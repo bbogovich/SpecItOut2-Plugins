@@ -283,5 +283,91 @@ expect("131 screens without mockups and without a pack: check passes", c == 0, o
 expect("131 screens without mockups and without a pack: coverage warns for each, once for the tier",
        co.count("no mockup and no exemption — draw it in the base pack") == 131 and co.count("design tier names no mockup pack") == 1
        and "missing of 133 screens" in co and "0 error(s)" in co, co[-600:])
+# R-DOCS-032 TC-1, TC-2: the mockitdown extension and fence in mkdocs.yml, requirements.txt, no machine path
+def site_case(site=None, req=None, pack=None, drop_design=False, env=None):
+    """Restore-after: write site.yml (and requirements.txt), name the pack, build, return mkdocs.yml, requirements.txt, coverage."""
+    snap = tmp / "snap10"
+    shutil.rmtree(snap, ignore_errors=True)
+    shutil.copytree(proj, snap)
+    if site is not None:
+        write("site.yml", site)
+    (proj / "requirements.txt").unlink(missing_ok=True)            # earlier builds of this tier wrote one
+    if req is not None:
+        write("requirements.txt", req)
+    if pack:
+        set_cfg(mockups={"pack": pack})
+    if drop_design:
+        dj = json.loads((proj / ".specitout/docs.json").read_text())
+        dj["tiers"]["design"]["collections"].pop("screens")
+        write(".specitout/docs.json", json.dumps(dj))
+    import os
+    r = subprocess.run([sys.executable, str(DOCS), "--root", str(proj), "build"], capture_output=True, text=True, env={**os.environ, **(env or {})})
+    mk = (proj / "mkdocs.yml").read_text() if (proj / "mkdocs.yml").exists() else ""
+    rq = (proj / "requirements.txt").read_text() if (proj / "requirements.txt").exists() else ""
+    files = {str(f.relative_to(proj)): f.read_bytes() for f in proj.rglob("*") if f.is_file() and ".git" not in f.parts}
+    co = sd("coverage", "--tier", "design")[1]
+    shutil.rmtree(proj)
+    shutil.copytree(snap, proj)
+    return mk, rq, co, files, r
+
+
+FENCE_LINES = ["- name: mockitdown", "class: mockitdown", "format: !!python/name:mockitdown.fence.format",
+               "validator: !!python/name:mockitdown.fence.validate"]
+LINE = "mockitdown[markdown]>=0.5,<0.6"
+mk, rq, co, _, r = site_case(pack="swiftui")
+expect("TC-1: extension with the tier's pack, fence, superfences added", r.returncode == 0 and "  - mockitdown:\n      default_pack: swiftui" in mk
+       and "pymdownx.superfences:" in mk and "custom_fences:" in mk and all(f in mk for f in FENCE_LINES) and mk.count("mockitdown:") == 1, (r.stderr, mk))
+mk, rq, co, _, r = site_case()
+expect("TC-1: no pack names base", "default_pack: base" in mk, mk)
+mk, rq, co, _, r = site_case(site="site_name: Acme\nmarkdown_extensions:\n  - admonition\n  - pymdownx.superfences:\n      custom_fences:\n"
+                             "        - name: mermaid\n          class: mermaid\n          format: !!python/name:pymdownx.superfences.fence_code_format\n"
+                             "  - toc:\n      permalink: true\nextra:\n  x: 1\n", pack="swiftui")
+i = mk.index("name: mermaid")
+expect("TC-1: the fence lands beside mermaid, the extension after toc, the rest unchanged",
+       mk.index("name: mockitdown") > i and mk.index("name: mockitdown") < mk.index("  - toc:") and mk.count("custom_fences") == 1
+       and mk.index("- mockitdown:") > mk.index("permalink: true") and mk.index("- mockitdown:") < mk.index("extra:")
+       and "          class: mermaid\n" in mk and "        - name: mockitdown\n          class: mockitdown\n" in mk, mk)
+for label, body in (("bare superfences", "markdown_extensions:\n  - admonition\n  - pymdownx.superfences\n"),
+                    ("superfences with other options", "markdown_extensions:\n  - pymdownx.superfences:\n      preserve_tabs: true\n"),
+                    ("sequence at the key's indent", "markdown_extensions:\n- admonition\n- pymdownx.superfences\n"),
+                    ("no markdown_extensions key", "nav:\n  - Home: index.md\n")):
+    mk, rq, co, _, r = site_case(site="site_name: Acme\n" + body, pack="swiftui")
+    expect(f"TC-1: {label}: one extension, one superfences, one fence", mk.count("- mockitdown:") == 1 and mk.count("name: mockitdown") == 1
+           and mk.count("pymdownx.superfences") == 1 and "default_pack: swiftui" in mk and r.returncode == 0, mk)
+    if "sequence" in label:
+        expect("TC-1: the sequence keeps its order: fence under superfences, extension last", mk.split("markdown_extensions:\n")[1].startswith(
+            "- admonition\n- pymdownx.superfences:\n    custom_fences:\n      - name: mockitdown\n        class: mockitdown\n"
+            "        format: !!python/name:mockitdown.fence.format\n        validator: !!python/name:mockitdown.fence.validate\n"
+            "- mockitdown:\n    default_pack: swiftui\n"), mk)
+    if "other options" in label:
+        expect("TC-1: existing superfences options kept", "preserve_tabs: true" in mk, mk)
+# a site that configures mockitdown itself (HackCAD): copied as written, no clash, a difference is warned
+own = ("site_name: Acme\nmarkdown_extensions:\n  - pymdownx.superfences:\n      custom_fences:\n        - name: mockitdown\n          class: mockitdown\n"
+       "          format: !!python/name:mockitdown.fence.format\n          validator: !!python/name:mockitdown.fence.validate\n"
+       "  - mockitdown:\n      default_pack: fluent\n      import_paths: [design/mockups]\n      strict: true\n")
+mk, rq, co, _, r = site_case(site=own, pack="swiftui", req="zensical>=0.1.4,<0.2\nmockitdown[markdown]==0.4.0\n")
+expect("TC-1: a site configuring mockitdown is copied as written", own in mk and mk.count("mockitdown:") == 1 and mk.count("name: mockitdown") == 1, mk)
+expect("TC-1: coverage warns of the pack difference", "site.yml: mockitdown default_pack fluent differs from the design tier's pack swiftui" in co, co)
+expect("TC-2: an existing requirements.txt naming mockitdown draws no warning", "does not name mockitdown" not in co, co)
+mk, rq, co, _, r = site_case(site=own, req="zensical>=0.1.4,<0.2\n")                       # no pack named: no difference to warn of
+expect("TC-1: no pack named, own default_pack: no warning", "differs from" not in co, co)
+mk, rq, co, _, r = site_case(site="site_name: Acme\nmarkdown_extensions: [admonition, pymdownx.superfences]\n", pack="swiftui")
+expect("TC-1: an inline list is left as written and coverage says to add it by hand", "mockitdown" not in mk and "markdown_extensions: [admonition" in mk
+       and "site.yml: cannot add the mockitdown extension and fence" in co, (mk, co))
+mk, rq, co, _, r = site_case(drop_design=True, pack="swiftui")
+expect("TC-1: no design tier: no extension, fence or requirement", "mockitdown" not in mk and "mockitdown" not in rq and "mockitdown" not in co and "pymdownx" not in mk, (mk, rq, co))
+# TC-2
+mk, rq, co, files, r = site_case(pack="swiftui", env={"HOME": "/Users/someone-else"})
+expect("TC-2: the first requirements.txt has the line, no comment about it", rq.split("\n").count(LINE) == 1 and "# " + "mockitdown" not in rq.lower()
+       and "MOCKITDOWN" not in rq and "pymdown-extensions" in rq, rq)
+paths = [n for n, b in files.items() if n in ("mkdocs.yml", "requirements.txt") or n.startswith("docs/")
+         if str(proj).encode() in b or b"/Users/" in b or str(tmp).encode() in b]
+expect("TC-2: no absolute path in a generated file", not paths, paths)
+old = "zensical>=0.1.4,<0.2\n# hand written\n"
+mk, rq, co, _, r = site_case(req=old, pack="swiftui")
+expect("TC-2: an existing requirements.txt without mockitdown is unchanged, coverage warns", rq == old
+       and f"requirements.txt does not name mockitdown: add the line {LINE} (policy docs-sites)" in co, (rq, co))
+mk, rq, co, _, r = site_case(drop_design=True, req=old)
+expect("TC-2: no design tier: no requirements warning", "mockitdown" not in co, co)
 print("all passed" if not fails else f"{fails} failed")
 sys.exit(1 if fails else 0)
