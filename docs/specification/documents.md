@@ -1,8 +1,8 @@
 ---
 title: "Documents tool (sio-docs)"
-spec_version: 0.9.0
+spec_version: 0.9.1
 status: draft
-updated: 2026-12-19
+updated: 2026-12-20
 page_id: DOCS.1
 ---
 
@@ -285,10 +285,12 @@ source variable and the developer's checkout; the developer corrected that (SRC-
 
 | Version | Date | Change |
 |---|---|---|
+| 0.9.1 | 2026-12-20 | as built (#26): coverage count leaves out the maturity and mockups lines; a mockups object without a pack names none |
 | 0.9.0 | 2026-12-19 | corrected decision 4 (#6): mockitdown from PyPI, line mockitdown[markdown]>=0.5,<0.6, no MOCKITDOWN_SOURCE |
-| 0.8.0 | 2026-12-19 | New R-DOCS-030: Design tier: a mockup or an exemption per screen; New R-DOCS-031: Design tier: the mockups command |
+| 0.8.0 | 2026-12-19 | New R-DOCS-031: Design tier: the mockups command |
 | 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
 | 0.2.0 | 2026-11-29 | Page created |
-| 0.8.0 | 2026-12-19 | New R-DOCS-030: Design tier: a mockup or an exemption per screen; New R-DOCS-031: Design tier: the mockups command |
+| 0.9.0 | 2026-12-19 | corrected decision 4 (#6): mockitdown from PyPI, line mockitdown[markdown]>=0.5,<0.6, no MOCKITDOWN_SOURCE |
+| 0.8.0 | 2026-12-19 | New R-DOCS-031: Design tier: the mockups command |
 | 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
 | 0.2.0 | 2026-11-29 | Page created |

@@ -134,13 +134,13 @@ R-DOCS-020 | requirements | active | 0.2.0 r0 | DOCS.1 | Repinning
 R-DOCS-021 | requirements | active | 0.2.0 r0 | DOCS.1 | Renaming an item
 R-DOCS-022 | requirements | active | 0.2.0 r0 | DOCS.1 | Promoting a scoped item
 R-DOCS-023 | requirements | active | 0.2.0 r0 | DOCS.1 | Design tier: page plans and templates
-R-DOCS-024 | requirements | active | 0.2.0 r0 | DOCS.1 | Design tier: checks and coverage
+R-DOCS-024 | requirements | active | 0.9.1 r1 | DOCS.1 | Design tier: checks and coverage
 R-DOCS-025 | requirements | active | 0.2.0 r0 | DOCS.1 | Ledger record
 R-DOCS-026 | requirements | active | 0.2.0 r0 | DOCS.1 | Ledger status, diff and page
 R-DOCS-027 | requirements | active | 0.2.0 r0 | DOCS.1 | Specification client (sio spec)
 R-DOCS-028 | requirements | active | 0.2.0 r0 | DOCS.1 | Docs-page client (sio docs page)
 R-DOCS-029 | requirements | active | 0.2.0 r0 | DOCS.1 | Tier configuration templates
-R-DOCS-030 | requirements | active | 0.8.0 r0 | DOCS.1 | Design tier: a mockup or an exemption per screen
+R-DOCS-030 | requirements | active | 0.9.1 r1 | DOCS.1 | Design tier: a mockup or an exemption per screen
 R-DOCS-031 | requirements | active | 0.8.0 r0 | DOCS.1 | Design tier: the mockups command
 R-DOCS-032 | requirements | active | 0.9.0 r1 | DOCS.1 | Sites with a design tier render mockitdown
 R-ISSUE-001 | requirements | active | 0.2.0 r0 | ISSUE.1 | Project resolution and kind

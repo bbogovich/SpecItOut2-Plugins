@@ -8,7 +8,7 @@ page_id: IMPL.DOCS
 
 # Documents tool (sio-docs)
 
-Realizes **A-DOCS-1** to **A-DOCS-7**; stores **M-DOCS-1** to **M-DOCS-5**; requirements R-DOCS-001 – R-DOCS-029.
+Realizes **A-DOCS-1** to **A-DOCS-7**; stores **M-DOCS-1** to **M-DOCS-5**; requirements R-DOCS-001 – R-DOCS-030.
 
 ## Modules
 
@@ -21,6 +21,7 @@ Realizes **A-DOCS-1** to **A-DOCS-7**; stores **M-DOCS-1** to **M-DOCS-5**; requ
 | `shared/lib/sio_build.py` | A-DOCS-3 | Build and check (584 lines): `render_item`, the page plan, history merge, diagrams, `build_tier`, the site configuration, `check_tier`, the `requires` order |
 | `shared/lib/sio_ledger.py` | A-DOCS-1 | The implementation ledger (175 lines): `ledger_*` and `cmd_ledger` |
 | `shared/lib/sio_pages.py` | A-DOCS-5 | `Site`: a tier assembled from `outline.md` and page plans (the design tier), its templates, links, mockups, flows, check and coverage; imported on demand by `pages_module()` |
+| `shared/lib/sio_mockups.py` | A-DOCS-5 | A mockup or an exemption per screen (R-DOCS-030): `tier_pack` (the pack from the tier's `docs.json` entry), `mockup_file` (what `{{mockup}}` renders), `exemption`, `check_item` (the check errors) and `coverage` (the warnings and the counts line); called by `Site.check` and `Site.coverage` |
 | `runtime/specitout/spec/client.py` | A-DOCS-6 | `sio spec`: reads a compiled specification `docs/` (version, changes, pages, page, requirement, search, references) |
 | `runtime/specitout/docs/client.py` | A-DOCS-7 | `sio docs page`: one page or section from the `docs` branch through git |
 | `runtime/specitout/sio.py` | A-DOCS-6, A-DOCS-7 | the `spec` and `docs` parser groups and their dispatch in `run`; the one-JSON-document output contract (R-DOCS-027.C10) |
@@ -121,7 +122,7 @@ problem and exits 1 when there is any. The `sio` clients raise `IssueError`, whi
 | `SpecItOut/tests/test_first_release.py` | new, draft, record, first release, collapse, drift hint (R-DOCS-004, -005, -007, -008, -010) |
 | `SpecItOut/tests/test_pins.py` | pins, suspects within and across tiers, repin, locate, release tier choice (R-DOCS-017 – R-DOCS-020, R-DOCS-008, -009) |
 | `SpecItOut/tests/test_rename.py` | rename, aliases, area codes (R-DOCS-004.C5, R-DOCS-015.C3, R-DOCS-021) |
-| `SpecItOut/tests/test_design_tier.py` | the page-plan site and its check (R-DOCS-023, R-DOCS-024, R-DOCS-003) |
+| `SpecItOut/tests/test_design_tier.py` | the page-plan site and its check (R-DOCS-023, R-DOCS-024, R-DOCS-030, R-DOCS-003) |
 | `SpecItOut/tests/test_init_design.py` | the tier templates in each layout (R-DOCS-013, R-DOCS-029) |
 | `VibeItOut/tests/test_vibe.py` (`DesignTier`, `AdoptExisting.test_02_adopt`, `VibeFlow.test_07…`) | links to the definition, the ledger status page, requirements.txt, check failures (R-DOCS-013, -014, -023 – -026) |
 | `runtime/tests/test_spec_client.py`, `runtime/tests/test_spec_references.py` | `sio spec` (R-DOCS-027) |
@@ -137,7 +138,8 @@ cases say so.
   and `sio_pages` accepts a letter suffix: such a line is read as a note clause `N<k>` (R-DOCS-002).
 - `Site.coverage` warns about unserved features only for bare `F-<n>` IDs, so area-coded features
   (`F-AREA-n`) are never reported (R-DOCS-024.C7).
-- `coverage` prints `len(warns) - 1` warnings, discounting the maturity line.
+- `coverage` prints the warning count without the `maturity:` and `mockups:` lines (they are counts, not warnings).
+- A screen with no mockup and no exemption is a check error only when the tier names a pack; a `mockups` object without a `pack` counts as naming none (R-DOCS-030.C1, C4, C5).
 - An upstream `{"tier": "specification", …}` is looked up as the tier `spec`, so a federated project whose
   specification tier is named `specification` is skipped (R-DOCS-018.C1).
 - `release` stamps every pending item of the tier, including another session's unfinished items.
@@ -151,3 +153,4 @@ cases say so.
 | 0.2.0 | 2026-11-29 | Page created |
 | 0.2.1 | 2026-12-14 | `sio_docs.py` split into `sio_items`, `sio_changes`, `sio_tiers`, `sio_build`, `sio_ledger` (#14) |
 | 0.0.17 | 2026-12-16 | `sio_docs.py` imports each sibling once (star) (#25) |
+| 0.0.18 | 2026-12-20 | `sio_mockups.py`: a mockup or an exemption per screen (#26) |
