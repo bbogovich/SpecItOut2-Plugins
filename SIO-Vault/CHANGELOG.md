@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.12 — 2026-12-21
+- **Feature** (issue #36, F-VAULT-3; R-VAULT-007.C13–C15). The bundled vault runtime: in `search`'s all-terms pass a note keeps its full bm25 score when its title or headings hold every query term and 0.4 of it when they hold none (in proportion between), because FTS5's bm25 folds the column weights into one saturated frequency over the whole note and let a short body match outrank notes titled with the query; a query term of five or fewer characters written with a capital, and a term with a digit, is matched as whole tokens rather than as a prefix, so "GUI" no longer matches "guide", "Psion" no longer matches "psionic" and "4.2" matches only "4.2" (the Postgres store builds the same query). Body length normalisation (C14) is bm25's own and unchanged. `search "GUI history research"` now ranks a `gui-history-research-*` note first. Replay of the 2026-12-21 baseline set: top-1 useful 0.339 → 0.373 (20 → 22 of 59), recall@3 0.621 → 0.613.
+- Tests: `runtime/tests/test_vault_fulltext_ranking.py` (six tests).
+
 ## 0.13.11 — 2026-12-21
 - **Feature** (issue #35, F-VAULT-4; R-VAULT-014.C10–C11). The bundled vault runtime: hybrid `context` seeds no longer take a vector-only note (no full-text match, not named by the query) below the weak-match level when full text found a note covering every term, so a decisive match is no longer followed by unrelated neighbours at 0.29–0.35 ("Psion Series 3a", "QNX Photon", "OS/2 Warp 4 Workplace Shell"); when no full-text match covers every term, candidates at or above the weak-match level rank ahead of the rest, so a strong match by meaning is not buried under one-word full-text hits. `--retrieval vector` is unchanged. Replay of the 2026-12-21 baseline set: top-1 useful 0.339 → 0.339 (20 of 59), recall@3 0.605 → 0.621.
 - Tests: `runtime/tests/test_vault_hybrid_fusion.py` (four tests).

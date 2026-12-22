@@ -302,6 +302,8 @@ def _search_pass(db, term, opts, limit, window, joiner, keyword_filter, scope, r
                                     row.get("f_body"), row["word_count"])
         else:   # bm25 relative to the best match in this pass
             cov, n_found = abs(row["fts_rank"]) / best, all_n
+            if all_n:
+                cov *= _field_factor(terms, row.get("f_title"), row.get("f_headings"))
         merged[row["path"]] = {**row, "base": cov, "found": n_found, "matched_tags": []}
     for row in tag_rows:
         existing = merged.get(row["path"])
@@ -386,7 +388,7 @@ def _search_pass(db, term, opts, limit, window, joiner, keyword_filter, scope, r
             r["terms_matched"] = None
     pending = [r["path"] for r in top if r.get("terms_matched") is None]
     if pending:
-        counts = _terms_per_path(db, terms, pending)
+        counts = _terms_per_path(db, terms, pending, whole_terms(term))
         for r in top:
             if r.get("terms_matched") is None:
                 r["terms_matched"] = counts.get(r["path"], 0)
@@ -462,7 +464,27 @@ def coverage(terms, title, tags, headings, body, word_count):
     return (total / len(terms)) / (1 + math.log(1 + words / 300)), found
 
 
-def _terms_per_path(db, terms, paths) -> dict:
+# R-VAULT-007.C13: the share of an all-terms match's score kept when no term is in the title or a
+# heading. Measured on the 59 useful queries of the labelled baseline (#36): 0.4 and 0.25 gave 22 top-1
+# useful and recall@3 0.613; 0.55 to 0.7 gave 22 and 0.630; 1.0 (no factor) 21 and 0.621. 0.4 is the largest
+# measured value at which `search "GUI history research"` ranks a note titled with it first (VP-45):
+# above it, a `verified` note holding one term in its title outranks the `observed` titled notes.
+BODY_ONLY_FACTOR = 0.4
+
+
+def _field_factor(terms, title, headings) -> float:
+    """R-VAULT-007.C13, all-terms pass: 1.0 when the title or the headings hold every term, falling to
+    BODY_ONLY_FACTOR when they hold none. FTS5's bm25 sums the weighted frequencies of all columns into
+    one saturated frequency over the whole row's length, so the column weights (C3) alone let a short
+    body match outrank a long note titled with every term once the confidence and type factors applied."""
+    if not terms:
+        return 1.0
+    strong = set(_WORD.findall(" ".join(x or "" for x in (title, headings)).lower()))
+    share = sum(1 for t in terms if _found_in(t, strong)) / len(terms)
+    return BODY_ONLY_FACTOR + (1 - BODY_ONLY_FACTOR) * share
+
+
+def _terms_per_path(db, terms, paths, whole=frozenset()) -> dict:
     """How many query terms each note contains, by the full-text index itself: one indexed lookup per
     term over the given notes (VP-9). Word-splitting whole bodies in Python cost ~0.7 s per query."""
     counts = {p: 0 for p in paths}
@@ -472,11 +494,11 @@ def _terms_per_path(db, terms, paths) -> dict:
         try:
             if pg:
                 from .pgstore import FTS_CONFIG
-                q = " & ".join(f"{p}:*" for p in parts)
+                q = " & ".join(p if parts in whole else f"{p}:*" for p in parts)
                 rows = db.all(f"SELECT path FROM node_fts WHERE tsv @@ to_tsquery(?::regconfig, ?) AND path IN ({marks})",
                               os.environ.get("VG_PG_FTS_CONFIG") or FTS_CONFIG, q, *paths)
             else:
-                q = " AND ".join(f'"{p}"*' for p in parts)
+                q = (f'"{" ".join(parts)}"' if parts in whole else " AND ".join(f'"{p}"*' for p in parts))
                 rows = db.all(f"SELECT path FROM node_fts WHERE node_fts MATCH ? AND path IN ({marks})", q, *paths)
         except Exception:  # an unparsable term counts as absent
             continue
@@ -588,16 +610,40 @@ def _scoped_fts(db, query, limit, keywords, scope):
         return []
 
 
+def whole_token(token) -> bool:
+    """R-VAULT-007.C15: a term matched as whole tokens, not as a prefix — five or fewer characters
+    written with a capital (a name: "Psion" is not "psionic") or any term with a digit ("4.2" is not
+    "4 25", "OS/2" is not "OS/20")."""
+    t = js_str(token)
+    if any(c.isdigit() for c in t):
+        return True
+    return len(t) <= 5 and any(c.isupper() for c in t)
+
+
+def whole_terms(term) -> set:
+    """The query's terms (as `query_terms` gives them) that are matched as whole tokens (C15)."""
+    out = set()
+    for t in re.split(S + "+", trim(js_str(term))):
+        parts = tuple(_WORD.findall(t.lower()))
+        if parts and whole_token(t):
+            out.add(parts)
+    return out
+
+
 def _fts_query(term, joiner):
     tokens = [t for t in re.split(S + "+", trim(term)) if t]
     tokens = [t for t in (re.sub(r'["*()]', "", t) for t in tokens) if t]
     if not tokens:
         return '""'
+
+    def quoted(t):
+        return f'"{t}"' if whole_token(t) else f'"{t}"*'
+
     if len(tokens) == 1:
-        return f'"{tokens[0]}"*'
+        return quoted(tokens[0])
     if joiner == "PHRASE":
         return '"' + " ".join(tokens) + '"'
-    return f" {joiner} ".join(f'"{t}"*' for t in tokens)
+    return f" {joiner} ".join(quoted(t) for t in tokens)
 
 
 def _db_file(db) -> str:

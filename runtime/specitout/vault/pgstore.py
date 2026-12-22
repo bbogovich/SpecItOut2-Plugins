@@ -200,14 +200,18 @@ _ALNUM = re.compile(r"[a-z0-9]+")
 
 def tsquery(term: str, joiner: str = "OR") -> str:
     """Prefix query: each query word's parts ANDed; words ORed (any term) or ANDed (all terms)."""
+    from .query_search import whole_token
     words = []
-    for w in str(term).lower().split():
-        parts = _ALNUM.findall(w)
+    for raw in str(term).split():
+        parts = _ALNUM.findall(raw.lower())
         if parts:
+            # R-VAULT-007.C15: a short capitalised name or a term with a digit is whole tokens, in order.
+            whole = whole_token(raw)
+            suffix = "" if whole else ":*"
             # A multi-part token (vg-embed, ts_rank_cd) is one word split by the parser: with
             # VG_PG_PHRASE_PARTS=1 its parts must be adjacent (<->), as FTS5 treats a quoted token (VP-1).
-            joint = " <-> " if os.environ.get("VG_PG_PHRASE_PARTS") == "1" else " & "
-            words.append("(" + joint.join(f"{p}:*" for p in parts) + ")" if len(parts) > 1 else f"{parts[0]}:*")
+            joint = " <-> " if whole or os.environ.get("VG_PG_PHRASE_PARTS") == "1" else " & "
+            words.append("(" + joint.join(f"{p}{suffix}" for p in parts) + ")" if len(parts) > 1 else f"{parts[0]}{suffix}")
     if joiner == "PHRASE":   # adjacent words, in order (VP-9)
         return " <-> ".join(dict.fromkeys(words)) or "''"
     return (" & " if joiner == "AND" else " | ").join(dict.fromkeys(words)) or "''"
