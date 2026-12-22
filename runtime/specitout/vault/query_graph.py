@@ -13,7 +13,7 @@ from .query_util import (
     HOP_DECAY, _opt, normalise_keywords, safe_json,
 )
 from .query_search import (
-    _Scope, search, unknown_keyword_error,
+    _Scope, search, unknown_keyword_error, with_scope_notes,
 )
 from .query_read import (
     _title_of, resolve_path,
@@ -197,4 +197,4 @@ def route(db, from_term, to_term, opts=None):
     if not routes:
         out["hint"] = (f"No route within {max_hops} hops at strength >= {round_to(math.exp(-max_cost))} through "
                        "non-hub, non-excluded notes. The areas may be unconnected — that is itself an answer.")
-    return scope.report(out)
+    return with_scope_notes(db, scope.report(out), opts, projects=False)

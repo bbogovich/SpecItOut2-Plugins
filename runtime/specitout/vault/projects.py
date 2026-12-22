@@ -78,23 +78,78 @@ def inventory_path(cfg: dict) -> str:
     return os.path.join(cfg.get("projectsDir") or "Projects", INVENTORY_NAME)
 
 
+_HEADER = re.compile(r"(?m)^\|\s*id\s*\|([^\n]*)$")
+_COLUMNS = ("name", "aliases", "description")
+# R-VAULT-022.C9 (#40): optional columns naming the projects a `--project` scope follows.
+_FOLLOW = {"predecessor": "predecessor", "predecessors": "predecessor", "related": "related"}
+
+
 def load_inventory(cfg: dict) -> list[dict]:
-    """Rows of the inventory table: id, name, aliases, description. Missing note → []."""
+    """Rows of the inventory table: id, name, aliases, description, and the optional `predecessor` and
+    `related` columns (lists of project ids). Columns are read by the header's names; a table without a
+    header row is read as `| id | name | aliases | description |`. Missing note → []."""
     path = os.path.join(cfg["vault"], inventory_path(cfg))
     try:
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
     except OSError:
         return []
+    header = _HEADER.search(text)
+    names = list(_COLUMNS)
+    if header:
+        names = [c.strip().lower() for c in header.group(1).rstrip().rstrip("|").split("|")]
     out = []
     for m in _ROW.finditer(text):
         pid = m.group(1)
         if pid == "id":
             continue
         cells = [c.strip() for c in m.group(2).rstrip().rstrip("|").split("|")]
-        cells += [""] * (3 - len(cells))
-        out.append({"id": pid, "name": cells[0], "aliases": normalise(cells[1]), "description": cells[2]})
+        by_name = dict(zip(names, cells))
+        row = {"id": pid, "name": by_name.get("name", ""), "aliases": normalise(by_name.get("aliases", "")),
+               "description": by_name.get("description", "")}
+        for col, key in _FOLLOW.items():
+            if col in by_name:
+                row[key] = [i for i in normalise(by_name[col]) if i != pid]
+        out.append(row)
     return out
+
+
+def followed(ids: list[str], inventory: list[dict]) -> list[str]:
+    """R-VAULT-022.C9: the `predecessor` and `related` projects of the named ones (one step, resolved to
+    inventory ids), not themselves named; sorted."""
+    aliases = alias_map(inventory)
+    rows = {r["id"]: r for r in inventory}
+    out = set()
+    for pid in ids:
+        row = rows.get(pid) or {}
+        for other in [*row.get("predecessor", []), *row.get("related", [])]:
+            out.add(aliases.get(other, other))
+    return sorted(out - set(ids))
+
+
+def mention_terms(ids: list[str], inventory: list[dict]) -> list[str]:
+    """The words a text names the projects by: each id, its name and its aliases (R-VAULT-010.C8)."""
+    rows = {r["id"]: r for r in inventory}
+    out = []
+    for pid in ids:
+        row = rows.get(pid) or {}
+        for t in [pid, row.get("name") or "", *row.get("aliases", [])]:
+            if t and t not in out:
+                out.append(t)
+    return out
+
+
+def mention_pattern(terms: list[str]):
+    """A case-insensitive pattern matching any of `terms` as whole words; `-`, `_`, `.` or a space between
+    a term's parts match each other (`hack-cad`, `hack cad`)."""
+    parts = []
+    for t in terms:
+        bits = [re.escape(b) for b in re.split(r"[-_.\s]+", t.strip()) if b]
+        if bits:
+            parts.append(r"[-_.\s]?".join(bits))
+    if not parts:
+        return None
+    return re.compile(r"(?<![a-z0-9])(?:" + "|".join(parts) + r")(?![a-z0-9])", re.I)
 
 
 def alias_map(inventory: list[dict]) -> dict[str, str]:
@@ -207,6 +262,52 @@ def resolve_scope(value, cfg: dict | None = None) -> list[str]:
     if not ids or not (isinstance(cfg, dict) and cfg.get("vault")):
         return ids
     return resolve(ids, alias_map(load_inventory(cfg)))
+
+
+def scope_with_followed(value, cfg: dict | None = None, strict: bool = False) -> tuple[list[str], list[str]]:
+    """R-VAULT-022.C9: (the named projects, the projects they follow). `strict` follows none."""
+    ids = normalise(value)
+    if not ids or not (isinstance(cfg, dict) and cfg.get("vault")):
+        return ids, []
+    inv = load_inventory(cfg)
+    named = resolve(ids, alias_map(inv))
+    return named, ([] if strict else followed(named, inv))
+
+
+def keyword_project_warning(db, keywords: list[str], cfg: dict | None = None) -> str | None:
+    """R-VAULT-006.C10: a carried `--keyword` that is also a project id (carried as one, or an inventory id or
+    alias) runs as given, with a warning naming `--project`."""
+    if not keywords:
+        return None
+    aliases = alias_map(load_inventory(cfg)) if isinstance(cfg, dict) and cfg.get("vault") else {}
+    hits = []
+    for kw in keywords:
+        try:
+            carried_id = db.get("SELECT 1 AS x FROM projects WHERE project = ? LIMIT 1", kw)
+        except Exception:  # an index from before the projects table
+            carried_id = None
+        if carried_id or kw in aliases:
+            hits.append(aliases.get(kw, kw))
+    if not hits:
+        return None
+    flags = " ".join(f"--project {p}" for p in dict.fromkeys(hits))
+    return (f"'{', '.join(dict.fromkeys(hits))}' is also a project id: --keyword scopes by topic keyword; "
+            f"to scope by project, use {flags}.")
+
+
+def unregistered_projects(db, cfg: dict | None, samples: int = 3) -> list[dict]:
+    """R-VAULT-022.C10: each id notes carry that the inventory does not define as a project id, with its note
+    count and up to `samples` paths; most notes first."""
+    inv = load_inventory(cfg) if isinstance(cfg, dict) and cfg.get("vault") else []
+    known = {r["id"] for r in inv}
+    out = []
+    for pid, n in sorted(carried(db).items(), key=lambda kv: (-kv[1], kv[0])):
+        if pid in known:
+            continue
+        paths = [r["path"] for r in db.all("SELECT path FROM projects WHERE project = ? ORDER BY path LIMIT ?",
+                                           pid, samples)]
+        out.append({"id": pid, "notes": n, "sample": paths})
+    return out
 
 
 def empty_project_hint(db, ids: list[str]) -> str | None:

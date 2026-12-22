@@ -157,6 +157,7 @@ def _route(cfg, method, pathname, query, body):
         "rel": q.get("rel"),
         "type": q.get("type"),
         "project": q.get("project"),
+        "projectStrict": q.get("project_strict") == "true",
         "area": q.get("area"),
         "tag": q.get("tag"),
         "status": q.get("status"),

@@ -72,6 +72,11 @@ def brief_context(result: dict) -> dict:
         if not _restates(m.get("summary"), title):
             e["summary"] = _cut(m.get("summary"), SUMMARY_MAX)
         matches.append(e)
+    # The scope actually used and a scope warning change how the matches read (R-VAULT-010.C3, #40).
+    if result.get("scope"):
+        out["scope"] = result["scope"]
+    if result.get("warning"):
+        out["warning"] = result["warning"]
     out["matches"] = matches
     seen = {m["path"] for m in matches}
     linked = []

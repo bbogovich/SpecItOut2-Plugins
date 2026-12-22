@@ -10,7 +10,9 @@ list (about half the tokens); drop it only when you need the full graph.
 - Pick the scope first. Project work: `--project <id>`, ids from `sio-vault projects` (the inventory is
   `Projects/projects.md`); a project is metadata, not a keyword. Topics: `--keyword`, from `KEYWORDS.md` in
   the vault root or `sio-vault keywords`, never the language alone. Several keywords are ANDed; several
-  projects (comma-separated) match any of them.
+  projects (comma-separated) match any of them. `--project` also reaches the predecessor and related projects
+  the inventory names (`scope.projects_followed` in the answer); `--project-strict` keeps the named ones alone.
+  A `warning` naming `--project` means a keyword you gave is a project id.
 - A few distinctive terms, in your own words: notes are ranked by how much of the query they cover and,
   when vectors are on, by meaning too, so paraphrase is fine. **Keep the proper noun the question is about**
   (the product, project, tool or file name: `vibeitout`, `mockitdown`, `build_vibeitout`): generic words

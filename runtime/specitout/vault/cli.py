@@ -130,7 +130,8 @@ MAINTENANCE
                             start). Read-only areas and daily logs are never sent; loopback servers only
   watch                     Reindex continuously as notes change
   serve                     HTTP API for the desktop app
-  stats | doctor            Graph health (doctor also lists inbox notes without a project)
+  stats | doctor            Graph health (doctor also lists inbox notes without a project and
+                            the project ids notes carry that the inventory does not define)
   session-check             Whether today's work was captured and logged
   curation [--days N]       Curator input from the query logs: busiest relates-to links,
                             unlabelled hub candidates, zero-result and any-term queries;
@@ -169,7 +170,10 @@ COMMON FLAGS
   --also "A | B"            context: up to three alternative phrasings of the question, fused with it
                             by reciprocal rank (different vocabulary: synonyms, symptom vs cause)
   --project P[,P]           search/context: keep notes in any of these projects (ids from
-                            `vg projects`); seeds only, expansion still reaches general notes
+                            `vg projects`), and in the predecessor and related projects the
+                            inventory names for them (the answer's scope.projects_followed);
+                            seeds only, expansion still reaches general notes
+  --project-strict          with --project: the named projects alone, none followed
   --typed-only --include-stale --pretty --vault PATH --db PATH
   --skip P1,P2              neighborhood: walk through these notes but do not return them
                             (the previous round's results, when expanding iteratively)
@@ -185,7 +189,8 @@ class _Exit(Exception):
 
 # Switches that never take a value, so `vg link A --replace B:implements:0.8` keeps B as a
 # positional argument instead of reading it as the switch's value.
-SWITCHES = {"replace", "allow-dangling", "allow-similar", "none", "absent", "brief", "entity-links", "keep-links", "neighbours"}
+SWITCHES = {"replace", "allow-dangling", "allow-similar", "none", "absent", "brief", "entity-links", "keep-links", "neighbours",
+            "project-strict"}
 
 
 def parse_argv(argv):
@@ -589,6 +594,7 @@ def main(argv=None) -> int:
             "rel": _flag(flags, "rel"),
             "type": _flag(flags, "type"),
             "project": _flag(flags, "project"),
+            "projectStrict": truthy(flags.get("project-strict")) or UNDEF,
             "area": _flag(flags, "area"),
             "tag": _flag(flags, "tag"),
             "keyword": _flag(flags, "keyword"),
@@ -841,7 +847,7 @@ def main(argv=None) -> int:
             elif command == "stats":
                 emit(with_db(cfg, stats))
             elif command == "doctor":
-                emit(with_db(cfg, lambda db: doctor(db, {**query_opts, "inboxDir": cfg.get("inboxDir")})))
+                emit(with_db(cfg, lambda db: doctor(db, {**query_opts, "inboxDir": cfg.get("inboxDir"), "_cfg": cfg})))
             elif command == "curation":
                 from .curation import curation_report
                 days = _num_flag(flags, "days")

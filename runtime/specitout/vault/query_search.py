@@ -13,8 +13,12 @@ import datetime as dt
 
 from .projects import (
     empty_project_hint,
+    keyword_project_warning,
+    load_inventory,
+    mention_pattern,
+    mention_terms,
     paths_in as project_paths,
-    resolve_scope as resolve_projects,
+    scope_with_followed,
     unknown_project_error,
 )
 from .jscompat import S, UNDEF, coalesce, collation_key, js_str, now_ms, parse_iso_ms, round_to, trim, truthy
@@ -73,8 +77,23 @@ class _Scope:
         self.keywords = normalise_keywords(_opt(opts, "keyword"))
         # --project narrows the SEEDS (search hits, the vector list) but not expansion: notes
         # outside any project (general knowledge) are still context for project work.
+        # It follows the inventory's predecessor and related projects unless --project-strict (R-VAULT-022.C9).
         cfg = _opt(opts, "_cfg")
-        self.projects = resolve_projects(_opt(opts, "project"), cfg if isinstance(cfg, dict) else None)
+        self.project_strict = truthy(_opt(opts, "projectStrict"))
+        self.projects_named, self.projects_followed = scope_with_followed(
+            _opt(opts, "project"), cfg if isinstance(cfg, dict) else None, self.project_strict)
+        self.projects = [*self.projects_named, *self.projects_followed]
+
+    def describe(self) -> dict | None:
+        """The answer's `scope` block: the named projects and those followed (R-VAULT-022.C9)."""
+        if not self.projects_named:
+            return None
+        out = {"projects": self.projects_named}
+        if self.projects_followed:
+            out["projects_followed"] = self.projects_followed
+        if self.project_strict:
+            out["strict"] = True
+        return out
 
     def excluded(self, path, tags) -> bool:
         if self.folders and path and path.startswith(self.folders):
@@ -154,6 +173,21 @@ def search(db, term, opts=None):
         hint = empty_project_hint(db, scope.projects)   # VP-13
         if hint:
             result["hint"] = hint
+    return with_scope_notes(db, result, opts, scope)
+
+
+def with_scope_notes(db, result, opts, scope=None, projects=True):
+    """The `scope` block (R-VAULT-022.C9; `projects` False leaves it out, for commands --project does not scope)
+    and the warning for a keyword that is a project id (R-VAULT-006.C10)."""
+    if not isinstance(result, dict) or "error" in result:
+        return result
+    if projects:
+        described = (scope or _Scope(opts)).describe()
+        if described:
+            result["scope"] = described
+    warning = keyword_project_warning(db, normalise_keywords(_opt(opts, "keyword")), _cfg_of(opts))
+    if warning and warning not in (result.get("warning") or ""):
+        result["warning"] = f"{result['warning']} {warning}" if result.get("warning") else warning
     return result
 
 
@@ -205,7 +239,7 @@ def recency_search(db, term, opts, limit=None):
     limit = coalesce(limit, coalesce(_opt(opts, "limit"), 12))
     scope = _Scope(opts)
     subject_terms = [" ".join(p) for p in query_terms(term) if not set(p) <= _HANDOFF_WORDS]
-    subject = " ".join(dict.fromkeys([*scope.projects, *subject_terms]))
+    subject = " ".join(dict.fromkeys([*scope.projects_named, *subject_terms]))
     if not subject:
         return search(db, term, opts)
     o = {**opts, "includeDaily": True, "project": None, "limit": max(40, limit * 4)}
@@ -236,6 +270,14 @@ def recency_search(db, term, opts, limit=None):
     def when(r):
         m = re.match(re.escape(daily) + r"(\d{4}-\d{2}-\d{2})", r["path"])
         return m.group(1) if m else js_str(r.get("updated") or "")
+    # R-VAULT-010.C8 (#40): under --project, a daily log is listed only when it names the project (id, name or
+    # alias); the other subject words alone matched logs of other projects' work.
+    if scope.projects_named:
+        cfg = _cfg_of(opts)
+        pattern = mention_pattern(mention_terms(scope.projects_named, load_inventory(cfg) if cfg else []))
+        if pattern:
+            res["results"] = [r for r in res["results"] if not r["path"].startswith(daily)
+                              or _mentions(db, cfg, r["path"], pattern)]
     cutoff = (dt.date.today() - dt.timedelta(days=RECENCY_DAYS)).isoformat()
     # Within a day the daily log comes first: it says what was done and what is next.
     rows = sorted(res["results"], key=lambda r: (when(r) >= cutoff, r.get("terms_matched") or 0, when(r),
@@ -249,7 +291,26 @@ def recency_search(db, term, opts, limit=None):
     out["hint"] = ("A handoff question: the newest notes and daily logs about the subject come first. Read the top "
                    "daily log entry and any re-entry note before anything older.")
     out[LOG_ONLY] = {**res.get(LOG_ONLY, {}), "matchesReturned": len(rows)}
-    return out
+    return with_scope_notes(db, out, opts, scope)
+
+
+def _mentions(db, cfg, path, pattern) -> bool:
+    """Whether a note's text matches `pattern`: the file when the vault is known, else the indexed text."""
+    text = None
+    if cfg and cfg.get("vault"):
+        try:
+            with open(os.path.join(cfg["vault"], path), encoding="utf-8") as fh:
+                text = fh.read()
+        except OSError:
+            text = None
+    if text is None:
+        try:
+            row = db.get("SELECT title, body FROM node_fts WHERE path = ?", path)
+            text = f"{row['title']}\n{row['body']}" if row else ""
+        except Exception:
+            row = db.get("SELECT title, summary FROM nodes WHERE path = ?", path)
+            text = f"{row['title']}\n{row['summary']}" if row else ""
+    return bool(pattern.search(text))
 
 
 # R-VAULT-010.C7 (#37, VP-28): "what did the latest measurement show?" returned older evaluation notes first, the

@@ -16,7 +16,7 @@ from .query_util import (
 )
 from .query_search import (
     HUB_HINT, LOG_ONLY, _Scope, _WORD, _eligible_paths, _found_in, _rows_by_path, _vector_list, LATEST_ORDER, latest_first, latest_question, query_terms, recency_question, recency_search, search,
-    unknown_keyword_error,
+    unknown_keyword_error, with_scope_notes,
 )
 from .query_read import (
     _title_of, resolve_path,
@@ -218,14 +218,14 @@ def neighborhood(db, seeds, opts=None):
     nodes = nodes[:js_slice_end(limit, len(nodes))]
 
     keep = {n["path"] for n in nodes}
-    return scope.report({
+    return with_scope_notes(db, scope.report({
         "seeds": valid,
         "depth": depth,
         "rel_filter": coalesce(_opt(opts, "rel"), None),
         "node_count": len(nodes),
         "nodes": nodes,
         "edges": [e for e in edges.values() if e["src"] in keep and e["dst"] in keep],
-    })
+    }), opts, projects=False)
 
 
 FUSE_DEPTH = 50   # full-text candidates taken into the fusion
@@ -569,8 +569,8 @@ def context(db, term, opts=None):
     if "error" in hits:
         return hits
     if not hits["results"]:
-        return {"query": term, "seeds": [], "node_count": 0, "nodes": [], "edges": [], "hint": hits["hint"],
-                "retrieval": retrieval, LOG_ONLY: hits[LOG_ONLY]}
+        return with_scope_notes(db, {"query": term, "seeds": [], "node_count": 0, "nodes": [], "edges": [],
+                                     "hint": hits["hint"], "retrieval": retrieval, LOG_ONLY: hits[LOG_ONLY]}, opts)
     # Depth 1 / limit 10 by default: measured 42% precision at ~1.7k tokens against 29% at
     # ~3.4k for depth 2 / limit 25. Retrieval is iterative instead — when the first answer is
     # not enough, expand from the notes that were relevant (`vg neighborhood … --skip …`).
@@ -618,7 +618,7 @@ def context(db, term, opts=None):
                                    *(n["path"] for n in graph.get("nodes") or [])]))
     out["next"] = _round_two_command(returned, normalise_keywords(_opt(opts, "keyword")))
     out[LOG_ONLY] = hits[LOG_ONLY]
-    return out
+    return with_scope_notes(db, out, opts)
 
 
 def _round_two_command(returned, keywords):

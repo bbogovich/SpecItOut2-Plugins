@@ -23,9 +23,10 @@ from .jscompat import (
     trim,
     truthy,
 )
+from .projects import unregistered_projects
 from .semantics import RELATIONS, rel_groups
 from .query_util import (
-    _opt, sql_int,
+    _cfg_of, _opt, sql_int,
 )
 
 
@@ -275,6 +276,9 @@ def doctor(db, opts=None):
                 "(SELECT 1 FROM projects p WHERE p.path = n.path) ORDER BY n.updated_at DESC LIMIT ?",
                 f"{_inbox(opts)}/%", limit)],
         },
+        # R-VAULT-022.C10 (#40): ids notes carry that the inventory does not define are out of reach of
+        # alias resolution and of followed projects; register them or correct the notes.
+        "unregistered_projects": unregistered_projects(db, _cfg_of(opts)),
         # VP-14: a note without keywords is outside every --keyword scope.
         "without_keywords": {
             "count": db.get("SELECT COUNT(*) c FROM nodes WHERE keywords IN ('', '[]') AND type <> 'daily'")["c"],
