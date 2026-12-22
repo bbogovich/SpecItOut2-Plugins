@@ -1,6 +1,6 @@
 ---
 title: "SIO-Vault knowledge vault"
-spec_version: 0.10.5
+spec_version: 0.10.6
 status: draft
 updated: 2026-12-21
 page_id: VAULT.1
@@ -107,6 +107,18 @@ Migrated from R-VAULT-007, R-VAULT-008 and R-VAULT-014 of the earlier specificat
 earlier coverage score is no longer the default (C1, C10) and the bm25 window is `max(4 × limit, 40)`.
 
 Field weights alone did not keep a short note that mentions a phrase from outranking the notes titled with it (VP-45: "GUI history research", re-run ten times), and long multi-topic notes won all-terms matches (VP-15). Prefix expansion turned short proper nouns and numbers into matches on unrelated words (VP-38: "OPENSTEP 4.2" matched "rev 4"). Capture checks run `search --hybrid`, so a paraphrased existing note is found before a duplicate is written (VP-43).
+
+As built (#36). FTS5's bm25 adds the column-weighted frequencies of a term into one frequency, saturates it, and
+normalises it by the length of the whole row; the column weights of C3 therefore bought a long note titled with
+every term little against a short note repeating the terms in its body, and the confidence and type factors of C4
+then decided the order. Prefix expansion made it worse: `"GUI"*` also matched "guide". The all-terms pass now
+keeps a match's full score when the title or the headings hold every term, and 0.4 of it when they hold none,
+in proportion between (C13). On the labelled baseline 0.4 and 0.6 gave the same top-1 figure; only at 0.4 does a
+`verified` note holding one of the terms in its title stop outranking the `observed` notes titled with all three
+(VP-45). The
+length normalisation of C14 is bm25's own (b 0.75 over the row length) and needed no change. A whole-token term
+of C15 is a quoted FTS5 phrase without `*`, so `4.2` is the tokens `4` `2` in order and nothing else; the
+Postgres store builds the same query (`4 <-> 2`, no `:*`).
 
 ---
 
@@ -395,6 +407,7 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 
 | Version | Date | Change |
 |---|---|---|
+| 0.10.6 | 2026-12-21 | as built (#36): C1 names the whole-token exception of C15; TC-5 names the tests of C13-C15; prose says why field weights alone did not rank titles first |
 | 0.10.5 | 2026-12-21 | as built (#35): vector-only seeds below the weak level dropped beside an all-terms match (entity-named notes excepted); strong candidates first when none covers every term; TC-5 names the tests |
 | 0.10.4 | 2026-12-21 | as built (#34): baseline set and replay options, defaults and figures; project scope as a list; compare-actor and project-scope tests named; A-VAULT-6 provides the replay |
 | 0.10.0 | 2026-12-20 | #34: compare actors left out of curation, project scope in feedback reports, labelled baseline set and replay (VP-42) |
@@ -402,6 +415,7 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.10.5 | 2026-12-21 | as built (#35): vector-only seeds below the weak level dropped beside an all-terms match (entity-named notes excepted); strong candidates first when none covers every term; TC-5 names the tests |
 | 0.10.4 | 2026-12-21 | as built (#34): baseline set and replay options, defaults and figures; project scope as a list; compare-actor and project-scope tests named; A-VAULT-6 provides the replay |
 | 0.10.0 | 2026-12-20 | #34: compare actors left out of curation, project scope in feedback reports, labelled baseline set and replay (VP-42) |
 | 0.5.1 | 2026-12-14 | audit (#12): test cases name the tests that verify them |

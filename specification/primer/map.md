@@ -233,7 +233,7 @@ R-VAULT-003 | requirements | active | 0.2.0 r0 | VAULT.1 | Every command prints 
 R-VAULT-004 | requirements | active | 0.2.0 r0 | VAULT.1 | Note format and the closed relation vocabulary
 R-VAULT-005 | requirements | active | 0.10.0 r1 | VAULT.1 | The index is derived, and incremental
 R-VAULT-006 | requirements | active | 0.10.0 r1 | VAULT.1 | Keyword and project scopes narrow; they never boost
-R-VAULT-007 | requirements | active | 0.10.0 r1 | VAULT.1 | Full-text ranking
+R-VAULT-007 | requirements | active | 0.10.6 r2 | VAULT.1 | Full-text ranking
 R-VAULT-008 | requirements | active | 0.2.0 r0 | VAULT.1 | Hubs, exclusions, daily logs and stale notes are left out
 R-VAULT-009 | requirements | active | 0.2.0 r0 | VAULT.1 | Graph expansion and the context answer
 R-VAULT-010 | requirements | active | 0.10.0 r1 | VAULT.1 | Handoff questions, brief answers and alternative phrasings

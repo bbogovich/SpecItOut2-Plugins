@@ -4,4 +4,11 @@ title: Titles first, length, prefixes and hybrid search
 verifies: [C13, C14, C15, C16]
 ---
 
-To be written by #36 and #39 in `runtime/tests/`: on a fixture vault, a note titled "GUI history research" ranks above a shorter note mentioning the phrase in its body; of two body-only matches the shorter ranks first; "OPENSTEP 4.2" does not match a note containing only "4" or "42x", and "Psion" does not match "psionic"; `search --hybrid` returns `retrieval.mode: hybrid` with stub vectors and full text without them.
+`runtime/tests/test_vault_fulltext_ranking.py`: `TitleFirstTests.test_title_match_ranks_ahead_of_a_short_body_match`
+and `test_heading_match_ranks_ahead_of_a_body_match_other_factors_equal` (C13);
+`LengthTests.test_the_shorter_body_match_ranks_first` (C14);
+`WholeTokenTests.test_a_dotted_number_matches_only_its_sequence`, `test_a_short_capitalised_term_is_not_a_prefix`
+and `test_a_lower_case_or_long_term_is_still_a_prefix` (C15).
+
+C16, to be written by #39 in `runtime/tests/`: `search --hybrid` returns `retrieval.mode: hybrid` with stub vectors
+and full text without them.

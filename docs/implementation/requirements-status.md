@@ -4,7 +4,7 @@
 
 Specification .. A requirement is **outdated** when the specification changed it after the version recorded here; `vio-docs ledger diff <ID>` shows the clauses to apply.
 
-## Changes pending (22)
+## Changes pending (21)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -17,7 +17,6 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VAULT-002 | Policies, skills and agents | 0.5.0 | 0.10.0 | 2026-12-14 | #10 |
 | R-VAULT-005 | The index is derived, and incremental | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-006 | Keyword and project scopes narrow; they never boost | 0.2.0 | 0.10.0 | 2026-11-29 |  |
-| R-VAULT-007 | Full-text ranking | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-010 | Handoff questions, brief answers and alternative phrasings | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-013 | Chunk vectors and the optional embedder | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-016 | Capture writes and indexes in one operation | 0.2.0 | 0.10.0 | 2026-11-29 |  |
@@ -31,7 +30,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VIBE-015 | Health: document and process signals | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
 | R-VIBE-025 | Health: screens without a mockup | 0.8.0 | 0.10.3 | 2026-12-20 | #31 |
 
-## Implemented (150)
+## Implemented (151)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -148,6 +147,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VAULT-001 | Session-start context and the end-of-turn nudge | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-003 | Every command prints one JSON object | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-004 | Note format and the closed relation vocabulary | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-VAULT-007 | Full-text ranking | 0.10.6 | 0.10.6 | 2026-12-21 | #36 |
 | R-VAULT-008 | Hubs, exclusions, daily logs and stale notes are left out | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-009 | Graph expansion and the context answer | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-011 | Paths and routes between notes | 0.2.0 | 0.2.0 | 2026-11-29 |  |

@@ -2,8 +2,8 @@
 id: R-VAULT-007
 title: Full-text ranking
 status: active
-version: 0.10.0
-rev: 1
+version: 0.10.6
+rev: 2
 page: VAULT.1
 slot: reqs
 order: 7
@@ -11,12 +11,12 @@ source: [F-VAULT-3]
 constrained_by: [A-VAULT-3]
 decisions: [ADR-VAULT-3]
 reverse_engineered: true
-hash: 84dc74998ede
+hash: a873cbfefe97
 pins: [specification@0.7.1]
 refs: [M-VAULT-3, R-VAULT-014]
 ---
 
-C1: `sio-vault search` MUST rank by bm25 by default: a pass requiring every term (each term matched as a prefix) first, and a pass accepting any term only when the first returns nothing after scope and filters.
+C1: `sio-vault search` MUST rank by bm25 by default: a pass requiring every term (each term matched as a prefix, except the whole-token terms of C15) first, and a pass accepting any term only when the first returns nothing after scope and filters.
 C2: Each pass MUST rank a candidate window of `max(4 × limit, 40)` rows (default limit 12), with the scope applied inside the full-text query so the window holds only notes that can be returned.
 C3: bm25 MUST weigh the indexed columns title 8, tags 6, headings 4 and body 1.
 C4: A note's score MUST be its text score × its confidence weight (M-VAULT-3) × its status weight (active 1.0, draft 0.7, superseded 0.15, wrong 0.05) × its type boost × a recency factor falling from 1.0 for a note updated today toward 0.85.

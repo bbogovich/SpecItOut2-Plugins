@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.10.6 | 2026-12-21 | `VAULT.1` | As built (#36): R-VAULT-007 full-text ranking — titles first, whole-token short names and numbers |
 | 0.10.5 | 2026-12-21 | `VAULT.1` | As built (#35): hybrid fusion guard beside an all-terms match (R-VAULT-014.C10, C11) |
 | 0.10.4 | 2026-12-21 | `ARCH.VAULT`, `VAULT.1` | As built (#34): baseline set and replay harness, compare actors left out of curation, project scope in feedback recent/stats |
 | 0.10.3 | 2026-12-20 | `VIBE.1` | as built (#31): R-VIBE-025 C5, health with an unreadable design tier |

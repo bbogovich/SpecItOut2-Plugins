@@ -44,6 +44,8 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `RELATIONS`, `LEGACY_RELS`, `is_hub` | `semantics.py` | closed vocabulary with weight, inverse, group; hub rule (R-VAULT-008.C1) |
 | `_Scope` | `query_search.py` | exclusions, daily logs, keyword scope, hubs skipped (reported in `hubs_skipped`) |
 | `search` / `_search_pass` | `query_search.py` | bm25 AND then OR (or coverage), tag rows, exact file name, score factors (R-VAULT-007) |
+| `_field_factor` | `query_search.py` | R-VAULT-007.C13 (#36): in the all-terms pass, the share of the title and headings holding the terms scales the bm25 score from `BODY_ONLY_FACTOR` (0.4) to 1.0, because FTS5's bm25 saturates the column-weighted frequency over the whole row and the C3 weights alone let a short body match win |
+| `whole_token` / `_fts_query` | `query_search.py`, `pgstore.tsquery` | R-VAULT-007.C15 (#36): a capitalised term of five or fewer characters, or a term with a digit, is a quoted phrase without `*` (Postgres: `<->`, no `:*`); `_terms_per_path` counts it the same way |
 | `_vector_list` | `query_search.py` | the vector candidates and the label `hybrid: full-text <ranking> + chunk vectors, …` that names the ranking; `HybridLabelTests` reads this module, and `query.py` holds no copy of the label |
 | `_hybrid_seeds_one` | `query_context.py` | full-text list (50) + vector list (300 hits, floor) fused by RRF k = 60; `_fusion_guard`; weak match; reranker |
 | `_fusion_guard` | `query_context.py` | R-VAULT-014.C10–C11 (#35): beside an all-terms full-text match, drops vector-only candidates below the weak level; otherwise returns tiers that put candidates at or above it first (applied after the reranker too) |
@@ -170,3 +172,4 @@ hooks, the HTTP server's statuses and the watcher have none.
 | 0.2.4 | 2026-12-16 | `query.py` re-exports 45 names instead of 88; stale `query.py` comment in `capture.py` now names `query_graph.py` (#25) |
 | 0.2.5 | 2026-12-21 | Compare actors left out of curation, project scope in feedback reports, baseline set and replay (#34) |
 | 0.2.6 | 2026-12-21 | Hybrid fusion guard beside an all-terms match (#35) |
+| 0.2.7 | 2026-12-21 | Title and heading matches first, whole-token short names and numbers in full-text search (#36) |
