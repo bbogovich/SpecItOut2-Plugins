@@ -1,8 +1,8 @@
 ---
 title: "SIO-Vault knowledge vault"
-spec_version: 0.10.0
+spec_version: 0.10.4
 status: draft
-updated: 2026-12-20
+updated: 2026-12-21
 page_id: VAULT.1
 ---
 
@@ -381,15 +381,19 @@ twelve-question set.
 
 The generated question set (C5) measures retrieval on questions a model wrote. The baseline set (C7) measures it on questions agents actually asked, labelled by their own feedback, so a ranking change is judged by the queries it would have helped or hurt. The replay runs as `agent:compare`, which curation leaves out (R-VAULT-025.C8), and logs nothing.
 
+As built (#34), a set's `absent` label records what the vault held when the query ran. A capture often follows such a query, so a replay against today's index finds many of them answered, and the weak flag's recall over them is low by construction; compare replays of one set against each other, never against the figures recorded at query time.
+
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.10.4 | 2026-12-21 | as built (#34): baseline set and replay options, defaults and figures; project scope as a list; compare-actor and project-scope tests named; A-VAULT-6 provides the replay |
 | 0.10.0 | 2026-12-20 | #34: compare actors left out of curation, project scope in feedback reports, labelled baseline set and replay (VP-42) |
 | 0.5.1 | 2026-12-14 | audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.10.0 | 2026-12-20 | #34: compare actors left out of curation, project scope in feedback reports, labelled baseline set and replay (VP-42) |
 | 0.5.1 | 2026-12-14 | audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |

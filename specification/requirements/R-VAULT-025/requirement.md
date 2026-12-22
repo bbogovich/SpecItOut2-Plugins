@@ -2,8 +2,8 @@
 id: R-VAULT-025
 title: The curation report and the curator
 status: active
-version: 0.10.0
-rev: 1
+version: 0.10.4
+rev: 2
 page: VAULT.1
 slot: reqs
 order: 25
@@ -11,7 +11,7 @@ source: [F-VAULT-8]
 constrained_by: [A-VAULT-6, A-VAULT-7]
 requires: [R-VAULT-024]
 reverse_engineered: true
-hash: 12ca9319eea1
+hash: 0d54521d5e76
 pins: [specification@0.7.1]
 ---
 

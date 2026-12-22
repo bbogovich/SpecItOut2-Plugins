@@ -7,3 +7,5 @@ Migrated from R-VAULT-028 of the earlier specification (SRC-17) and F-KNOW-13 of
 twelve-question set.
 
 The generated question set (C5) measures retrieval on questions a model wrote. The baseline set (C7) measures it on questions agents actually asked, labelled by their own feedback, so a ranking change is judged by the queries it would have helped or hurt. The replay runs as `agent:compare`, which curation leaves out (R-VAULT-025.C8), and logs nothing.
+
+As built (#34), a set's `absent` label records what the vault held when the query ran. A capture often follows such a query, so a replay against today's index finds many of them answered, and the weak flag's recall over them is low by construction; compare replays of one set against each other, never against the figures recorded at query time.

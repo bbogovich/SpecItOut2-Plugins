@@ -25,12 +25,12 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `brief.py`, `inspection.py` | A-VAULT-3 | `--brief`; tree, schema, sql |
 | `capture.py`, `edit.py`, `meta.py`, `organize.py`, `staleness.py`, `projects.py` | A-VAULT-4 | Every write: capture, links, edit, meta, move, delete, merge, relink, inbox, terms, superseding, projects |
 | `vectors.py`, `enrich.py`, `enrich_prompt.md` | A-VAULT-5 | Chunks, the embedder client, thresholds, near-copy check, similar pairs, reranker; enrichment keys |
-| `querylog.py`, `telemetry.py`, `curation.py`, `proposals.py` | A-VAULT-6 | Query transactions and feedback; daily event log and publishing; the curation report; the proposals ledger |
+| `querylog.py`, `telemetry.py`, `curation.py`, `proposals.py` | A-VAULT-6 | Query transactions and feedback (`feedback recent` carries each query's `project` scope, `stats --by project` groups by it); daily event log and publishing; the curation report, which leaves out test, `vg serve` and compare/bench actors (`agent:compare…`, `bench…`) unless `--include-tests`, `--include-serve`, `--include-compare`; the proposals ledger |
 | `server.py`, `watch.py` | A-VAULT-8 | `serve` (loopback HTTP) and `watch` (polling re-index) |
 | `SIO-Vault/scripts/vault_hook.py`, `hooks/hooks.json`, `policies/`, `skills/`, `agents/`, `bin/` | A-VAULT-7 | Session hooks, policies, skills, agents, launchers |
 | `SIO-Vault/native/vg-embed/main.swift`, `native/vg-embed-py/vg_embed.py`, `scripts/setup_embedder.sh` | A-VAULT-5 | The optional embedders and their installer |
 | `SIO-Vault/templates/vault-postgres/` | A-VAULT-2 | Docker template for the PostgreSQL store |
-| `runtime/eval/` (`make_dataset.py`, `run_eval.py`, `relational_eval.py`, `bootstrap.py`, `perf.py`, `capture_eval.py`, `stage_eval.py`, `project_eval.py` with their shared helper `eval_common.py`, calibration and enrichment helpers; `README.md`) | R-VAULT-028 | Retrieval and capture evaluation: a local-LLM test set built from the private vault, hit@k and MRR runs per method, paired bootstrap, latency. Not shipped in a plugin; its data lives outside the repository (`~/.specitout/eval`). `stage_eval.py` and `project_eval.py` share `eval_common.py` (judge loop with request, retry and qrels handling, `dcg`/`fmt`/`boot`, label and rows writing, report output) and keep their workers, judge prompts, `per_query` and metric lists apart; `enrich_questions.py` stays standalone (standard library only), so it keeps its own copy of the enrichment schema and cleaning. |
+| `runtime/eval/` (`make_dataset.py`, `run_eval.py`, `relational_eval.py`, `bootstrap.py`, `perf.py`, `capture_eval.py`, `stage_eval.py`, `project_eval.py` with their shared helper `eval_common.py`, calibration and enrichment helpers; `README.md`) | R-VAULT-028 | Retrieval and capture evaluation: a local-LLM test set built from the private vault, hit@k and MRR runs per method, paired bootstrap, latency. Not shipped in a plugin; its data lives outside the repository (`~/.specitout/eval`). `stage_eval.py` and `project_eval.py` share `eval_common.py` (judge loop with request, retry and qrels handling, `dcg`/`fmt`/`boot`, label and rows writing, report output) and keep their workers, judge prompts, `per_query` and metric lists apart; `enrich_questions.py` stays standalone (standard library only), so it keeps its own copy of the enrichment schema and cleaning. The baseline set (R-VAULT-030.C7–C8, #34): `make_baseline.py` freezes the queries whose latest feedback is useful or `--absent` into `~/.specitout/eval/baseline-<date>.jsonl` (never overwritten); `run_eval.py replay` re-runs them through the CLI as `agent:compare` with logging off and reports top-1 useful, recall@3 and weak-flag precision and recall, `--compare` against an earlier report. |
 
 ## Key symbols
 
@@ -63,6 +63,8 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `querylog.record`, `feedback`, `record_read` | `querylog.py` | `~/.specitout/vault-log.sqlite` (M-VAULT-5) |
 | `publish_event` | `telemetry.py` | `O_APPEND` line + non-daemon thread POST, 250 ms |
 | `curation_report` | `curation.py` | aggregates `viaPath` / `viaRel`, hubs, zero and any-term queries |
+| `is_test_actor`, `is_compare_actor`, `project_scope` | `querylog.py` | actor exclusions (`test…`; `agent:compare…`, `bench…`) and the `--project` ids of a logged query |
+| `replay_argv`, `returned_paths`, `replay_figures`, `replay_compare` | `runtime/eval/run_eval.py` | rebuild the CLI call from logged arguments; rank as the query log does (matches, then graph nodes) |
 
 ## Data flow
 
@@ -120,6 +122,7 @@ listed in `sio-vault help` (`VG_*`); the experiments (`VG_FUSION`, `VG_WEAK`, `V
 | `~/.specitout/vault-log.sqlite` | query log |
 | `~/.claude/specitout/logs/vault-YYYY-MM-DD.jsonl` | telemetry |
 | `~/.specitout/analysis/proposals.jsonl` | proposals |
+| `~/.specitout/eval/baseline-<date>.jsonl`, `replay-*.json` | `make_baseline.py`, `run_eval.py replay` (development only) |
 | `~/.specitout/vectors-sync.lock`, `~/.specitout/enrich.lock` | session hook, `enrich` |
 | `~/.claude/specitout.json` | `config --init` only |
 
@@ -150,6 +153,8 @@ hooks, the HTTP server's statuses and the watcher have none.
 - Hints and the `next` command still spell `vg`, the legacy alias.
 - `templates/vault-postgres/README.md` says `vector(384)`; the dimension follows the model (768 for
   arctic-embed-m).
+- A baseline set's `absent` label is what the vault held when the query ran; captures that followed answer many
+  of them, so a replay on a later index shows a low weak-flag recall. Compare replays of one set with each other.
 - Code comments cite R-VAULT-0nn numbers of the earlier specification (SRC-17), which this specification
   renumbered; the prose of each requirement names the earlier number it carries.
 
@@ -162,3 +167,4 @@ hooks, the HTTP server's statuses and the watcher have none.
 | 0.2.2 | 2026-12-14 | The hybrid label is built in `query_search.py`; its test reads that module, the façade's docstring no longer quotes it (#20) |
 | 0.2.3 | 2026-12-15 | The evaluation scripts share `eval_common.py` (#22) |
 | 0.2.4 | 2026-12-16 | `query.py` re-exports 45 names instead of 88; stale `query.py` comment in `capture.py` now names `query_graph.py` (#25) |
+| 0.2.5 | 2026-12-21 | Compare actors left out of curation, project scope in feedback reports, baseline set and replay (#34) |

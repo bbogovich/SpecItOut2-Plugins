@@ -43,7 +43,7 @@ A-VAULT-2 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Graph index and inde
 A-VAULT-3 | architecture | active | 0.7.3 r4 | ARCH.VAULT | Query engine
 A-VAULT-4 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Write path
 A-VAULT-5 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Vector layer, embedder and enrichment
-A-VAULT-6 | architecture | active | 0.6.1 r1 | ARCH.VAULT | Query log, telemetry and curation
+A-VAULT-6 | architecture | active | 0.10.4 r2 | ARCH.VAULT | Query log, telemetry and curation
 A-VAULT-7 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Session integration
 A-VAULT-8 | architecture | active | 0.2.0 r0 | ARCH.VAULT | HTTP server and watcher
 A-VIBE-1 | architecture | active | 0.5.2 r1 | ARCH.VIBE | Prototype command modules (scripts/vibe.py and vibe_*.py)
@@ -249,14 +249,14 @@ R-VAULT-019 | requirements | active | 0.2.0 r0 | VAULT.1 | Near-copies are refus
 R-VAULT-020 | requirements | active | 0.2.0 r0 | VAULT.1 | Editing a note and its keywords in place
 R-VAULT-021 | requirements | active | 0.2.0 r0 | VAULT.1 | Moving, deleting, merging and renaming terms
 R-VAULT-022 | requirements | active | 0.10.0 r1 | VAULT.1 | Projects: inventory, scope, inference and backfill
-R-VAULT-023 | requirements | active | 0.10.0 r1 | VAULT.1 | Query ids and relevance feedback
+R-VAULT-023 | requirements | active | 0.10.4 r2 | VAULT.1 | Query ids and relevance feedback
 R-VAULT-024 | requirements | active | 0.2.0 r0 | VAULT.1 | The daily event log and publishing to the app
-R-VAULT-025 | requirements | active | 0.10.0 r1 | VAULT.1 | The curation report and the curator
+R-VAULT-025 | requirements | active | 0.10.4 r2 | VAULT.1 | The curation report and the curator
 R-VAULT-026 | requirements | active | 0.10.0 r1 | VAULT.1 | Health and inspection commands
 R-VAULT-027 | requirements | active | 0.2.0 r0 | VAULT.1 | The index store: SQLite or PostgreSQL
 R-VAULT-028 | requirements | active | 0.2.0 r0 | VAULT.1 | The HTTP API and the watcher
 R-VAULT-029 | requirements | active | 0.2.0 r0 | VAULT.1 | Configuration resolution
-R-VAULT-030 | requirements | active | 0.10.0 r1 | VAULT.1 | Retrieval changes are measured: proposals and the evaluation harness
+R-VAULT-030 | requirements | active | 0.10.4 r2 | VAULT.1 | Retrieval changes are measured: proposals and the evaluation harness
 R-VIBE-001 | requirements | active | 0.2.0 r0 | VIBE.1 | Prototype initialization: arguments, dry run and refusals
 R-VIBE-002 | requirements | active | 0.2.0 r0 | VIBE.1 | Prototype initialization: branches, worktree and commits
 R-VIBE-003 | requirements | active | 0.2.0 r0 | VIBE.1 | Prototype manifest and documentation configuration

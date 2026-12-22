@@ -2,8 +2,8 @@
 id: R-VAULT-023
 title: Query ids and relevance feedback
 status: active
-version: 0.10.0
-rev: 1
+version: 0.10.4
+rev: 2
 page: VAULT.1
 slot: reqs
 order: 23
@@ -11,7 +11,7 @@ source: [F-VAULT-8]
 constrained_by: [A-VAULT-6]
 decisions: [ADR-VAULT-4]
 reverse_engineered: true
-hash: 0ad62be3867e
+hash: 7e932b6afbcd
 pins: [specification@0.7.1]
 ---
 
@@ -23,4 +23,4 @@ C5: `feedback` MUST be refused with exit 2 for a missing id, an id not in the lo
 C6: A `read` of a note MUST be recorded as a read, tied to the query named by `--query-id` or else to the same session's latest query of the last 60 minutes that returned the note, and MUST NOT count as feedback.
 C7: A created note MUST be recorded as a capture with its session, so that a query reported `--none` and followed in the same session within 120 minutes by a capture counts as a correct absence; `feedback backfill-captures` MUST record earlier captures from the event logs.
 C8: `feedback stats [--days N] [--by retrieval|command|keyword|store|ranking|day]` and `feedback recent [--limit N] [--days N]` MUST report from the query log (default 7 days, 50 rows), leaving out actors whose name starts with `test` unless `--include-tests`.
-C9: `feedback recent` MUST show each query's project scope (`project`, the ids given to `--project`) beside its keyword, and `feedback stats --by project` MUST group the queries by that scope, unscoped queries under `""`.
+C9: `feedback recent` MUST show each query's project scope (`project`, the ids given to `--project` as a list, `[]` when unscoped) beside its keyword, and `feedback stats --by project` MUST group the queries by that scope, several ids joined by commas and unscoped queries under `""`.
