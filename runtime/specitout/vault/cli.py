@@ -143,7 +143,7 @@ MAINTENANCE
 RETRIEVAL SIGNALS AND SWITCHES
   search/context results carry terms_matched (of `terms`); weak_match is set when no result covers
   more than one term of a several-term query (VP-9), and in hybrid when the best chunk similarity is
-  below the weak-match level and no full-text match covers every term (VP-3).
+  below the weak-match level, also beside a full-text match covering every term (VP-3).
   Vector floor and weak-match level are per model (arctic-embed-m 0.256 / 0.397 with key chunks, 0.245 /
   0.367 without; bge-small 0.60 / 0.70); an index can carry its own calibration
   (runtime/eval/calibrate_thresholds.py --write), used while it holds that model. VG_VECTOR_FLOOR /
@@ -153,7 +153,6 @@ RETRIEVAL SIGNALS AND SWITCHES
   Keys: VG_ENRICH=<file>|off [enrichment.file], default <index>-keys.jsonl beside the index.
   Experiments (environment, or the config key in brackets), measured with runtime/eval first:
   VG_FUSION=weighted [fusion]       hybrid lists weighted by their own confidence (VP-8)
-  VG_WEAK=similarity [weakMatch]    the old weak_match rule (similarity alone)
   VG_PHRASE_FIRST=1 [phraseFirst]   a capitalised multi-word name is tried as a phrase first
   VG_RERANK=1 [reranker.enabled]    a cross-encoder (ms-marco-MiniLM-L6-v2, setup_embedder.sh --reranker)
                                     re-orders the top 20 fused candidates of natural-language questions

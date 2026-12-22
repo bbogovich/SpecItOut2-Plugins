@@ -433,18 +433,16 @@ def _hybrid_seeds_one(db, term, opts, n_seeds):
         info["note"] += "; " + LATEST_ORDER
     if entities:
         info["note"] += f" + {len(entities)} note(s) named by the query"
-    if weak_mode(opts) == "combined":
-        # VP-3: low similarity alone also flags answerable questions; it is weak only when full text
-        # did not find a note covering every term either.
+    if top_sim < WEAK_MATCH:
+        # R-VAULT-014.C4 (#38, VP-3): weak by the best similarity alone, an all-terms full-text match
+        # included ("OS/2 Warp 4 Workplace Shell" matched every term at 0.33 and was absent). Until #38 an
+        # all-terms match was never weak (the "combined" rule, VG_WEAK); with it, combined and similarity
+        # became one rule and the switch went.
         fts_all = fts.get("match_mode") == "all terms" and bool(fts["results"])
-        if top_sim < WEAK_MATCH and not fts_all:
-            info["weak_match"] = True
-            info["note"] += (f"; best similarity {top_sim:.2f} and no full-text match covering every term"
-                             " — the vault may not hold this")
-    elif top_sim < WEAK_MATCH:
-        # Similarity alone cannot prove absence, but a low best score is the strongest signal there is.
         info["weak_match"] = True
-        info["note"] += f"; best similarity {top_sim:.2f} is below {WEAK_MATCH} — the vault may not hold this"
+        info["note"] += (f"; best similarity {top_sim:.2f} is below {WEAK_MATCH}"
+                         + (" although a full-text match covers every term" if fts_all else "")
+                         + " — the vault may not hold this")
     return out, info
 
 
@@ -557,16 +555,6 @@ def fusion_mode(opts) -> str:
     cfg = _opt(opts, "_cfg")
     v = os.environ.get("VG_FUSION") or (cfg.get("fusion") if isinstance(cfg, dict) else None) or "rrf"
     return "weighted" if str(v).lower() == "weighted" else "rrf"
-
-
-def weak_mode(opts) -> str:
-    """weak_match in hybrid: "combined" (the default, VP-3: best chunk below WEAK_MATCH and no all-terms
-    full-text match) or "similarity" (best chunk below WEAK_MATCH alone). Measured 2026-11-15 on 131
-    answerable + 16 absent questions: answerable flagged 16 → 5, absent flagged 8 → 8.
-    VG_WEAK or the configuration's `weakMatch` chooses."""
-    cfg = _opt(opts, "_cfg")
-    v = os.environ.get("VG_WEAK") or (cfg.get("weakMatch") if isinstance(cfg, dict) else None) or "combined"
-    return "similarity" if str(v).lower() == "similarity" else "combined"
 
 
 def context(db, term, opts=None):

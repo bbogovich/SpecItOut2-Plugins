@@ -7,8 +7,8 @@ met a toolchain the vault does not cover; a problem recurred; or a decision was 
 the code will not show. Not for common knowledge, things already captured, or routine changes.
 
 **Check first**: `sio-vault search "<key phrase>" --keyword <scope> --limit 5`; update an existing note
-rather than writing a near-duplicate. `weak_match` on the result means it is probably not recorded; report
-that check with `feedback <queryId> --absent` and capture. A write that returns `nearCopy` names a note that is very close: supersede or update it if
+rather than writing a near-duplicate. `weak_match` on the result (best similarity below the level
+`sio-vault vectors status` shows) means it is probably not recorded; report that check with `feedback <queryId> --absent` and capture. A write that returns `nearCopy` names a note that is very close: supersede or update it if
 yours restates it, link them with `extends` if yours adds to it.
 
 | Finding | Command |

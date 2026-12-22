@@ -20,7 +20,8 @@ list (about half the tokens); drop it only when you need the full graph.
   `left off`: the answer then lists the newest daily logs and notes about the subject first.
 - Read the summaries; open at most the top 1–3 notes, by the section each match names
   (`sio-vault read "<path>" --section "<section>"`). `retrieval.weak_match` means even the best match is
-  only loosely related: treat it as "probably not in the vault", check the summary, then derive and capture.
+  only loosely related (its similarity is below the model's weak-match level, which `sio-vault vectors status`
+  shows): treat it as "probably not in the vault", check the summary, then derive and capture.
   Prefer `confidence: verified`, and `memory` / `decision` notes; distrust `superseded` and `wrong`. A
   researched claim (a figure, version, benchmark or quote) without a cited source is unverified: check it
   before relying on it, and add the citation or correct the note when you do.

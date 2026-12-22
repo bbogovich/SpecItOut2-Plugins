@@ -63,7 +63,6 @@ from .query_context import (  # noqa: F401
     question_like,
     context_seeds,
     fusion_mode,
-    weak_mode,
     context,
 )
 from .query_graph import (  # noqa: F401
