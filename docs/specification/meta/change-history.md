@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.10.8 | 2026-12-21 | `VAULT.1` | As built (#38): weak_match beside an all-terms match (R-VAULT-014.C4), baseline calibration of the weak-match level (C12), policies name sio-vault vectors status (R-VAULT-002.C13) |
 | 0.10.7 | 2026-12-21 | `VAULT.1` | As built (#37): latest-result near-tie break by updated date (R-VAULT-010.C7); embedded text without figures and symbols, formula-dense chunks with heading and summary, hash over embedded text (R-VAULT-013.C12-C14) |
 | 0.10.6 | 2026-12-21 | `VAULT.1` | As built (#36): R-VAULT-007 full-text ranking — titles first, whole-token short names and numbers |
 | 0.10.5 | 2026-12-21 | `VAULT.1` | As built (#35): hybrid fusion guard beside an all-terms match (R-VAULT-014.C10, C11) |

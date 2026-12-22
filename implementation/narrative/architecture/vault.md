@@ -30,7 +30,7 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `SIO-Vault/scripts/vault_hook.py`, `hooks/hooks.json`, `policies/`, `skills/`, `agents/`, `bin/` | A-VAULT-7 | Session hooks, policies, skills, agents, launchers |
 | `SIO-Vault/native/vg-embed/main.swift`, `native/vg-embed-py/vg_embed.py`, `scripts/setup_embedder.sh` | A-VAULT-5 | The optional embedders and their installer |
 | `SIO-Vault/templates/vault-postgres/` | A-VAULT-2 | Docker template for the PostgreSQL store |
-| `runtime/eval/` (`make_dataset.py`, `run_eval.py`, `relational_eval.py`, `bootstrap.py`, `perf.py`, `capture_eval.py`, `stage_eval.py`, `project_eval.py` with their shared helper `eval_common.py`, calibration and enrichment helpers; `README.md`) | R-VAULT-028 | Retrieval and capture evaluation: a local-LLM test set built from the private vault, hit@k and MRR runs per method, paired bootstrap, latency. Not shipped in a plugin; its data lives outside the repository (`~/.specitout/eval`). `stage_eval.py` and `project_eval.py` share `eval_common.py` (judge loop with request, retry and qrels handling, `dcg`/`fmt`/`boot`, label and rows writing, report output) and keep their workers, judge prompts, `per_query` and metric lists apart; `enrich_questions.py` stays standalone (standard library only), so it keeps its own copy of the enrichment schema and cleaning. The baseline set (R-VAULT-030.C7–C8, #34): `make_baseline.py` freezes the queries whose latest feedback is useful or `--absent` into `~/.specitout/eval/baseline-<date>.jsonl` (never overwritten); `run_eval.py replay` re-runs them through the CLI as `agent:compare` with logging off and reports top-1 useful, recall@3 and weak-flag precision and recall, `--compare` against an earlier report. |
+| `runtime/eval/` (`make_dataset.py`, `run_eval.py`, `relational_eval.py`, `bootstrap.py`, `perf.py`, `capture_eval.py`, `stage_eval.py`, `project_eval.py` with their shared helper `eval_common.py`, calibration and enrichment helpers; `README.md`) | R-VAULT-028 | Retrieval and capture evaluation: a local-LLM test set built from the private vault, hit@k and MRR runs per method, paired bootstrap, latency. Not shipped in a plugin; its data lives outside the repository (`~/.specitout/eval`). `stage_eval.py` and `project_eval.py` share `eval_common.py` (judge loop with request, retry and qrels handling, `dcg`/`fmt`/`boot`, label and rows writing, report output) and keep their workers, judge prompts, `per_query` and metric lists apart; `enrich_questions.py` stays standalone (standard library only), so it keeps its own copy of the enrichment schema and cleaning. The baseline set (R-VAULT-030.C7–C8, #34): `make_baseline.py` freezes the queries whose latest feedback is useful or `--absent` into `~/.specitout/eval/baseline-<date>.jsonl` (never overwritten); `run_eval.py replay` re-runs them through the CLI as `agent:compare` with logging off and reports top-1 useful, recall@3 and weak-flag precision and recall, `--compare` against an earlier report. `calibrate_thresholds.py --baseline <set> [--write]` (R-VAULT-014.C12, #38) picks the weak-match level with the highest Youden's J on that set (absent = positive, lowest level on a tie) from each query's best chunk similarity under its recorded scope, and stores it in the index only with `--write`. |
 
 ## Key symbols
 
@@ -47,7 +47,7 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `_field_factor` | `query_search.py` | R-VAULT-007.C13 (#36): in the all-terms pass, the share of the title and headings holding the terms scales the bm25 score from `BODY_ONLY_FACTOR` (0.4) to 1.0, because FTS5's bm25 saturates the column-weighted frequency over the whole row and the C3 weights alone let a short body match win |
 | `whole_token` / `_fts_query` | `query_search.py`, `pgstore.tsquery` | R-VAULT-007.C15 (#36): a capitalised term of five or fewer characters, or a term with a digit, is a quoted phrase without `*` (Postgres: `<->`, no `:*`); `_terms_per_path` counts it the same way |
 | `_vector_list` | `query_search.py` | the vector candidates and the label `hybrid: full-text <ranking> + chunk vectors, …` that names the ranking; `HybridLabelTests` reads this module, and `query.py` holds no copy of the label |
-| `_hybrid_seeds_one` | `query_context.py` | full-text list (50) + vector list (300 hits, floor) fused by RRF k = 60; `_fusion_guard`; weak match; reranker |
+| `_hybrid_seeds_one` | `query_context.py` | full-text list (50) + vector list (300 hits, floor) fused by RRF k = 60; `_fusion_guard`; weak match when the best similarity is below the weak level, an all-terms match included (R-VAULT-014.C4, #38); reranker |
 | `_fusion_guard` | `query_context.py` | R-VAULT-014.C10–C11 (#35): beside an all-terms full-text match, drops vector-only candidates below the weak level; otherwise returns tiers that put candidates at or above it first (applied after the reranker too) |
 | `neighborhood` | `query_context.py` | best-first expansion, hop decay 0.6, `relates-to` cap 0.5, `--skip` (R-VAULT-009) |
 | `context` | `query_context.py` | recency branch for handoff questions, else hybrid seeds; expansion depth 1, limit 10; `next` |
@@ -112,8 +112,8 @@ touched paths, then the CLI records the capture and starts `enrich --auto` detac
 `ignoreDirs`, `memoryDir`, `dailyDir`, `inboxDir`, `projectsDir`, `maxFtsBytes`, `logs`, `monitor`, `logDb`,
 `analysisDir`, `embedder` (`command`, `model`, `enabled`, `vectorFloor`, `weakAt`, `queryPrefix`),
 `reranker`, `enrichment` (`file`, `url`, `models`, `workers`, `auto`, `allowRemote`), `chunking.prefix`,
-`contextFormat`, `ranking`, `fusion`, `weakMatch`, `phraseFirst`, `entityLinking`. Environment switches are
-listed in `sio-vault help` (`VG_*`); the experiments (`VG_FUSION`, `VG_WEAK`, `VG_PHRASE_FIRST`, `VG_RERANK`,
+`contextFormat`, `ranking`, `fusion`, `phraseFirst`, `entityLinking`. Environment switches are
+listed in `sio-vault help` (`VG_*`); the experiments (`VG_FUSION`, `VG_PHRASE_FIRST`, `VG_RERANK`,
 `VG_FTS_RANKING`, `VG_PG_*`) stay off by default until measured.
 
 ## Files written
@@ -160,6 +160,9 @@ hooks, the HTTP server's statuses and the watcher have none.
   arctic-embed-m).
 - A baseline set's `absent` label is what the vault held when the query ran; captures that followed answer many
   of them, so a replay on a later index shows a low weak-flag recall. Compare replays of one set with each other.
+- On `baseline-2026-12-21` the best chunk similarity does not separate absent from useful queries (medians 0.612
+  and 0.553, absent higher): the calibrated level (0.365) flags 4% of the absent queries, and the default stays
+  0.397 until the developer decides (#38).
 - Code comments cite R-VAULT-0nn numbers of the earlier specification (SRC-17), which this specification
   renumbered; the prose of each requirement names the earlier number it carries.
 
@@ -176,3 +179,4 @@ hooks, the HTTP server's statuses and the watcher have none.
 | 0.2.6 | 2026-12-21 | Hybrid fusion guard beside an all-terms match (#35) |
 | 0.2.7 | 2026-12-21 | Title and heading matches first, whole-token short names and numbers in full-text search (#36) |
 | 0.2.8 | 2026-12-21 | Latest-result tie-break; embedded text without figures and symbols, formula-dense chunks with heading and summary (#37) |
+| 0.2.9 | 2026-12-21 | `weak_match` also beside an all-terms match, `VG_WEAK` and `weakMatch` removed; `calibrate_thresholds.py --baseline` calibrates the weak-match level on the baseline set (#38) |

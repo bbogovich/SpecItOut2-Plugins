@@ -228,7 +228,7 @@ R-REF-003 | requirements | active | 0.2.0 r0 | REF.1 | Searching sections
 R-REF-004 | requirements | active | 0.2.0 r0 | REF.1 | Catalog, contents and reading
 R-REF-005 | requirements | active | 0.2.0 r0 | REF.1 | Output, statistics and summaries
 R-VAULT-001 | requirements | active | 0.2.0 r0 | VAULT.1 | Session-start context and the end-of-turn nudge
-R-VAULT-002 | requirements | active | 0.10.0 r4 | VAULT.1 | Policies, skills and agents
+R-VAULT-002 | requirements | active | 0.10.8 r5 | VAULT.1 | Policies, skills and agents
 R-VAULT-003 | requirements | active | 0.2.0 r0 | VAULT.1 | Every command prints one JSON object
 R-VAULT-004 | requirements | active | 0.2.0 r0 | VAULT.1 | Note format and the closed relation vocabulary
 R-VAULT-005 | requirements | active | 0.10.0 r1 | VAULT.1 | The index is derived, and incremental
@@ -240,7 +240,7 @@ R-VAULT-010 | requirements | active | 0.10.7 r2 | VAULT.1 | Handoff questions, b
 R-VAULT-011 | requirements | active | 0.2.0 r0 | VAULT.1 | Paths and routes between notes
 R-VAULT-012 | requirements | active | 0.2.0 r0 | VAULT.1 | Note text is returned as fenced, untrusted data
 R-VAULT-013 | requirements | active | 0.10.7 r2 | VAULT.1 | Chunk vectors and the optional embedder
-R-VAULT-014 | requirements | active | 0.10.5 r2 | VAULT.1 | Hybrid seeds and the weak-match signal
+R-VAULT-014 | requirements | active | 0.10.8 r3 | VAULT.1 | Hybrid seeds and the weak-match signal
 R-VAULT-015 | requirements | active | 0.2.0 r0 | VAULT.1 | Enrichment keys from a local model
 R-VAULT-016 | requirements | active | 0.10.0 r1 | VAULT.1 | Capture writes and indexes in one operation
 R-VAULT-017 | requirements | active | 0.2.0 r0 | VAULT.1 | Links are checked and reciprocated on write
