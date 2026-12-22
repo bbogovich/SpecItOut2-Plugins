@@ -15,7 +15,8 @@ from .query_util import (
     HOP_DECAY, _cfg_of, _opt, _split_paths, js_slice_end, normalise_keywords, safe_json,
 )
 from .query_search import (
-    HUB_HINT, LOG_ONLY, _Scope, _WORD, _eligible_paths, _found_in, _rows_by_path, _vector_list, query_terms, recency_question, recency_search, search, unknown_keyword_error,
+    HUB_HINT, LOG_ONLY, _Scope, _WORD, _eligible_paths, _found_in, _rows_by_path, _vector_list, LATEST_ORDER, latest_first, latest_question, query_terms, recency_question, recency_search, search,
+    unknown_keyword_error,
 )
 from .query_read import (
     _title_of, resolve_path,
@@ -301,7 +302,10 @@ def _hybrid_seeds(db, term, opts, n_seeds):
         for rank, r in enumerate(res.get("results") or []):
             score[r["path"]] = score.get(r["path"], 0.0) + 1.0 / (RRF_K + rank + 1)
             first.setdefault(r["path"], r)
-    ranked = sorted(score, key=lambda p: -score[p])[:n_seeds]
+    ranked = sorted(score, key=lambda p: -score[p])
+    if latest_question(term):   # R-VAULT-010.C7 over the fused phrasings too
+        ranked = latest_first(ranked, score.get, lambda p: first[p].get("type"), lambda p: first[p].get("updated"))
+    ranked = ranked[:n_seeds]
     out = dict(primary)
     out["results"] = [first[p] for p in ranked]
     out["count"] = len(out["results"])
@@ -320,7 +324,7 @@ def _hybrid_seeds_one(db, term, opts, n_seeds):
     from .vectors import RRF_K, thresholds
     levels = thresholds(db, _cfg_of(opts))   # per index and model; see vectors.thresholds
     VECTOR_FLOOR, WEAK_MATCH = levels["floor"], levels["weak"]
-    fts = search(db, term, {**opts, "limit": max(FUSE_DEPTH, n_seeds)})
+    fts = search(db, term, {**opts, "limit": max(FUSE_DEPTH, n_seeds), "latestOrder": False})
     if "error" in fts:
         return fts, None
     want = js_str(_opt(opts, "retrieval") or "hybrid").lower()   # text | vector | hybrid
@@ -332,7 +336,10 @@ def _hybrid_seeds_one(db, term, opts, n_seeds):
         return {**fts, "results": [], "count": 0, "hint": mode}, {"mode": "vector", "note": mode}
     if vec is None:
         out = dict(fts)
-        out["results"] = fts["results"][:n_seeds]
+        if _opt(opts, "latestOrder") is not False:
+            from .query_search import apply_latest
+            out = apply_latest(out, term)
+        out["results"] = out["results"][:n_seeds]
         out["count"] = len(out["results"])
         out[LOG_ONLY] = {**fts.get(LOG_ONLY, {}), "matchesReturned": out["count"]}
         info = {"mode": "full-text", "note": mode}
@@ -373,10 +380,26 @@ def _hybrid_seeds_one(db, term, opts, n_seeds):
     tier = _fusion_guard(fused, fts if want != "vector" else None, by_fts, vec_info, set(entities), WEAK_MATCH)
     # VP-8 (weighted only): ties broken by how many query terms a note covers.
     cover_of = {r["path"]: r.get("terms_matched", 0) for r in fts_list} if weighted else {}
-    order = sorted(fused, key=lambda p: (tier.get(p, 0), -fused[p], -cover_of.get(p, 0), collation_key(p)))[:n_seeds]
+    order = sorted(fused, key=lambda p: (tier.get(p, 0), -fused[p], -cover_of.get(p, 0), collation_key(p)))
+    latest = None
+    if latest_question(term):
+        # R-VAULT-010.C7 (#37): near-ties within a tier, newest first, before the seeds are cut.
+        meta = _rows_by_path(db, [p for p in order if p not in by_fts])
+        def _field(p, key, col):
+            r = by_fts.get(p)
+            if r is not None:
+                return r.get(key)
+            m = meta.get(p)
+            return (m[col] or "")[:10] if m and col == "updated_at" else (m[col] if m else None)
+        before = order[:n_seeds]
+        order = latest_first(order, fused.get, lambda p: _field(p, "type", "type"),
+                             lambda p: _field(p, "updated", "updated_at"), group=lambda p: tier.get(p, 0))
+        latest = {"order": LATEST_ORDER, "moved": sum(1 for a, b in zip(before, order) if a != b)}
+    order = order[:n_seeds]
     reranked = _rerank(db, term, opts, fused, cover_of, vec_info, n_seeds)
     if reranked is not None:
         order = sorted(reranked, key=lambda p: tier.get(p, 0))   # stable: the reranker's order within a tier
+        latest = None                                             # the reranker's order stands
     missing = [p for p in order if p not in by_fts]
     rows = _rows_by_path(db, missing)
     results = []
@@ -405,6 +428,9 @@ def _hybrid_seeds_one(db, term, opts, n_seeds):
     info = {"mode": "vector" if want == "vector" else "hybrid",
             "note": mode if want != "vector" else "vector only: notes ranked by best-chunk similarity",
             "best_similarity": round_to(top_sim)}
+    if latest:
+        out["recency"] = latest
+        info["note"] += "; " + LATEST_ORDER
     if entities:
         info["note"] += f" + {len(entities)} note(s) named by the query"
     if weak_mode(opts) == "combined":
@@ -585,6 +611,7 @@ def context(db, term, opts=None):
         # they may share one word with the question (SpecItOut#52).
         "match_mode": hits["match_mode"],
         "retrieval": retrieval,
+        **({"recency": hits["recency"]} if hits.get("recency") else {}),
         "matches": hits["results"],
         "graph": {
             "node_count": graph.get("node_count", UNDEF),

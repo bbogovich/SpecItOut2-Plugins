@@ -212,6 +212,7 @@ def record_keys(db) -> None:
     from .db import set_meta
     k = _CHUNK.get("keys")
     set_meta(db, KEYS_META, _CHUNK["keys_path"] if k else "")
+    set_meta(db, EMBED_RULE_META, EMBED_RULE)
 
 
 def load_keys(path: str) -> dict:
@@ -301,7 +302,7 @@ def chunk_note(title: str, keywords: list, body: str, path: str | None = None) -
         if head and trail and mode in ("lead", "summary"):
             head = trail + " > " + head
         parts = [prefix] + ([head] if head else []) + ([text] if text else [])
-        out.append({"heading": heading, "text": "\n".join(parts)})
+        out.append({"heading": heading, "text": "\n".join(parts), "_head": head, "_section": text})
     if not out:
         out.append({"heading": "", "text": prefix})
     if keys:
@@ -311,10 +312,76 @@ def chunk_note(title: str, keywords: list, body: str, path: str | None = None) -
         extra = list(keys.get("queries") or []) + list(keys.get("aliases") or [])
         if extra:
             out.append({"heading": KEY_HEADING, "text": base + "\n" + "; ".join(extra), "key": True})
+    summary = None
+    for c in out:
+        if c.get("key"):
+            c["embed"] = embed_text(c["text"])
+            continue
+        section = c.pop("_section", "")
+        if formula_dense(section):
+            if summary is None:
+                summary = ((keys or {}).get("summary") or "").strip() or _note_summary(body)
+            pre = [prefix] + ([c["_head"]] if c.get("_head") else []) + ([summary] if summary and summary not in prefix else [])
+            c["embed"] = embed_text("\n".join(pre + ([section] if section else [])))
+            c["dense"] = True
+        else:
+            c["embed"] = embed_text(c["text"])
+        c.pop("_head", None)
     for i, c in enumerate(out):
         c["idx"] = i
-        c["hash"] = hashlib.sha1(c["text"].encode("utf-8", errors="surrogatepass")).hexdigest()[:16]
+        # R-VAULT-013.C14: the hash is of the text the embedder is given, so a change to that text (the
+        # note's, or the rule's) invalidates the vector and the next pass re-embeds the chunk.
+        c["hash"] = hashlib.sha1(c["embed"].encode("utf-8", errors="surrogatepass")).hexdigest()[:16]
     return out
+
+
+# R-VAULT-013.C12-C14 (#37, VP-31, VP-34): what the embedder is given. Figures and symbols (`0.397`, `±15`,
+# `@3`, `→`) carry little meaning for the model and drew unrelated neighbours; they are left out of the embedded
+# text (the note, its full-text row and the stored chunk rows are unchanged). A section made mostly of them
+# (more than FORMULA_DENSE of its tokens) is embedded behind its heading and the note's summary instead.
+EMBED_RULE = "strip-symbols-1"     # bump when embed_text / formula_dense change: the next whole-vault pass re-chunks
+EMBED_RULE_META = "embed_text_rule"
+FORMULA_DENSE = 0.40
+_WRAP = "*_`'\"()[]{},;:!?“”‘’"
+_UNITS = frozenset("""ms s sec secs min mins h hr hrs d k m x b kb mb gb tb kib mib gib px pt em rem fps hz khz mhz ghz
+tok toks µs us ns""".split())
+_UNIT_TOKEN = re.compile(r"[^\w]*\d[\d.,]*([a-zµ%]+)\W*", re.I)
+_STRUCTURAL = re.compile(r"[-*+|#>:_]+|={3,}|\d+[.)]")
+_OPERATOR = re.compile(r"[=^±×÷→←↔⇒⇐≤≥≈≠∑√∞@]")
+
+
+def _symbolic(token: str) -> bool:
+    """A token made only of digits, units, operators and symbols (no word in it)."""
+    core = token.strip(_WRAP)
+    if not any(ch.isalpha() for ch in core):
+        return True
+    m = _UNIT_TOKEN.fullmatch(core)
+    return bool(m) and m.group(1).lower() in _UNITS
+
+
+def embed_text(text: str) -> str:
+    """The chunk text as the embedder gets it: symbolic tokens left out, lines that held only them dropped."""
+    lines = []
+    for line in text.splitlines():
+        kept = [t for t in line.split() if not _symbolic(t)]
+        if kept:
+            lines.append(" ".join(kept))
+    return "\n".join(lines)
+
+
+def formula_dense(text: str) -> bool:
+    """More than FORMULA_DENSE of the section's tokens are formula or symbol tokens (markdown structure —
+    bullets, table pipes, rules, list numbers — counts as neither)."""
+    toks = [t for t in text.split() if not _STRUCTURAL.fullmatch(t)]
+    if not toks:
+        return False
+    formula = sum(1 for t in toks if _symbolic(t) or _OPERATOR.search(t))
+    return formula / len(toks) > FORMULA_DENSE
+
+
+def _note_summary(body: str) -> str:
+    from .indexer import _first_meaningful_line   # the index's `summary` column
+    return _first_meaningful_line(body)
 
 
 def keys_fts_text(path: str | None) -> str:
@@ -561,7 +628,7 @@ def write_chunks(db, path: str, chunks: list[dict], embedder: Embedder | None) -
     vecs: dict = {}
     if need and embedder is not None and embedder.available:
         try:
-            for c, v in zip(need, embedder.embed([c["text"] for c in need])):
+            for c, v in zip(need, embedder.embed([c["embed"] for c in need])):
                 vecs[c["hash"]] = v
         except EmbedderUnavailable:
             pass
@@ -634,7 +701,7 @@ def backfill(db, embedder: Embedder, batch: int = 256, progress=None) -> dict:
             chunks = _rechunk(db, path)
             for c in chunks:
                 if c["idx"] in by_path[path]:
-                    texts.append(c["text"])
+                    texts.append(c["embed"])
                     keys.append((path, c["idx"], c["hash"]))
         if not texts:
             break
@@ -739,7 +806,7 @@ def similar_to_draft(cfg: dict, contents: str, exclude=(), k: int = 5, embedder:
         fm = parsed["frontmatter"]
         kws = fm.get("keywords") if isinstance(fm.get("keywords"), list) else []
         chunks = chunk_note(str(fm.get("title") or ""), kws, parsed["body"])
-        vec = mean_unit([unpack(v) for v in emb.embed([c["text"] for c in chunks])])
+        vec = mean_unit([unpack(v) for v in emb.embed([c["embed"] for c in chunks])])
         from .db import store_kind, open_db
         if store_kind() == "postgres":
             from .pgstore import note_hits

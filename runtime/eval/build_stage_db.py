@@ -50,7 +50,7 @@ def main():
         for c in V.chunk_note(n["title"], json.loads(n["keywords"] or "[]"), body, p):
             rows.append((p, c["idx"], c["heading"], c["hash"], c.get("key", False)))
             if c["hash"] not in reuse:
-                texts[c["hash"]] = c["text"]
+                texts[c["hash"]] = c.get("embed", c["text"])
     t_chunk = time.time()
     emb = V.Embedder({}, {"command": os.path.expanduser("~/.specitout/bin/vg-embed"), "model": model_dir, "enabled": True})
     hashes = list(texts)

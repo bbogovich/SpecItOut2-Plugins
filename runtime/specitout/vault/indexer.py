@@ -48,6 +48,10 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
     keys_now = vectors._CHUNK["keys_path"] if vectors._CHUNK.get("keys") else ""
     if not paths and (get_meta(db, vectors.KEYS_META) or "") != keys_now:
         full = True
+    # R-VAULT-013.C14 (#37): a new embedded-text rule re-chunks every note once; chunks whose embedded text
+    # changed get a new hash, lose their vector and are re-embedded, the others keep theirs.
+    if not paths and (get_meta(db, vectors.EMBED_RULE_META) or "") != vectors.EMBED_RULE:
+        full = True
     vec_sum = {"embedded": 0, "pending_written": 0}
 
     if paths:

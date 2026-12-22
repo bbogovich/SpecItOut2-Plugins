@@ -148,6 +148,8 @@ def search(db, term, opts=None):
     # For the query log only; the CLI and vg serve strip it before output (LOG_ONLY).
     result[LOG_ONLY] = {"matchesTotal": total, "matchesReturned": result["count"]}
     result["ranking"] = ranking
+    if _opt(opts, "latestOrder") is not False:
+        apply_latest(result, term)
     if not result["results"] and scope.projects:
         hint = empty_project_hint(db, scope.projects)   # VP-13
         if hint:
@@ -247,6 +249,55 @@ def recency_search(db, term, opts, limit=None):
     out["hint"] = ("A handoff question: the newest notes and daily logs about the subject come first. Read the top "
                    "daily log entry and any re-entry note before anything older.")
     out[LOG_ONLY] = {**res.get(LOG_ONLY, {}), "matchesReturned": len(rows)}
+    return out
+
+
+# R-VAULT-010.C7 (#37, VP-28): "what did the latest measurement show?" returned older evaluation notes first, the
+# newest scoring within a few percent of them. A latest-result question breaks such near-ties by date instead.
+_LATEST = re.compile(r"\b(?:latest|newest|most\s+recent|current)\b", re.I)
+NEAR_TIE = 0.10
+LATEST_ORDER = (f"latest-result question: near-ties (scores within {round(NEAR_TIE * 100)}%) between notes of the "
+                "same type broken by `updated`, newest first")
+
+
+def latest_question(term) -> bool:
+    return bool(_LATEST.search(js_str(term)))
+
+
+def latest_first(items: list, score, kind, updated, group=None) -> list:
+    """Reorder near-ties by date. Walking down the ranked list, a run of items scoring within NEAR_TIE of the
+    run's first (and in the same `group`, when given) is a near-tie; within it the places held by notes of one
+    type are refilled with those notes newest first (stable otherwise)."""
+    items = list(items)
+    i = 0
+    while i < len(items):
+        lead = score(items[i]) or 0
+        j = i + 1
+        while j < len(items) and (score(items[j]) or 0) >= lead * (1 - NEAR_TIE) - 1e-9 \
+                and (group is None or group(items[j]) == group(items[i])):
+            j += 1
+        if j - i > 1:
+            run = items[i:j]
+            by_type: dict = {}
+            for k, it in enumerate(run):
+                by_type.setdefault(kind(it) or "", []).append(k)
+            for places in by_type.values():
+                if len(places) > 1:
+                    ordered = sorted((run[k] for k in places), key=lambda it: js_str(updated(it) or ""), reverse=True)
+                    for k, it in zip(places, ordered):
+                        items[i + k] = it
+        i = j
+    return items
+
+
+def apply_latest(out: dict, term) -> dict:
+    """search(): a latest-result question reorders its results' near-ties by date and says so in `recency`."""
+    if not latest_question(term) or not out.get("results"):
+        return out
+    before = [r["path"] for r in out["results"]]
+    rows = latest_first(out["results"], lambda r: r.get("score"), lambda r: r.get("type"), lambda r: r.get("updated"))
+    out["results"] = rows
+    out["recency"] = {"order": LATEST_ORDER, "moved": sum(1 for a, r in zip(before, rows) if a != r["path"])}
     return out
 
 
