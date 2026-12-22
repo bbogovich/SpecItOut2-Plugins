@@ -2,7 +2,7 @@
 title: "SIO-Vault knowledge vault"
 impl_version: 0.1.0
 status: draft
-updated: 2026-12-21
+updated: 2026-12-22
 page_id: IMPL.VAULT
 ---
 
@@ -42,7 +42,11 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `index_vault(cfg, full, paths, embedder, backfill)` | `indexer.py` | one transaction per note; whole-vault pass removes vanished notes and runs the vector catch-up |
 | `resolve_link(target, source, name_index)` | `indexer.py` | relative, path, suffix, file name, longest shared folder prefix (R-VAULT-004.C7) |
 | `RELATIONS`, `LEGACY_RELS`, `is_hub` | `semantics.py` | closed vocabulary with weight, inverse, group; hub rule (R-VAULT-008.C1) |
-| `_Scope` | `query_search.py` | exclusions, daily logs, keyword scope, hubs skipped (reported in `hubs_skipped`) |
+| `_Scope` | `query_search.py` | exclusions, daily logs, keyword scope, hubs skipped (reported in `hubs_skipped`); project scope: the named projects and, unless `projectStrict`, the ones they follow (R-VAULT-022.C9, #40) |
+| `with_scope_notes` | `query_search.py` | R-VAULT-022.C9, R-VAULT-006.C10 (#40): adds the answer's `scope` block (`projects`, `projects_followed`, `strict`) to `search` and `context` answers, and to those and `neighborhood` and `route` the `warning` for a carried `--keyword` that is also a project id |
+| `load_inventory`, `followed`, `scope_with_followed` | `projects.py` | the inventory table read by its header's column names, with the optional `predecessor` and `related` columns; one step of followed projects, resolved through aliases (R-VAULT-022.C9, #40) |
+| `keyword_project_warning`, `unregistered_projects` | `projects.py` | R-VAULT-006.C10: a keyword carried in the projects table or named by the inventory; R-VAULT-022.C10: `doctor`'s `unregistered_projects` (id, note count, three sample paths), ids the inventory does not define as a project id (#40) |
+| `recency_search`, `_mentions`, `mention_pattern` | `query_search.py`, `projects.py` | handoff answers; under `--project` the subject holds the named projects (not followed ones) and a daily log stays only when its text names one of them by id, name or alias, `-`, `_`, `.` and a space matching each other (R-VAULT-010.C8, #40) |
 | `search` / `_search_pass` | `query_search.py` | bm25 AND then OR (or coverage), tag rows, exact file name, score factors (R-VAULT-007) |
 | `_field_factor` | `query_search.py` | R-VAULT-007.C13 (#36): in the all-terms pass, the share of the title and headings holding the terms scales the bm25 score from `BODY_ONLY_FACTOR` (0.4) to 1.0, because FTS5's bm25 saturates the column-weighted frequency over the whole row and the C3 weights alone let a short body match win |
 | `whole_token` / `_fts_query` | `query_search.py`, `pgstore.tsquery` | R-VAULT-007.C15 (#36): a capitalised term of five or fewer characters, or a term with a digit, is a quoted phrase without `*` (Postgres: `<->`, no `:*`); `_terms_per_path` counts it the same way |
@@ -149,7 +153,9 @@ hooks, the HTTP server's statuses and the watcher have none.
 ## Known debt
 
 - `sio-vault serve` passes no configuration into the query options, so `/context` runs full-text only (no
-  vector list, no project alias resolution) and assigns no `queryId` (R-VAULT-028).
+  vector list, no project alias resolution or followed projects) and assigns no `queryId` (R-VAULT-028).
+- `context --brief` prints neither the `scope` block nor the keyword-is-a-project `warning` (R-VAULT-010.C3 lists
+  the brief fields).
 - `sio-vault serve` and `sio-vault config` return the whole effective configuration, including the `tokens`
   object (forge API tokens) when one is set.
 - The watcher runs a whole-vault pass only when a batch indexed and skipped nothing, so a deletion batched with
@@ -180,3 +186,4 @@ hooks, the HTTP server's statuses and the watcher have none.
 | 0.2.7 | 2026-12-21 | Title and heading matches first, whole-token short names and numbers in full-text search (#36) |
 | 0.2.8 | 2026-12-21 | Latest-result tie-break; embedded text without figures and symbols, formula-dense chunks with heading and summary (#37) |
 | 0.2.9 | 2026-12-21 | `weak_match` also beside an all-terms match, `VG_WEAK` and `weakMatch` removed; `calibrate_thresholds.py --baseline` calibrates the weak-match level on the baseline set (#38) |
+| 0.2.10 | 2026-12-22 | Followed predecessor and related projects, `--project-strict`, `doctor` `unregistered_projects`, the keyword-is-a-project warning, project handoffs list only logs naming the project (#40) |

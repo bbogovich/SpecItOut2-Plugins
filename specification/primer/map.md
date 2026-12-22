@@ -232,11 +232,11 @@ R-VAULT-002 | requirements | active | 0.10.8 r5 | VAULT.1 | Policies, skills and
 R-VAULT-003 | requirements | active | 0.2.0 r0 | VAULT.1 | Every command prints one JSON object
 R-VAULT-004 | requirements | active | 0.2.0 r0 | VAULT.1 | Note format and the closed relation vocabulary
 R-VAULT-005 | requirements | active | 0.10.0 r1 | VAULT.1 | The index is derived, and incremental
-R-VAULT-006 | requirements | active | 0.10.0 r1 | VAULT.1 | Keyword and project scopes narrow; they never boost
+R-VAULT-006 | requirements | active | 0.10.9 r2 | VAULT.1 | Keyword and project scopes narrow; they never boost
 R-VAULT-007 | requirements | active | 0.10.6 r2 | VAULT.1 | Full-text ranking
 R-VAULT-008 | requirements | active | 0.2.0 r0 | VAULT.1 | Hubs, exclusions, daily logs and stale notes are left out
 R-VAULT-009 | requirements | active | 0.2.0 r0 | VAULT.1 | Graph expansion and the context answer
-R-VAULT-010 | requirements | active | 0.10.7 r2 | VAULT.1 | Handoff questions, brief answers and alternative phrasings
+R-VAULT-010 | requirements | active | 0.10.9 r4 | VAULT.1 | Handoff questions, brief answers and alternative phrasings
 R-VAULT-011 | requirements | active | 0.2.0 r0 | VAULT.1 | Paths and routes between notes
 R-VAULT-012 | requirements | active | 0.2.0 r0 | VAULT.1 | Note text is returned as fenced, untrusted data
 R-VAULT-013 | requirements | active | 0.10.7 r2 | VAULT.1 | Chunk vectors and the optional embedder
@@ -248,7 +248,7 @@ R-VAULT-018 | requirements | active | 0.2.0 r0 | VAULT.1 | Read-only areas are n
 R-VAULT-019 | requirements | active | 0.2.0 r0 | VAULT.1 | Near-copies are refused and corrections supersede
 R-VAULT-020 | requirements | active | 0.2.0 r0 | VAULT.1 | Editing a note and its keywords in place
 R-VAULT-021 | requirements | active | 0.2.0 r0 | VAULT.1 | Moving, deleting, merging and renaming terms
-R-VAULT-022 | requirements | active | 0.10.0 r1 | VAULT.1 | Projects: inventory, scope, inference and backfill
+R-VAULT-022 | requirements | active | 0.10.9 r2 | VAULT.1 | Projects: inventory, scope, inference and backfill
 R-VAULT-023 | requirements | active | 0.10.4 r2 | VAULT.1 | Query ids and relevance feedback
 R-VAULT-024 | requirements | active | 0.2.0 r0 | VAULT.1 | The daily event log and publishing to the app
 R-VAULT-025 | requirements | active | 0.10.4 r2 | VAULT.1 | The curation report and the curator

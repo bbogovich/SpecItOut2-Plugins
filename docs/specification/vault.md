@@ -1,6 +1,6 @@
 ---
 title: "SIO-Vault knowledge vault"
-spec_version: 0.10.8
+spec_version: 0.10.9
 status: draft
 updated: 2026-12-21
 page_id: VAULT.1
@@ -331,6 +331,12 @@ New in this specification.
 
 Project scope missed a subject's core notes filed under a predecessor or related project (VP-37) or under an id the inventory does not register (VP-41); notes tagged with a project id were invisible to `--project` (VP-33). Inbox notes without keywords or projects drop out of every scoped query (VP-7, VP-40: a keyword-less QuickXplain note missed by `--keyword cad`); the backfill proposes, the developer reviews the plan, and only then is it applied.
 
+Followed projects are read from two optional columns of the inventory table, by their header names; for example
+`| id | name | aliases | description | predecessor | related |` with the row
+`| specitout | SpecItOut | sio-plugins | … | sio-legacy | vibeitout |` makes `--project specitout` also reach the
+notes of `sio-legacy` and `vibeitout`, reported in `scope.projects_followed`. Only one step is followed, so a chain of
+predecessors does not widen the scope without limit.
+
 ---
 
 ### R-VAULT-023 — Query ids and relevance feedback
@@ -425,6 +431,7 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 
 | Version | Date | Change |
 |---|---|---|
+| 0.10.9 | 2026-12-21 | as built (#40): followed projects (one step, scope.projects/projects_followed), unregistered_projects in doctor, keyword-is-project warning and project handoff daily-log tests named; as built (#40): a brief context answer keeps the answer's scope and warning |
 | 0.10.8 | 2026-12-21 | as built (#38): weak_match by the best similarity alone, an all-terms match included (R-VAULT-014.C4), VG_WEAK removed; calibrate_thresholds.py --baseline (C12, level 0.365 measured, default kept at 0.397 pending the developer); policies name sio-vault vectors status instead of a level (R-VAULT-002.C13) |
 | 0.10.7 | 2026-12-21 | as built (#37): latest-result tie-break in search and hybrid context, within a fusion tier; embedded text without symbol tokens, formula-dense chunks behind heading and summary, hash over the embedded text with a rule version; TC-4 and TC-6 name their tests |
 | 0.10.6 | 2026-12-21 | as built (#36): C1 names the whole-token exception of C15; TC-5 names the tests of C13-C15; prose says why field weights alone did not rank titles first |
@@ -435,6 +442,7 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.10.8 | 2026-12-21 | as built (#38): weak_match by the best similarity alone, an all-terms match included (R-VAULT-014.C4), VG_WEAK removed; calibrate_thresholds.py --baseline (C12, level 0.365 measured, default kept at 0.397 pending the developer); policies name sio-vault vectors status instead of a level (R-VAULT-002.C13) |
 | 0.10.7 | 2026-12-21 | as built (#37): latest-result tie-break in search and hybrid context, within a fusion tier; embedded text without symbol tokens, formula-dense chunks behind heading and summary, hash over the embedded text with a rule version; TC-4 and TC-6 name their tests |
 | 0.10.6 | 2026-12-21 | as built (#36): C1 names the whole-token exception of C15; TC-5 names the tests of C13-C15; prose says why field weights alone did not rank titles first |
 | 0.10.5 | 2026-12-21 | as built (#35): vector-only seeds below the weak level dropped beside an all-terms match (entity-named notes excepted); strong candidates first when none covers every term; TC-5 names the tests |

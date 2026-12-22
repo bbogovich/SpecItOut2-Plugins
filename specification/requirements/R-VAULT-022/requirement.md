@@ -2,15 +2,15 @@
 id: R-VAULT-022
 title: "Projects: inventory, scope, inference and backfill"
 status: active
-version: 0.10.0
-rev: 1
+version: 0.10.9
+rev: 2
 page: VAULT.1
 slot: reqs
 order: 22
 source: [F-VAULT-7]
 constrained_by: [A-VAULT-2, A-VAULT-4]
 reverse_engineered: true
-hash: b6a38e1032bd
+hash: 9ccb7b34df9f
 ---
 
 C1: The indexer MUST take a note's projects, as slugs, from its `projects:` list, else its legacy `project:` value, else the folder it is filed under (`<projectsDir>/<X>/…` or `<memoryDir>/<x>/…`), and store them in the `projects` table and in `nodes.projects`.
@@ -21,7 +21,7 @@ C5: `sio-vault projects backfill [--out FILE]` MUST write no note and return, fo
 C6: `sio-vault projects backfill --apply FILE` MUST write `projects:` from the reviewed plan, drop the legacy `project:` unless an entry sets `dropLegacy` false, skip missing, read-only, unchanged and front-matter-less notes with the reason, and re-index what it wrote.
 C7: `sio-vault doctor` MUST count and sample the inbox notes without a project.
 C8: An index from before the `projects` column MUST have its projects derived once from the stored `project` value and folder, so unchanged notes need no re-index.
-C9: The inventory MAY name, for a project, `predecessor` and `related` project ids (columns of its table); `--project <id>` MUST then also keep seeds from those projects, list them in `scope.projects_followed`, and `--project-strict` MUST scope to the named projects alone.
+C9: The inventory MAY name, for a project, `predecessor` and `related` project ids (columns of its table, read by the header's names); `--project <id>` MUST then also keep seeds from those projects (one step, not their own predecessors or related projects), list the named projects in `scope.projects` and those followed in `scope.projects_followed`, and `--project-strict` MUST scope to the named projects alone.
 C10: `sio-vault doctor` MUST report each project id that notes carry and the inventory does not define (`unregistered_projects`), with its note count and up to three sample paths.
 C11: Without a `projects:` or legacy `project:` value, the indexer MUST take as projects the note's tags that are inventory ids, before the folder.
 C12: `sio-vault keywords backfill [--out FILE]` MUST write no note and return, for every note under the inbox without keywords or without projects, the proposed keywords (from its projects' most used keywords and its link targets' keywords) and projects (from its link targets), with the reasons.

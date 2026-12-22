@@ -2,15 +2,15 @@
 id: R-VAULT-006
 title: Keyword and project scopes narrow; they never boost
 status: active
-version: 0.10.0
-rev: 1
+version: 0.10.9
+rev: 2
 page: VAULT.1
 slot: reqs
 order: 6
 source: [F-VAULT-3, F-VAULT-7]
 constrained_by: [A-VAULT-3]
 reverse_engineered: true
-hash: fd658eb33571
+hash: 02ca572f7c1b
 pins: [specification@0.7.1]
 ---
 
