@@ -6,3 +6,5 @@ Migrated from R-VAULT-027 and R-VAULT-043 of the earlier specification (SRC-17).
 model's published files and share one tokenizer, but no automated parity check exists in the suite.
 
 Figures and symbols carry little meaning for the embedder and drew unrelated vector neighbours (VP-31), while formula-dense notes ranked below thinner notes for their own topic (VP-34).
+
+Only the embedder's input changes: full-text search still matches `0.397` or `hit@1`, and reading a note returns it as written. Because the hash is over the embedded text, a chunk the rule leaves as it was keeps its vector when the rule changes.

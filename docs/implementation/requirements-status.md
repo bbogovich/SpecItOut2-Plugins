@@ -4,7 +4,7 @@
 
 Specification .. A requirement is **outdated** when the specification changed it after the version recorded here; `vio-docs ledger diff <ID>` shows the clauses to apply.
 
-## Changes pending (21)
+## Changes pending (19)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -17,8 +17,6 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VAULT-002 | Policies, skills and agents | 0.5.0 | 0.10.0 | 2026-12-14 | #10 |
 | R-VAULT-005 | The index is derived, and incremental | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-006 | Keyword and project scopes narrow; they never boost | 0.2.0 | 0.10.0 | 2026-11-29 |  |
-| R-VAULT-010 | Handoff questions, brief answers and alternative phrasings | 0.2.0 | 0.10.0 | 2026-11-29 |  |
-| R-VAULT-013 | Chunk vectors and the optional embedder | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-016 | Capture writes and indexes in one operation | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-022 | Projects: inventory, scope, inference and backfill | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-023 | Query ids and relevance feedback | 0.10.0 | 0.10.4 | 2026-12-21 | #34 |
@@ -30,7 +28,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VIBE-015 | Health: document and process signals | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
 | R-VIBE-025 | Health: screens without a mockup | 0.8.0 | 0.10.3 | 2026-12-20 | #31 |
 
-## Implemented (151)
+## Implemented (153)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -150,8 +148,10 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VAULT-007 | Full-text ranking | 0.10.6 | 0.10.6 | 2026-12-21 | #36 |
 | R-VAULT-008 | Hubs, exclusions, daily logs and stale notes are left out | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-009 | Graph expansion and the context answer | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-VAULT-010 | Handoff questions, brief answers and alternative phrasings | 0.10.0 | 0.10.0 | 2026-12-21 | #37 |
 | R-VAULT-011 | Paths and routes between notes | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-012 | Note text is returned as fenced, untrusted data | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-VAULT-013 | Chunk vectors and the optional embedder | 0.10.0 | 0.10.0 | 2026-12-21 | #37 |
 | R-VAULT-014 | Hybrid seeds and the weak-match signal | 0.10.5 | 0.10.5 | 2026-12-21 | #35 |
 | R-VAULT-015 | Enrichment keys from a local model | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-017 | Links are checked and reciprocated on write | 0.2.0 | 0.2.0 | 2026-11-29 |  |

@@ -1,6 +1,6 @@
 ---
 title: "SIO-Vault knowledge vault"
-spec_version: 0.10.6
+spec_version: 0.10.7
 status: draft
 updated: 2026-12-21
 page_id: VAULT.1
@@ -155,6 +155,8 @@ and drops the edge list, about half the tokens.
 
 "What did the latest measurement show?" returned older evaluation notes first (VP-28), and project handoffs listed daily logs that never mention the project (VP-35).
 
+The tie-break is deliberately narrow: it moves a newer note only past notes of its own type that score within 10% of it, so a latest-result question still returns the best answer when one stands out. With the reranker on, the reranker's order stands.
+
 ---
 
 ### R-VAULT-011 — Paths and routes between notes
@@ -191,6 +193,8 @@ Migrated from R-VAULT-027 and R-VAULT-043 of the earlier specification (SRC-17).
 model's published files and share one tokenizer, but no automated parity check exists in the suite.
 
 Figures and symbols carry little meaning for the embedder and drew unrelated vector neighbours (VP-31), while formula-dense notes ranked below thinner notes for their own topic (VP-34).
+
+Only the embedder's input changes: full-text search still matches `0.397` or `hit@1`, and reading a note returns it as written. Because the hash is over the embedded text, a chunk the rule leaves as it was keeps its vector when the rule changes.
 
 ---
 
@@ -407,6 +411,7 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 
 | Version | Date | Change |
 |---|---|---|
+| 0.10.7 | 2026-12-21 | as built (#37): latest-result tie-break in search and hybrid context, within a fusion tier; embedded text without symbol tokens, formula-dense chunks behind heading and summary, hash over the embedded text with a rule version; TC-4 and TC-6 name their tests |
 | 0.10.6 | 2026-12-21 | as built (#36): C1 names the whole-token exception of C15; TC-5 names the tests of C13-C15; prose says why field weights alone did not rank titles first |
 | 0.10.5 | 2026-12-21 | as built (#35): vector-only seeds below the weak level dropped beside an all-terms match (entity-named notes excepted); strong candidates first when none covers every term; TC-5 names the tests |
 | 0.10.4 | 2026-12-21 | as built (#34): baseline set and replay options, defaults and figures; project scope as a list; compare-actor and project-scope tests named; A-VAULT-6 provides the replay |
@@ -415,6 +420,7 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.10.6 | 2026-12-21 | as built (#36): C1 names the whole-token exception of C15; TC-5 names the tests of C13-C15; prose says why field weights alone did not rank titles first |
 | 0.10.5 | 2026-12-21 | as built (#35): vector-only seeds below the weak level dropped beside an all-terms match (entity-named notes excepted); strong candidates first when none covers every term; TC-5 names the tests |
 | 0.10.4 | 2026-12-21 | as built (#34): baseline set and replay options, defaults and figures; project scope as a list; compare-actor and project-scope tests named; A-VAULT-6 provides the replay |
 | 0.10.0 | 2026-12-20 | #34: compare actors left out of curation, project scope in feedback reports, labelled baseline set and replay (VP-42) |

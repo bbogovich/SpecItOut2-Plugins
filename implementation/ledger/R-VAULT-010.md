@@ -2,8 +2,9 @@
 requirement: R-VAULT-010
 title: Handoff questions, brief answers and alternative phrasings
 status: implemented
-version: 0.2.0
-date: 2026-11-29
+version: 0.10.0
+date: 2026-12-21
+issue: 37
 ---
 
 # R-VAULT-010 — Handoff questions, brief answers and alternative phrasings
@@ -12,4 +13,5 @@ date: 2026-11-29
 
 | Version | Date | Status | Issue | Change in the code | Pages |
 |---|---|---|---|---|---|
+| 0.10.0 | 2026-12-21 | implemented | #37 | #37: C7 latest-result questions break near-ties (within 10%, same type, same fusion tier) by updated date in search and hybrid context (query_search.latest_first/apply_latest, query_context._hybrid_seeds_one); C8 left for #40 | [SIO-Vault knowledge vault](../narrative/architecture/vault.md) |
 | 0.2.0 | 2026-11-29 | implemented |  | Built before the specification was written; recorded at the specification's first release (as built) | [SIO-Vault knowledge vault](../narrative/architecture/vault.md) |

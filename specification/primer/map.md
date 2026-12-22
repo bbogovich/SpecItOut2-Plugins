@@ -236,10 +236,10 @@ R-VAULT-006 | requirements | active | 0.10.0 r1 | VAULT.1 | Keyword and project 
 R-VAULT-007 | requirements | active | 0.10.6 r2 | VAULT.1 | Full-text ranking
 R-VAULT-008 | requirements | active | 0.2.0 r0 | VAULT.1 | Hubs, exclusions, daily logs and stale notes are left out
 R-VAULT-009 | requirements | active | 0.2.0 r0 | VAULT.1 | Graph expansion and the context answer
-R-VAULT-010 | requirements | active | 0.10.0 r1 | VAULT.1 | Handoff questions, brief answers and alternative phrasings
+R-VAULT-010 | requirements | active | 0.10.7 r2 | VAULT.1 | Handoff questions, brief answers and alternative phrasings
 R-VAULT-011 | requirements | active | 0.2.0 r0 | VAULT.1 | Paths and routes between notes
 R-VAULT-012 | requirements | active | 0.2.0 r0 | VAULT.1 | Note text is returned as fenced, untrusted data
-R-VAULT-013 | requirements | active | 0.10.0 r1 | VAULT.1 | Chunk vectors and the optional embedder
+R-VAULT-013 | requirements | active | 0.10.7 r2 | VAULT.1 | Chunk vectors and the optional embedder
 R-VAULT-014 | requirements | active | 0.10.5 r2 | VAULT.1 | Hybrid seeds and the weak-match signal
 R-VAULT-015 | requirements | active | 0.2.0 r0 | VAULT.1 | Enrichment keys from a local model
 R-VAULT-016 | requirements | active | 0.10.0 r1 | VAULT.1 | Capture writes and indexes in one operation

@@ -51,6 +51,7 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `_fusion_guard` | `query_context.py` | R-VAULT-014.C10–C11 (#35): beside an all-terms full-text match, drops vector-only candidates below the weak level; otherwise returns tiers that put candidates at or above it first (applied after the reranker too) |
 | `neighborhood` | `query_context.py` | best-first expansion, hop decay 0.6, `relates-to` cap 0.5, `--skip` (R-VAULT-009) |
 | `context` | `query_context.py` | recency branch for handoff questions, else hybrid seeds; expansion depth 1, limit 10; `next` |
+| `latest_question`, `latest_first`, `apply_latest` | `query_search.py` | R-VAULT-010.C7 (#37): a latest-result question (`latest`, `newest`, `most recent`, `current`) refills, within each run of scores within `NEAR_TIE` (10%) of the run's first, the places held by one note type newest `updated` first; `search` applies it to its results (unless `latestOrder: False`, as `_hybrid_seeds_one` asks), `_hybrid_seeds_one` to the fused order within each fusion tier before the seeds are cut (not after the reranker), `_hybrid_seeds` over fused phrasings; the answer carries `recency` |
 | `route` | `query_graph.py` | Dijkstra on `−ln(weight × decay)`, `ROUTE_MIN_LINK` 0.6, `ROUTE_MIN_STRENGTH` 0.02 |
 | `read_note` | `query_read.py` | `[VAULT-START …]` fencing, `--section`, `--raw` hash |
 | `capture_note` | `capture.py` | routing, links check, near-copy check, write, backlinks, supersede, reindex, warnings |
@@ -59,6 +60,7 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `meta_note`, `_set_field` | `meta.py` | in-place rewrite of one front-matter field |
 | `move_note`, `delete_note`, `merge_notes`, `retarget_text` | `organize.py` | dry run unless `apply`; `.trash/<stamp>/` |
 | `mark_superseded`, `backfill` | `staleness.py` | `status:` line rewrite only |
+| `chunk_note`, `embed_text`, `formula_dense` | `vectors.py` | R-VAULT-013.C12–C14 (#37): each chunk carries `text` and `embed`, the text the embedder gets (tokens without a letter, and numbers with a unit, left out); a section with more than `FORMULA_DENSE` (40%) formula tokens is embedded behind its heading and the note's summary; the hash is over `embed`, and `EMBED_RULE` (meta `embed_text_rule`) forces one whole-vault re-chunk when the rule changes |
 | `Embedder` | `vectors.py` | one `vg-embed` process per invocation; JSON lines `texts` / `search` / `pairs` / `rerank` |
 | `thresholds(db, cfg)` | `vectors.py` | model profile → index calibration → config → environment |
 | `write_check` | `vectors.py` | refuse at `duplicate`, `nearCopy` and `similar` suggestions (R-VAULT-019) |
@@ -173,3 +175,4 @@ hooks, the HTTP server's statuses and the watcher have none.
 | 0.2.5 | 2026-12-21 | Compare actors left out of curation, project scope in feedback reports, baseline set and replay (#34) |
 | 0.2.6 | 2026-12-21 | Hybrid fusion guard beside an all-terms match (#35) |
 | 0.2.7 | 2026-12-21 | Title and heading matches first, whole-token short names and numbers in full-text search (#36) |
+| 0.2.8 | 2026-12-21 | Latest-result tie-break; embedded text without figures and symbols, formula-dense chunks with heading and summary (#37) |
