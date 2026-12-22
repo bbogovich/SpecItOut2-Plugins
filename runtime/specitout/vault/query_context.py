@@ -368,14 +368,15 @@ def _hybrid_seeds_one(db, term, opts, n_seeds):
         entities = _entity_list(db, term, _eligible_paths(db, opts))[:FUSE_DEPTH]
         for rank, path in enumerate(entities):
             fused[path] = fused.get(path, 0) + 1.0 / (RRF_K + rank + 1)
-    # VP-8 (weighted only): ties broken by how many query terms a note covers.
-    cover_of = {r["path"]: r.get("terms_matched", 0) for r in fts_list} if weighted else {}
-    order = sorted(fused, key=lambda p: (-fused[p], -cover_of.get(p, 0), collation_key(p)))[:n_seeds]
     by_fts = {r["path"]: r for r in fts["results"]}
     vec_info = dict(vec)
+    tier = _fusion_guard(fused, fts if want != "vector" else None, by_fts, vec_info, set(entities), WEAK_MATCH)
+    # VP-8 (weighted only): ties broken by how many query terms a note covers.
+    cover_of = {r["path"]: r.get("terms_matched", 0) for r in fts_list} if weighted else {}
+    order = sorted(fused, key=lambda p: (tier.get(p, 0), -fused[p], -cover_of.get(p, 0), collation_key(p)))[:n_seeds]
     reranked = _rerank(db, term, opts, fused, cover_of, vec_info, n_seeds)
     if reranked is not None:
-        order = reranked
+        order = sorted(reranked, key=lambda p: tier.get(p, 0))   # stable: the reranker's order within a tier
     missing = [p for p in order if p not in by_fts]
     rows = _rows_by_path(db, missing)
     results = []
@@ -419,6 +420,30 @@ def _hybrid_seeds_one(db, term, opts, n_seeds):
         info["weak_match"] = True
         info["note"] += f"; best similarity {top_sim:.2f} is below {WEAK_MATCH} — the vault may not hold this"
     return out, info
+
+
+def _fusion_guard(fused, fts, by_fts, vec_info, entities, weak_at) -> dict:
+    """R-VAULT-014.C10, C11 (VP-8, VP-39): rank fusion treats both lists' ranks alike, so beside a
+    decisive full-text match it filled ranks 2-3 with vector neighbours nothing supported. `fused` is
+    edited in place; the answer is each candidate's tier (0 first, 1 after).
+
+    - A full-text match covers every term: vector-only candidates (no full-text match, not named by
+      the query) below the weak-match level leave the fusion.
+    - None does: candidates at or above the weak-match level (vector-only or not) rank ahead of the
+      rest, so a strong vector-only match is not buried under one-word full-text hits.
+    Vector-only retrieval (`fts` None) is left alone."""
+    if fts is None:
+        return {}
+    def vector_only(p):
+        return p not in by_fts and p not in entities
+    n_terms = fts.get("terms") or 0
+    all_terms = bool(fts.get("results")) and (fts.get("match_mode") == "all terms" or any(
+        n_terms and r.get("terms_matched", 0) >= n_terms for r in fts["results"]))
+    if all_terms:
+        for p in [p for p in fused if vector_only(p) and vec_info.get(p, (0.0, None))[0] < weak_at]:
+            del fused[p]
+        return {}
+    return {p: 0 if vec_info.get(p, (0.0, None))[0] >= weak_at else 1 for p in fused}
 
 
 RERANK_DEPTH = 20     # fused candidates the cross-encoder re-orders

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-proposal.69 — 2026-12-21
+- **Feature** (issue #35, F-VAULT-4; R-VAULT-014.C10–C11). The bundled vault runtime: hybrid `context` seeds no longer take a vector-only note (no full-text match, not named by the query) below the weak-match level when full text found a note covering every term, so a decisive match is no longer followed by unrelated neighbours at 0.29–0.35 ("Psion Series 3a", "QNX Photon", "OS/2 Warp 4 Workplace Shell"); when no full-text match covers every term, candidates at or above the weak-match level rank ahead of the rest, so a strong match by meaning is not buried under one-word full-text hits. `--retrieval vector` is unchanged. Replay of the 2026-12-21 baseline set: top-1 useful 0.339 → 0.339 (20 of 59), recall@3 0.605 → 0.621.
+- Tests: `runtime/tests/test_vault_hybrid_fusion.py` (four tests).
+
 ## 2.0.0-proposal.68 — 2026-12-21
 - **Feature** (issue #34, F-VAULT-8; R-VAULT-023.C9, R-VAULT-025.C8, R-VAULT-030.C7–C8). The bundled vault runtime: `sio-vault curation` leaves out the events of actors whose name starts with `agent:compare` or `bench` (backend comparisons, benchmarks and replays) unless `--include-compare`, and reports them as `compare_excluded`; `feedback recent` shows each query's `project` scope (the ids given to `--project`, `[]` when unscoped) and `feedback stats --by project` groups by it, unscoped queries under `""`. Development only, not shipped: `runtime/eval/make_baseline.py` freezes a labelled baseline set (`useful` and `absent` queries, test and compare actors left out) from the query log into `~/.specitout/eval/baseline-<date>.jsonl` and never overwrites one; `run_eval.py replay <set> [--compare EARLIER]` re-runs it as `agent:compare` with logging off and reports top-1 useful, recall@3 and the weak flag's precision and recall.
 - Tests: `runtime/tests/test_vault_baseline.py` (four tests).
