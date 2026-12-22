@@ -3,10 +3,15 @@
 
     run_eval.py retrieval --data <dir> --method NAME:PKG:DB[:off] [--method …] [--cold 20]
     run_eval.py capture   --data <dir> --pkg PKG --db DB [--baseline-pkg PKG --baseline-db DB]
+    run_eval.py replay    <set> [--out FILE] [--compare EARLIER] [--pkg PKG] [--config C --vault V --db DB]
 
 A method is a label, the Python package root to import (`<root>/specitout`), the index database, and
 `off` to run with the embedder disabled. Each method runs in its own subprocess, so two versions of
 the package never share an interpreter. Queries are not logged (VG_LOG_ENABLED=0).
+
+`replay` (R-VAULT-030.C8, #34) re-runs each query of a baseline set (make_baseline.py) through the CLI with its
+recorded command and options, as actor `agent:compare`, and reports top-1 useful and recall@3 over the `useful`
+queries and the weak flag's precision and recall with `absent` as the positive label.
 
 Retrieval metrics per query kind: hit@1, hit@5 and MRR@10 of the target among the seeds (10 seeds),
 "in answer" (target anywhere in a default `context` call: 3 seeds + graph), warm in-process latency,
@@ -135,7 +140,9 @@ def summarise(rows):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["retrieval", "capture"])
+    if (sys.argv[1:2] or [""])[0] == "replay":
+        sys.exit(replay_main(sys.argv[2:]))
+    ap.add_argument("what", choices=["retrieval", "capture", "replay"])
     ap.add_argument("--data", default=os.path.expanduser("~/.specitout/eval"))
     ap.add_argument("--method", action="append", default=[])
     ap.add_argument("--cold", type=int, default=15)
@@ -239,6 +246,159 @@ def capture_eval(a):
             report[f"{label}:{kind}"] = s
     json.dump(report, open(os.path.join(a.data, "report-capture.json"), "w"), indent=1)
     print(json.dumps(report, indent=1))
+
+
+# ── replay (R-VAULT-030.C8) ──────────────────────────────────────────────────────────────────────
+REPLAY_ACTOR = "agent:compare"
+RUNTIME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+# Logged arguments that are the query text or positional arguments, not flags.
+_POSITIONAL = {"search": ("term",), "context": ("question",), "neighborhood": ("seeds",),
+               "route": ("from", "to"), "path": ("from", "to", "maxHops")}
+FIGURES = ("useful_queries", "absent_queries", "errors", "top1_useful", "top1_useful_count", "recall_at_3",
+           "weak_flagged", "weak_precision", "weak_recall")
+
+
+def _kebab(key: str) -> str:
+    return "".join("-" + c.lower() if c.isupper() else c for c in key)
+
+
+def replay_argv(row: dict) -> list:
+    """The CLI call that ran the logged query: command, positional text, then each recorded option."""
+    cmd, args = row["command"], dict(row.get("args") or {})
+    if cmd == "search":
+        argv = [cmd, str(args.get("term") or row.get("query") or "")]
+    elif cmd == "context":
+        argv = [cmd, str(args.get("question") or row.get("query") or "")]
+    elif cmd == "neighborhood":
+        seeds = args.get("seeds")
+        argv = [cmd, *(seeds if isinstance(seeds, list) else str(row.get("query") or "").split())]
+    elif cmd in ("route", "path"):
+        argv = [cmd, str(args.get("from") or ""), str(args.get("to") or "")]
+        if cmd == "path" and args.get("maxHops") is not None:
+            argv.append(f"--depth={args['maxHops']}")
+    else:
+        raise ValueError(f"cannot replay command {cmd!r}")
+    for key, value in args.items():
+        if key in _POSITIONAL.get(cmd, ()) or key == "via" or value is None or value == "":
+            continue
+        if key == "keywordExpand":
+            if value is False:
+                argv.append("--keyword-expand=off")
+            continue
+        if value is False:
+            continue
+        flag = "--" + _kebab(key)
+        for v in (value if isinstance(value, list) else [value]):
+            argv.append(flag if v is True else f"{flag}={v}")
+    return argv
+
+
+def returned_paths(result: dict) -> list:
+    """Notes in the order the query log ranks them: matches (or results), then graph nodes not among them."""
+    matches = result.get("matches") if "matches" in result else result.get("results") or []
+    nodes = ((result.get("graph") or {}).get("nodes") or result.get("nodes") or result.get("linked") or [])
+    paths = [m["path"] for m in matches or [] if isinstance(m, dict) and m.get("path")]
+    for n in nodes:
+        if isinstance(n, dict) and n.get("path") and n["path"] not in paths:
+            paths.append(n["path"])
+    return paths
+
+
+def replay_rows(rows: list, pkg: str, target: list) -> list:
+    env = {**os.environ, "VG_LOG_ENABLED": "0", "SPECITOUT_ACTOR": REPLAY_ACTOR, "PYTHONPATH": pkg}
+    env.pop("VG_BRIEF", None)
+    out = []
+    for row in rows:
+        rec = {"queryId": row["queryId"], "label": row["label"], "command": row["command"], "query": row["query"]}
+        try:
+            argv = replay_argv(row)
+        except ValueError as err:
+            out.append({**rec, "error": str(err), "top3": [], "weak": False})
+            continue
+        p = subprocess.run([sys.executable, "-m", "specitout.vault", *argv, *target], capture_output=True,
+                           text=True, env=env)
+        try:
+            result = json.loads(p.stdout.strip().splitlines()[-1]) if p.stdout.strip() else {}
+        except ValueError:
+            result = {"error": "unparseable output"}
+        paths = returned_paths(result) if isinstance(result, dict) else []
+        weak = bool(isinstance(result, dict) and (result.get("weak_match")
+                                                   or (result.get("retrieval") or {}).get("weak_match")))
+        rec.update({"top3": paths[:3], "returned": len(paths), "weak": weak})
+        if isinstance(result, dict) and result.get("error"):
+            rec["error"] = str(result["error"])
+        if row["label"] == "useful":
+            useful = set(row.get("useful") or [])
+            rec["useful"] = sorted(useful)
+            rec["top1_useful"] = bool(paths) and paths[0] in useful
+            rec["recall_at_3"] = round(len(useful & set(paths[:3])) / len(useful), 3) if useful else 0.0
+        out.append(rec)
+    return out
+
+
+def replay_figures(rows: list) -> dict:
+    useful = [r for r in rows if r["label"] == "useful"]
+    absent = [r for r in rows if r["label"] == "absent"]
+    tp = sum(1 for r in absent if r["weak"])
+    fp = sum(1 for r in useful if r["weak"])
+    top1 = sum(1 for r in useful if r.get("top1_useful"))
+    return {"useful_queries": len(useful), "absent_queries": len(absent),
+            "errors": sum(1 for r in rows if r.get("error")),
+            "top1_useful": round(top1 / len(useful), 3) if useful else None, "top1_useful_count": top1,
+            "recall_at_3": round(sum(r.get("recall_at_3", 0) for r in useful) / len(useful), 3) if useful else None,
+            "weak_flagged": tp + fp,
+            "weak_precision": round(tp / (tp + fp), 3) if tp + fp else None,
+            "weak_recall": round(tp / len(absent), 3) if absent else None}
+
+
+def replay_compare(report: dict, earlier: dict, earlier_path: str) -> dict:
+    changes = {}
+    for key in FIGURES:
+        before, after = (earlier.get("figures") or {}).get(key), report["figures"].get(key)
+        change = round(after - before, 3) if isinstance(after, (int, float)) and isinstance(before, (int, float)) else None
+        changes[key] = {"before": before, "after": after, "change": change}
+    prev = {r["queryId"]: r for r in earlier.get("rows") or []}
+    moved = [{"queryId": r["queryId"], "query": r["query"],
+              "before": {k: prev[r["queryId"]].get(k) for k in ("top1_useful", "recall_at_3", "weak")},
+              "after": {k: r.get(k) for k in ("top1_useful", "recall_at_3", "weak")}}
+             for r in report["rows"] if r["queryId"] in prev
+             and any(prev[r["queryId"]].get(k) != r.get(k) for k in ("top1_useful", "recall_at_3", "weak"))]
+    return {"earlier": earlier_path, "changes": changes, "queries_changed": moved}
+
+
+def replay_main(argv) -> int:
+    ap = argparse.ArgumentParser(prog="run_eval.py replay")
+    ap.add_argument("set")
+    ap.add_argument("--out")
+    ap.add_argument("--compare")
+    ap.add_argument("--pkg", default=RUNTIME, help="package root to run (<root>/specitout); default this checkout")
+    for flag in ("config", "vault", "db"):
+        ap.add_argument(f"--{flag}")
+    a = ap.parse_args(argv)
+    rows = [json.loads(line) for line in open(a.set, encoding="utf-8") if line.strip()]
+    target = [x for flag in ("config", "vault", "db") if getattr(a, flag) for x in (f"--{flag}", getattr(a, flag))]
+    t0 = time.time()
+    replayed = replay_rows(rows, os.path.abspath(a.pkg), target)
+    report = {"set": os.path.abspath(a.set), "ran": time.strftime("%Y-%m-%dT%H:%M:%S"), "actor": REPLAY_ACTOR,
+              "pkg": os.path.abspath(a.pkg), "seconds": round(time.time() - t0, 1),
+              "figures": replay_figures(replayed),
+              "definitions": {"top1_useful": "share of useful queries whose first returned note is one reported useful",
+                              "recall_at_3": "mean over useful queries of the share of its useful notes among the first three returned",
+                              "weak_precision": "absent queries flagged weak / all queries flagged weak",
+                              "weak_recall": "absent queries flagged weak / absent queries"},
+              "rows": replayed}
+    if a.compare:
+        report["compare"] = replay_compare(report, json.load(open(a.compare, encoding="utf-8")), a.compare)
+    out = a.out or os.path.join(os.path.dirname(os.path.abspath(a.set)),
+                                f"replay-{os.path.splitext(os.path.basename(a.set))[0]}-{time.strftime('%Y%m%dT%H%M%S')}.json")
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(report, fh, indent=1, ensure_ascii=False)
+    summary = {"written": out, "figures": report["figures"]}
+    if a.compare:
+        summary["changes"] = {k: v["change"] for k, v in report["compare"]["changes"].items()}
+        summary["queries_changed"] = len(report["compare"]["queries_changed"])
+    print(json.dumps(summary, indent=1))
+    return 0
 
 
 if __name__ == "__main__":

@@ -86,7 +86,7 @@ MAINTENANCE
                             After using a query's results: which of them your answer relied on
                             (R-VAULT-041). Stored in the query log tables (~/.specitout/vault-log.sqlite),
                             which survive index rebuilds. feedback stats [--days N] [--by retrieval|
-                            command|keyword|store|ranking|day] · feedback recent [--limit N] [--days N];
+                            command|keyword|store|ranking|day|project] · feedback recent [--limit N] [--days N];
                             self-test actors (SPECITOUT_ACTOR=test:…) are left out unless --include-tests
   proposals add|status|assess|list|show|runs
                             Retrieval-improvement ledger (a file, survives index rebuilds): add
@@ -134,7 +134,8 @@ MAINTENANCE
   session-check             Whether today's work was captured and logged
   curation [--days N]       Curator input from the query logs: busiest relates-to links,
                             unlabelled hub candidates, zero-result and any-term queries;
-                            vg serve replays are left out unless --include-serve
+                            vg serve replays are left out unless --include-serve, and
+                            agent:compare* / bench* actors unless --include-compare
   vocab | config            Vocabulary and effective configuration
   schema                    Index tables, columns, indexes and row counts
   sql "<statement>"         Run one read-only SQL statement (--limit, default 200)
@@ -849,7 +850,8 @@ def main(argv=None) -> int:
                 rep = curation_report(cfg, days=7 if days is UNDEF else int(days),
                                       limit=15 if query_opts["limit"] is UNDEF else int(query_opts["limit"]),
                                       include_serve=truthy(flags.get("include-serve")),
-                                      include_tests=truthy(flags.get("include-tests")))
+                                      include_tests=truthy(flags.get("include-tests")),
+                                      include_compare=truthy(flags.get("include-compare")))
                 if isinstance(rep, dict):
                     rep["similar_unlinked"] = similar_unlinked(cfg)   # R-VAULT-047
                 emit(rep)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.10 — 2026-12-21
+- **Feature** (issue #34, F-VAULT-8; R-VAULT-023.C9, R-VAULT-025.C8, R-VAULT-030.C7–C8). The bundled vault runtime: `sio-vault curation` leaves out the events of actors whose name starts with `agent:compare` or `bench` (backend comparisons, benchmarks and replays) unless `--include-compare`, and reports them as `compare_excluded`; `feedback recent` shows each query's `project` scope (the ids given to `--project`, `[]` when unscoped) and `feedback stats --by project` groups by it, unscoped queries under `""`. Development only, not shipped: `runtime/eval/make_baseline.py` freezes a labelled baseline set (`useful` and `absent` queries, test and compare actors left out) from the query log into `~/.specitout/eval/baseline-<date>.jsonl` and never overwrites one; `run_eval.py replay <set> [--compare EARLIER]` re-runs it as `agent:compare` with logging off and reports top-1 useful, recall@3 and the weak flag's precision and recall.
+- Tests: `runtime/tests/test_vault_baseline.py` (four tests).
+
 ## 0.13.9 — 2026-12-16
 - **Refactor** (issue #25, A-ISSUE-2, A-VAULT-3, A-LIFE-1; no behaviour change). The two facades stop re-exporting names nobody reaches through them: `issues/api.py` drops 24 private names (`_Unset`, `_commit_msg`, `_queue_guard`, `_push_issue`, `_settle`, `SETTLE_ACTOR` and the like) and `vault/query.py` drops 43 (private helpers, constants and shared names such as `_Scope`, `_rerank`, `HOP_DECAY`, `TYPE_BOOST`); every public function stays, and so do the private names a test or an eval script uses (`api._mutate_local`, `query._entity_list`, `query._passage`, `query._hybrid_seeds`). `lifecycle.py` and `sio_docs.py` no longer import each sibling twice (star and explicit list); the stale `query.py` reference in a `capture.py` comment now names `query_graph.py`; unused imports are gone from `vectors.py` (`struct`), `policy.py` (`subprocess`) and `capture_eval.py`.
 - Tests: unchanged.

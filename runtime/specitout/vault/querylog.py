@@ -88,6 +88,15 @@ def is_test_actor(value) -> bool:
     return str(value or "").lower().startswith(TEST_ACTOR)
 
 
+# Backend-comparison and benchmark runs replay real queries (run_eval.py replay runs as agent:compare);
+# they are not use, so curation and the baseline set leave them out (#34).
+COMPARE_PREFIXES = ("agent:compare", "bench")
+
+
+def is_compare_actor(value) -> bool:
+    return str(value or "").lower().startswith(COMPARE_PREFIXES)
+
+
 def _not_test(alias: str = "") -> str:
     col = f"{alias}.actor" if alias else "actor"
     return f"lower({col}) NOT LIKE '{TEST_ACTOR}%'"
@@ -353,12 +362,32 @@ def _implicit(con, col: str, since: str, real_q: str) -> dict:
             "groups": groups, "reads_without_query": unattributed}
 
 
+# The project scope a query ran in (`--project`, logged in its arguments): one string, a comma list or a JSON
+# array; grouped as the ids joined by commas, unscoped queries under "" (#34).
+_PROJECT_SQL = ("(CASE WHEN json_valid(q.args) AND json_type(q.args, '$.project') = 'array' "
+                "THEN (SELECT group_concat(value, ',') FROM json_each(q.args, '$.project')) "
+                "WHEN json_valid(q.args) THEN COALESCE(json_extract(q.args, '$.project'), '') ELSE '' END)")
+
+
+def project_scope(args) -> list:
+    """The ids given to `--project` for one logged query, [] when unscoped."""
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except ValueError:
+            return []
+    value = args.get("project") if isinstance(args, dict) else None
+    items = value if isinstance(value, list) else [value] if value else []
+    return [p.strip() for x in items for p in str(x).split(",") if p.strip()]
+
+
 def stats(cfg: dict, days: int = 7, by: str = "retrieval", include_tests: bool = False) -> dict:
     """Precision from feedback (latest report per query): useful / returned, overall and grouped."""
     # VP-25: `search` logs no retrieval mode; label each group by mode and command ("text (search)").
     retrieval_col = ("(CASE WHEN q.retrieval IN ('', 'full-text') THEN 'text' ELSE q.retrieval END || ' (' || q.command || ')')")
     col = {"retrieval": retrieval_col, "command": "q.command", "keyword": "q.keyword", "store": "q.store",
-           "ranking": "q.ranking", "match_mode": "q.match_mode", "day": "substr(q.ts, 1, 10)"}.get(by, retrieval_col)
+           "ranking": "q.ranking", "match_mode": "q.match_mode", "day": "substr(q.ts, 1, 10)",
+           "project": _PROJECT_SQL}.get(by, retrieval_col)
     since = (dt.datetime.now() - dt.timedelta(days=days)).isoformat(timespec="seconds")
     con = _open(cfg)
     try:
@@ -414,6 +443,7 @@ def recent(cfg: dict, limit: int = 50, days: int = 7, include_tests: bool = Fals
         qs = [dict(r) for r in con.execute(f"SELECT * FROM queries WHERE ts >= ?{real} ORDER BY ts DESC LIMIT ?",
                                            (since, limit))]
         for q in qs:
+            q["project"] = project_scope(q.get("args"))
             q["results"] = [dict(r) for r in con.execute(
                 "SELECT rank, path, role, section, score, similarity FROM query_results WHERE query_id = ? ORDER BY rank", (q["id"],))]
             fb = con.execute("SELECT ts, question, useful, useful_count, none, absent, note FROM feedback WHERE query_id = ? ORDER BY id DESC LIMIT 1",

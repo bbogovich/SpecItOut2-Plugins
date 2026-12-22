@@ -24,6 +24,7 @@ from collections import Counter, defaultdict
 
 from .db import open_db
 from .query import safe_json
+from .querylog import is_compare_actor
 from .semantics import is_hub
 
 _LOG = re.compile(r"^vault-(\d{4}-\d{2}-\d{2})\.jsonl$")
@@ -73,8 +74,8 @@ def _from_serve(event) -> bool:
 
 
 def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bool = False,
-                    include_tests: bool = False) -> dict:
-    queries = zero = with_via = any_term = serve_excluded = tests_excluded = 0
+                    include_tests: bool = False, include_compare: bool = False) -> dict:
+    queries = zero = with_via = any_term = serve_excluded = tests_excluded = compare_excluded = 0
     query_ids: dict = defaultdict(list)
     zero_queries: Counter = Counter()
     any_queries: Counter = Counter()
@@ -100,6 +101,9 @@ def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bo
             continue
         if not include_tests and _from_test(event):
             tests_excluded += 1
+            continue
+        if not include_compare and is_compare_actor(event.get("actor")):
+            compare_excluded += 1
             continue
         queries += 1
         by_command[event.get("command") or "?"] += 1
@@ -188,7 +192,8 @@ def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bo
         # VP-18: which log this reads and what it leaves out — `feedback stats` reads the query-log database
         # instead, and counts only real agent queries in its own window, so the two totals differ.
         "source": {"log": cfg.get("logs", {}).get("dir"), "format": "daily telemetry JSONL (query events)",
-                   "excluded": "app replays (vg serve) and test actors unless --include-serve / --include-tests",
+                   "excluded": ("app replays (vg serve), test actors and compare/bench actors unless --include-serve / "
+                                "--include-tests / --include-compare"),
                    "compare": "feedback stats reads the query-log database (logDb); its `queries` counts the same "
                               "commands without serve replays, so totals differ by the replays and by window edges"},
         "queries": queries,
@@ -227,4 +232,6 @@ def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bo
         report["serve_excluded"] = serve_excluded
     if tests_excluded:
         report["tests_excluded"] = tests_excluded
+    if compare_excluded:
+        report["compare_excluded"] = compare_excluded
     return report
