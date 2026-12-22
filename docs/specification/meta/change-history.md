@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.10.10 | 2026-12-21 | `VAULT.1` | As built (#41): capture refuses missing keywords and project-id keywords, project from link targets, tags that are inventory ids are projects (R-VAULT-016.C7-C8, R-VAULT-022.C11, R-VAULT-005.C8) |
 | 0.10.9 | 2026-12-21 | `VAULT.1` | As built (#40): followed projects, unregistered project ids in doctor, keyword-is-project warning, project handoff daily logs, brief keeps scope and warning |
 | 0.10.8 | 2026-12-21 | `VAULT.1` | As built (#38): weak_match beside an all-terms match (R-VAULT-014.C4), baseline calibration of the weak-match level (C12), policies name sio-vault vectors status (R-VAULT-002.C13) |
 | 0.10.7 | 2026-12-21 | `VAULT.1` | As built (#37): latest-result near-tie break by updated date (R-VAULT-010.C7); embedded text without figures and symbols, formula-dense chunks with heading and summary, hash over embedded text (R-VAULT-013.C12-C14) |

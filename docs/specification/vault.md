@@ -1,6 +1,6 @@
 ---
 title: "SIO-Vault knowledge vault"
-spec_version: 0.10.9
+spec_version: 0.10.10
 status: draft
 updated: 2026-12-21
 page_id: VAULT.1
@@ -261,6 +261,8 @@ folder tag and the vocabulary-tag keywords are new.
 
 Captures without keywords, or with the project id given as a keyword, were invisible to scoped queries (VP-40, VP-27), and the working directory's project was given to notes about another subject (VP-32). Capture now refuses the first two and takes the project from the notes it links to first.
 
+As built (#41): the refusal comes before the existence check, so a capture without keywords is refused even when its file already exists. Tags that `KEYWORDS.md` declares still stand in for `--keywords`, so `--tags geometry` alone is enough when `geometry` is declared. The project from links needs a strict majority of the links: one link to a HackCAD note is enough, while two links split between two projects fall back to the working directory.
+
 ---
 
 ### R-VAULT-017 — Links are checked and reciprocated on write
@@ -336,6 +338,11 @@ Followed projects are read from two optional columns of the inventory table, by 
 `| specitout | SpecItOut | sio-plugins | … | sio-legacy | vibeitout |` makes `--project specitout` also reach the
 notes of `sio-legacy` and `vibeitout`, reported in `scope.projects_followed`. Only one step is followed, so a chain of
 predecessors does not widen the scope without limit.
+
+As built (#41): a note's tags that are inventory ids count as its projects when it has no `projects:` or `project:`
+value, and the folder's project is kept after them, so a note under `Projects/BusyMind/` tagged `#specitout` belongs
+to both rather than losing its folder's project. A change to the inventory's ids makes the next whole-vault index a
+full pass (R-VAULT-005.C8), so unchanged notes pick up the new derivation.
 
 ---
 
@@ -431,6 +438,7 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 
 | Version | Date | Change |
 |---|---|---|
+| 0.10.10 | 2026-12-21 | as built (#41): capture refuses missing keywords (memory and trouble too) and project-id keywords before the existence check; project from links needs a strict majority, projectInferred is {project, source, hint}; tags that are inventory ids are projects followed by the folder's; an inventory id change forces a full pass |
 | 0.10.9 | 2026-12-21 | as built (#40): followed projects (one step, scope.projects/projects_followed), unregistered_projects in doctor, keyword-is-project warning and project handoff daily-log tests named; as built (#40): a brief context answer keeps the answer's scope and warning |
 | 0.10.8 | 2026-12-21 | as built (#38): weak_match by the best similarity alone, an all-terms match included (R-VAULT-014.C4), VG_WEAK removed; calibrate_thresholds.py --baseline (C12, level 0.365 measured, default kept at 0.397 pending the developer); policies name sio-vault vectors status instead of a level (R-VAULT-002.C13) |
 | 0.10.7 | 2026-12-21 | as built (#37): latest-result tie-break in search and hybrid context, within a fusion tier; embedded text without symbol tokens, formula-dense chunks behind heading and summary, hash over the embedded text with a rule version; TC-4 and TC-6 name their tests |
@@ -442,6 +450,7 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.10.9 | 2026-12-21 | as built (#40): followed projects (one step, scope.projects/projects_followed), unregistered_projects in doctor, keyword-is-project warning and project handoff daily-log tests named; as built (#40): a brief context answer keeps the answer's scope and warning |
 | 0.10.8 | 2026-12-21 | as built (#38): weak_match by the best similarity alone, an all-terms match included (R-VAULT-014.C4), VG_WEAK removed; calibrate_thresholds.py --baseline (C12, level 0.365 measured, default kept at 0.397 pending the developer); policies name sio-vault vectors status instead of a level (R-VAULT-002.C13) |
 | 0.10.7 | 2026-12-21 | as built (#37): latest-result tie-break in search and hybrid context, within a fusion tier; embedded text without symbol tokens, formula-dense chunks behind heading and summary, hash over the embedded text with a rule version; TC-4 and TC-6 name their tests |
 | 0.10.6 | 2026-12-21 | as built (#36): C1 names the whole-token exception of C15; TC-5 names the tests of C13-C15; prose says why field weights alone did not rank titles first |

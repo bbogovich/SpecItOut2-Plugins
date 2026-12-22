@@ -60,6 +60,8 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `read_note` | `query_read.py` | `[VAULT-START …]` fencing, `--section`, `--raw` hash |
 | `capture_note` | `capture.py` | routing, links check, near-copy check, write, backlinks, supersede, reindex, warnings |
 | `check_link_targets`, `_check_relates_to` | `capture.py` | R-VAULT-017.C1–C2, before any write |
+| `_refuse_project_keywords`, `_projects_for`, `_project_from_links` | `capture.py` | R-VAULT-016.C7–C8 (#41): a `--keywords` value that is an inventory id, and a capture left without keywords (after the `KEYWORDS.md` tag stand-ins), raise `CaptureError` (exit 2) before the existence check and any write; without `--project`, the project more than half of the resolved link targets carry (none on a tie), else the working directory's; `projectInferred` is `{project, source, hint}` |
+| `note_projects`, `from_tags`, `inventory_ids` | `projects.py`, `indexer.py` | R-VAULT-022.C11 (#41): without `projects:`/`project:`, the tags that are inventory ids, then the folder's project; `index_vault` stores the inventory's ids in meta `projectsFromTagsIds` and runs a whole-vault index as a full pass when they changed (R-VAULT-005.C8) |
 | `edit_note` | `edit.py` | hash check, link validation of added links only, near-copy check |
 | `meta_note`, `_set_field` | `meta.py` | in-place rewrite of one front-matter field |
 | `move_note`, `delete_note`, `merge_notes`, `retarget_text` | `organize.py` | dry run unless `apply`; `.trash/<stamp>/` |
@@ -106,7 +108,8 @@ flowchart LR
 A `context` call: `cli.main` loads the configuration and store → `query.context` → `_hybrid_seeds_one`
 (`search` for the full-text list, `_vector_list` through the embedder for the vector list, RRF, `_fusion_guard`, optional
 `_rerank`) → `neighborhood` from the seeds → `emit_query` records the transaction, prints the answer (or its
-brief form) and publishes the event. A `capture`: `capture_note` validates links and keywords, routes the
+brief form) and publishes the event. A `capture`: `capture_note` refuses a project id given as a keyword, validates links, infers the project (links,
+then working directory), refuses a capture left without keywords, routes the
 note, runs `write_check`, writes the file, adds backlinks, marks superseded notes, calls `index_vault` for the
 touched paths, then the CLI records the capture and starts `enrich --auto` detached.
 
@@ -162,6 +165,8 @@ hooks, the HTTP server's statuses and the watcher have none.
   an edit leaves the deleted note in the index until the next full pass (noted in
   `test_vault_indexer.py`).
 - Hints and the `next` command still spell `vg`, the legacy alias.
+- `sio-vault meta --remove-keywords` may still leave a note without keywords: it warns (`NO_KEYWORDS_WARNING`)
+  where capture refuses (#41). Notes captured before #41 without keywords are `keywords backfill`'s (#42).
 - `templates/vault-postgres/README.md` says `vector(384)`; the dimension follows the model (768 for
   arctic-embed-m).
 - A baseline set's `absent` label is what the vault held when the query ran; captures that followed answer many
@@ -187,3 +192,4 @@ hooks, the HTTP server's statuses and the watcher have none.
 | 0.2.8 | 2026-12-21 | Latest-result tie-break; embedded text without figures and symbols, formula-dense chunks with heading and summary (#37) |
 | 0.2.9 | 2026-12-21 | `weak_match` also beside an all-terms match, `VG_WEAK` and `weakMatch` removed; `calibrate_thresholds.py --baseline` calibrates the weak-match level on the baseline set (#38) |
 | 0.2.10 | 2026-12-22 | Followed predecessor and related projects, `--project-strict`, `doctor` `unregistered_projects`, the keyword-is-a-project warning, project handoffs list only logs naming the project (#40) |
+| 0.2.11 | 2026-12-22 | Captures without keywords or with a project id as keyword refused, project from link targets, tags that are inventory ids as projects (#41) |
