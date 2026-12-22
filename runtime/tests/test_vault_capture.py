@@ -109,12 +109,13 @@ class CaptureTest(VaultFixture):
         self.assertEqual(self.read("SAP/internal.md"), before,
                          "an employer-owned area must be byte-identical after a refused write")
 
-    def test_capture_warns_when_keywords_are_missing(self):
-        out = capture_note(self.cfg, {"title": "No keywords here", "type": "reference",
-                                      "body": "x",
-                                      "links": [{"target": "Topic/alpha.md", "rel": "relates-to",
-                                                 "weight": 0.3}]})
-        self.assertTrue(out.get("warning"), "a note with no keywords is invisible to scoped queries")
+    def test_capture_without_keywords_is_refused(self):
+        # R-VAULT-016.C7 (#41): a note with no keywords is invisible to scoped queries, so it is not written.
+        with self.assertRaises(CaptureError) as err:
+            capture_note(self.cfg, {"title": "No keywords here", "type": "reference", "body": "x",
+                                    "links": [{"target": "Topic/alpha.md", "rel": "relates-to", "weight": 0.3}]})
+        self.assertIn("No keywords", str(err.exception))
+        self.assertFalse(os.path.exists(os.path.join(self.vault, "0-Inbox", "no-keywords-here.md")))
 
     # ── linking an existing note ─────────────────────────────────────────────
 

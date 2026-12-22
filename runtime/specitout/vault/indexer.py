@@ -12,7 +12,7 @@ import re
 import sys
 
 from .db import open_db, set_meta
-from .projects import note_projects, write_index as write_projects
+from .projects import inventory_ids as load_inventory_ids, note_projects, write_index as write_projects
 from .frontmatter import (
     declared_keywords, extract_keywords, extract_tags, extract_wikilinks, keywords_from_tags, parse_note,
     strip_wikilink, utf16_key,
@@ -22,6 +22,9 @@ from .jscompat import (
     trim, truthy,
 )
 from .semantics import is_hub, DEFAULT_CONFIDENCE, DEFAULT_STATUS, NOTE_TYPES, STATUSES, UNTYPED_REL, UNTYPED_WEIGHT, rel_weight
+
+
+PROJECT_IDS_META = "projectsFromTagsIds"
 
 
 def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, embedder=None,
@@ -51,6 +54,12 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
     # R-VAULT-013.C14 (#37): a new embedded-text rule re-chunks every note once; chunks whose embedded text
     # changed get a new hash, lose their vector and are re-embedded, the others keep theirs.
     if not paths and (get_meta(db, vectors.EMBED_RULE_META) or "") != vectors.EMBED_RULE:
+        full = True
+    # R-VAULT-022.C11 (#41): tags that are inventory ids count as projects; when the inventory's ids differ from
+    # those the index last derived with, unchanged notes reach the new derivation only on a full pass.
+    project_ids = load_inventory_ids(cfg)
+    project_ids_key = ",".join(sorted(project_ids))
+    if not paths and (get_meta(db, PROJECT_IDS_META) or "") != project_ids_key:
         full = True
     vec_sum = {"embedded": 0, "pending_written": 0}
 
@@ -100,7 +109,7 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
         keywords = extract_keywords(fm)
         keywords += [k for k in keywords_from_tags(tags, vocabulary) if k not in keywords]
         segments = rel_path.split(os.sep)
-        projects = note_projects(fm, rel_path, cfg)
+        projects = note_projects(fm, rel_path, cfg, tags, project_ids)
 
         fm_title = fm.get("title")
         node = {
@@ -247,6 +256,7 @@ def index_vault(cfg: dict, full: bool = False, paths=None, quiet: bool = False, 
         set_meta(db, "last_full_index", now_iso())
         if not paths:
             set_meta(db, "keywordsFromTags", "2")
+            set_meta(db, PROJECT_IDS_META, project_ids_key)
     if not paths:
         vectors.record_keys(db)
     result = {**summary, "elapsed_ms": now_ms() - started, "vault": vault, "db": cfg["db"]}

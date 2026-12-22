@@ -11,7 +11,7 @@ keywords: a keyword is a topic scope, a project is ownership. The index stores t
 of the named projects.
 
 At index time a note's projects are, in order: its `projects:` list; its legacy `project:`
-value; the folder it is filed under (`Projects/<X>/…`, `Memory/<x>/…`). Ids are slugs, so
+value; its tags that are inventory ids; the folder it is filed under (`Projects/<X>/…`, `Memory/<x>/…`). Ids are slugs, so
 `SpecItOut` and `specitout` are the same project. The inventory is not needed to index; it
 is what `vg projects` lists, what an unknown id is checked against, and what `vg projects
 backfill` uses to resolve aliases and to infer projects from tags and keywords.
@@ -65,10 +65,28 @@ def from_folder(rel_path: str, cfg: dict | None = None) -> list[str]:
     return []
 
 
-def note_projects(frontmatter: dict, rel_path: str, cfg: dict | None = None) -> list[str]:
-    """The projects a note belongs to, as the index records them."""
+def note_projects(frontmatter: dict, rel_path: str, cfg: dict | None = None, tags=None,
+                  inventory_ids=None) -> list[str]:
+    """The projects a note belongs to, as the index records them: `projects:`, else `project:`, else its tags
+    that are inventory ids followed by its folder's project (R-VAULT-022.C11). The folder is kept beside the tags:
+    a note under `Projects/BusyMind/` tagged `#specitout` belongs to both, not to specitout alone."""
     fm = frontmatter or {}
-    return normalise(fm.get("projects")) or normalise(fm.get("project")) or from_folder(rel_path, cfg)
+    listed = normalise(fm.get("projects")) or normalise(fm.get("project"))
+    if listed:
+        return listed
+    return list(dict.fromkeys([*from_tags(tags, inventory_ids), *from_folder(rel_path, cfg)]))
+
+
+def from_tags(tags, inventory_ids) -> list[str]:
+    """R-VAULT-022.C11 (#41): a note tagged `#mockitdown` without `projects:` belongs to that project when the
+    inventory defines the id (VP-32: such notes were missing from `--project mockitdown`)."""
+    if not tags or not inventory_ids:
+        return []
+    return [t for t in dict.fromkeys(slug(t) for t in tags) if t in inventory_ids]
+
+
+def inventory_ids(cfg: dict) -> set[str]:
+    return {r["id"] for r in load_inventory(cfg)} if isinstance(cfg, dict) and cfg.get("vault") else set()
 
 
 # ── the inventory note ───────────────────────────────────────────────────────

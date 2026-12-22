@@ -99,13 +99,13 @@ class OriginTests(VaultFixture):
         work = os.path.join(os.path.expanduser("~"), ".vault-test-origin", "QwenEvaluation")
         os.makedirs(os.path.join(work, ".git"), exist_ok=True)
         self.addCleanup(lambda: __import__("shutil").rmtree(os.path.dirname(work), ignore_errors=True))
-        out, _ = self.vg("capture", "Invader sprites are 16 by 8", "--type", "derived", "--body", "x",
+        out, _ = self.vg("capture", "Invader sprites are 16 by 8", "--type", "derived", "--body", "x", "--keywords", "sprites",
                          env={"CLAUDE_PROJECT_DIR": work})
         self.assertIn("qwenevaluation", self.read(out["path"]))
         self.assertIn("origin", out)
         found, _ = self.vg("search", "QwenEvaluation")
         self.assertEqual([r["path"] for r in found["results"]], [out["path"]])
-        none, _ = self.vg("capture", "Unrelated general fact", "--type", "derived", "--body", "y",
+        none, _ = self.vg("capture", "Unrelated general fact", "--type", "derived", "--body", "y", "--keywords", "facts",
                           "--project", "none", env={"CLAUDE_PROJECT_DIR": work})
         self.assertNotIn("origin", none)
 
@@ -166,7 +166,7 @@ class FeedbackTests(VaultFixture):
                          "--absent", env=env)
         self.assertTrue(out["absent"])
         q2, _ = self.vg("search", "quokka migration", env=env)
-        self.vg("capture", "Quokka migration needs a flag", "--type", "derived", "--body", "x",
+        self.vg("capture", "Quokka migration needs a flag", "--type", "derived", "--body", "x", "--keywords", "quokka",
                 "--project", "none", env=env)
         self.vg("feedback", q2["queryId"], "--question", "How are quokkas migrated?", "--none", env=env)
         q3, _ = self.vg("search", "zensical tabs", env=env)

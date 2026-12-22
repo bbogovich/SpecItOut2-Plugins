@@ -197,10 +197,11 @@ class ServeParityTests(ScopeFixture):
 
 
 class CaptureRuleTests(ScopeFixture):
-    def capture(self, link, title):
+    def capture(self, link, title, keywords=("arctic",)):
         # each stub its own body: identical one-word stubs are near-copies of each other (arctic: 0.966)
         return capture_note(self.cfg, {"title": title, "type": "derived", "body": f"Notes about {title}.",
-                                       "links": [link], "backlink": False, "allowSimilar": True})
+                                       "links": [link], "backlink": False, "allowSimilar": True,
+                                       "keywords": list(keywords)})
 
     def test_strong_relates_to_refused(self):
         with self.assertRaises(CaptureError) as err:
@@ -210,8 +211,10 @@ class CaptureRuleTests(ScopeFixture):
             self.capture({"target": "alpha", "rel": "invented-rel", "weight": 0.8}, "Two")
         self.assertIn("not in the vocabulary", str(err.exception))
 
-    def test_missing_keywords_warns(self):
-        self.assertIn("warning", self.capture({"target": "alpha", "rel": "explains", "weight": 0.9}, "Five"))
+    def test_missing_keywords_is_refused(self):
+        with self.assertRaises(CaptureError) as err:
+            self.capture({"target": "alpha", "rel": "explains", "weight": 0.9}, "Five", keywords=())
+        self.assertIn("No keywords", str(err.exception))
 
     def test_allowed(self):
         self.assertEqual(self.capture({"target": "alpha", "rel": "relates-to", "weight": 0.5}, "Three")["status"],

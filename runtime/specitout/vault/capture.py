@@ -8,6 +8,7 @@ Invariants, whichever skill or agent triggered a write:
 
 from __future__ import annotations
 
+import json
 import os
 import re
 
@@ -145,26 +146,34 @@ def capture_note(cfg, inp: dict) -> dict:
     type_ = _normalize_type(_g(inp, "type"))
     slug = slugify(inp["slug"]) if truthy(_g(inp, "slug")) else slugify(inp["title"])
     explicit = _g(inp, "path")
-    projects, inferred = _projects_for(cfg, _g(inp, "project"))
+    # R-VAULT-016.C7 (#41): a project id is no keyword; refused before anything else is looked at.
+    keywords = _normalize_keywords(_g(inp, "keywords"))
+    _refuse_project_keywords(cfg, keywords)
+    links = _normalize_links(_g(inp, "links"))
+    check_link_targets(cfg, links, truthy(_g(inp, "allowDangling")))
+    projects, inferred = _projects_for(cfg, _g(inp, "project"), [l["target"] for l in links])
     rel_path = explicit if explicit is not None else route_note(type_, projects[0] if projects else None, slug, cfg)
     _assert_writable(rel_path, cfg)
+
+    origin = _origin_folder(cfg, projects, inferred)
+    tags = _normalize_tags([*(_g(inp, "tags") or []), *([origin] if origin else [])], type_, projects)
+    # Keywords are not guessed from the text. Without any, tags that are vocabulary keywords (KEYWORDS.md)
+    # stand in (VP-14): the indexer does the same, and a note without keywords misses every scoped query.
+    derived_keywords = []
+    if not keywords:
+        from .frontmatter import declared_keywords, keywords_from_tags
+        keywords = derived_keywords = keywords_from_tags(tags, declared_keywords(cfg["vault"]))
+    if not keywords:
+        # R-VAULT-016.C7 (#41): a note without keywords is invisible to every --keyword-scoped query, the
+        # default way to query; it was a warning, and such notes piled up in the inbox (VP-27).
+        raise CaptureError("No keywords: pass --keywords K[,K] (picking from KEYWORDS.md, `vg terms keywords`), "
+                           "or a --tags value KEYWORDS.md declares. A note without keywords is invisible to every "
+                           "--keyword-scoped query. Nothing was written.")
 
     abs_path = os.path.join(cfg["vault"], rel_path)
     if os.path.exists(abs_path) and not truthy(_g(inp, "overwrite")):
         return {"status": "exists", "path": rel_path,
                 "message": "Note already exists. Use --overwrite to replace, or /vault-link to add links to it."}
-
-    links = _normalize_links(_g(inp, "links"))
-    check_link_targets(cfg, links, truthy(_g(inp, "allowDangling")))
-    origin = _origin_folder(cfg, projects, inferred)
-    tags = _normalize_tags([*(_g(inp, "tags") or []), *([origin] if origin else [])], type_, projects)
-    # Keywords are not guessed from the text. Without any, tags that are vocabulary keywords (KEYWORDS.md)
-    # stand in (VP-14): the indexer does the same, and a note without keywords misses every scoped query.
-    keywords = _normalize_keywords(_g(inp, "keywords"))
-    derived_keywords = []
-    if not keywords:
-        from .frontmatter import declared_keywords, keywords_from_tags
-        keywords = derived_keywords = keywords_from_tags(tags, declared_keywords(cfg["vault"]))
 
     fm: dict = {"title": inp["title"], "type": type_, "tags": tags, "keywords": keywords}
     if projects:
@@ -219,8 +228,13 @@ def capture_note(cfg, inp: dict) -> dict:
     elif "similarity" in check:
         result["similarity"] = check["similarity"]
     if inferred.get("project"):
-        result["projectInferred"] = (f"projects: [{inferred['project']}] from the working directory "
-                                     f"{inferred['from']}; pass --project none if this note is not project work.")
+        # R-VAULT-016.C8 (#41): the project and where it came from — the link targets or the working directory.
+        via = (f"the notes it links to ({inferred['carriedBy']} of {inferred['of']})" if inferred["source"] == "links"
+               else f"the working directory {inferred['from']}")
+        result["projectInferred"] = {
+            "project": inferred["project"], "source": inferred["source"],
+            "hint": f"projects: [{inferred['project']}] from {via}; pass --project <id> to correct it, or "
+                    "--project none if this note is not project work."}
     if origin:
         result["origin"] = (f"Captured outside any registered project: tagged #{origin} (the working folder) so a "
                             f"search for it finds this note. If {origin} is a project, add it to {inventory_path(cfg)}.")
@@ -235,24 +249,74 @@ def capture_note(cfg, inp: dict) -> dict:
     if derived_keywords:
         result["keywordsDerived"] = (f"keywords: {derived_keywords} from the note's tags (no --keywords given); "
                                      "correct with `vg meta <note> --add-keywords/--remove-keywords`.")
-    if not keywords:
-        # Not refused — a note may genuinely belong to no scope — but every scoped query
-        # (the default way to query) will now miss it.
-        result["warning"] = NO_KEYWORDS_WARNING
     return result
 
 
-def _projects_for(cfg, value):
+def _projects_for(cfg, value, link_targets=()):
     """(--project ids, inference). Explicit ids win; `--project none` means none and no inference;
-    otherwise the working directory's project (VP-7)."""
+    otherwise the project most link targets carry (R-VAULT-016.C8), else the working directory's (VP-7)."""
     from .projects import NONE, infer_from_cwd
     ids = normalise_projects(value)
     if ids == [NONE]:
         return [], {"none": True}
     if ids:
         return ids, {}
+    from_links = _project_from_links(cfg, link_targets)
+    if from_links:
+        return [from_links["project"]], from_links
     inferred = infer_from_cwd(cfg)
+    if inferred.get("project"):
+        inferred["source"] = "cwd"
     return ([inferred["project"]] if inferred.get("project") else []), inferred
+
+
+def _project_from_links(cfg, targets) -> dict | None:
+    """The one project carried by more than half of the link targets (#41: a capture from one repository about
+    another project's notes was filed under the repository's project). None when no project has a majority,
+    or when two have the same count."""
+    targets = [t for t in (targets or []) if t]
+    if not targets:
+        return None
+    paths = _resolved_targets(cfg, targets)
+    if not paths:
+        return None
+    try:
+        db = open_db(cfg["db"], readonly=True, create=False)
+    except Exception:
+        return None
+    counts: dict[str, int] = {}
+    try:
+        for p in dict.fromkeys(paths):
+            row = db.get("SELECT projects FROM nodes WHERE path = ?", p)
+            try:
+                ids = json.loads(row["projects"]) if row and row["projects"] else []
+            except (TypeError, ValueError):
+                ids = []
+            for pid in dict.fromkeys(ids):
+                counts[pid] = counts.get(pid, 0) + 1
+    except Exception:  # an index from before the projects column
+        return None
+    finally:
+        db.close()
+    n = len(targets)
+    ranked = sorted(counts.items(), key=lambda kv: -kv[1])
+    if not ranked or ranked[0][1] * 2 <= n or (len(ranked) > 1 and ranked[1][1] == ranked[0][1]):
+        return None
+    return {"project": ranked[0][0], "source": "links", "carriedBy": ranked[0][1], "of": n}
+
+
+def _refuse_project_keywords(cfg, keywords) -> None:
+    """R-VAULT-016.C7 (#41): `--keywords hackcad` where hackcad is an inventory project id is refused, naming
+    `--project hackcad`: a project is ownership, a keyword a topic, and the two scopes do not mix (VP-33)."""
+    if not keywords:
+        return
+    from .projects import load_inventory
+    ids = {r["id"] for r in load_inventory(cfg)}
+    hits = [k for k in keywords if k in ids]
+    if hits:
+        flags = " ".join(f"--project {h}" for h in hits)
+        raise CaptureError(f"'{', '.join(hits)}' is a project id, not a keyword: use {flags} (and --keywords for "
+                           "the topic, picking from KEYWORDS.md). Nothing was written.")
 
 
 def _origin_folder(cfg, projects, inferred) -> str | None:

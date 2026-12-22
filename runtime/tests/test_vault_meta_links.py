@@ -62,9 +62,11 @@ class MetaTest(VaultFixture):
     def fm(self, rel):
         return parse_note(self.read(rel))["frontmatter"]
 
-    def test_capture_warning_names_vg_meta(self):
-        out, _ = self.vg("capture", "Unscoped finding", "--body", "x")
-        self.assertIn("vg meta", out["warning"])
+    def test_capture_without_keywords_is_refused_naming_keywords(self):
+        # R-VAULT-016.C7 (#41): it was a warning naming `vg meta`; such notes piled up in the inbox.
+        out, proc = self.vg("capture", "Unscoped finding", "--body", "x", expect_ok=False)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("--keywords", out["error"])
 
     def test_add_keywords_changes_only_that_line_and_updated(self):
         before = self.read("Memory/bare.md")
@@ -182,7 +184,7 @@ class LinkTest(VaultFixture):
     def test_a_dangling_target_is_refused_everywhere(self):
         for args in (["link", "alpha", "betta:depends-on:0.8"],
                      ["memory", "D", "--why", "w", "--link", "betta:relates-to:0.4"],
-                     ["capture", "C", "--link", ":relates-to:0.4"]):
+                     ["capture", "C", "--keywords", "widgets", "--link", ":relates-to:0.4"]):
             out, proc = self.vg(*args, expect_ok=False)
             if args[0] == "capture":
                 # An empty target (a shell that ate $VAR) is dropped, never written as a link.

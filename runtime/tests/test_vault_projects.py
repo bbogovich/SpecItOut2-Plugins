@@ -50,16 +50,17 @@ class ProjectTests(VaultFixture):
         self.assertEqual(self.projects_of("0-Inbox/listed.md"), ["specitout", "arenavm"])
         self.assertEqual(self.projects_of("0-Inbox/legacy.md"), ["specitout"])
         self.assertEqual(self.projects_of("Memory/arenavm/decision.md"), ["arenavm"])
-        self.assertEqual(self.projects_of("Areas/general.md"), [])
+        # R-VAULT-022.C11 (#41): a tag that is an inventory id is a project when nothing else names one.
+        self.assertEqual(self.projects_of("Areas/general.md"), ["arenavm"])
         rows = self.db().all("SELECT project FROM projects WHERE path = '0-Inbox/listed.md' ORDER BY project")
         self.assertEqual([r["project"] for r in rows], ["arenavm", "specitout"])
 
     def test_search_project_scope_is_any_of_and_case_insensitive(self):
         data, _ = self.vg("search", "telemetry", "--project", "ArenaVM")
         self.assertEqual(sorted(r["path"] for r in data["results"]),
-                         ["0-Inbox/listed.md", "Memory/arenavm/decision.md"])
+                         ["0-Inbox/listed.md", "Areas/general.md", "Memory/arenavm/decision.md"])
         data, _ = self.vg("search", "telemetry", "--project", "arenavm,specitout")
-        self.assertEqual(len(data["results"]), 3)
+        self.assertEqual(len(data["results"]), 4)
         self.assertIn("projects", data["results"][0])
 
     def test_context_project_scope_limits_seeds(self):
@@ -116,7 +117,7 @@ class ProjectTests(VaultFixture):
     def test_listing_counts_and_unregistered(self):
         data, _ = self.vg("projects")
         counts = {p["id"]: p["notes"] for p in data["projects"]}
-        self.assertEqual(counts, {"specitout": 2, "arenavm": 2})
+        self.assertEqual(counts, {"specitout": 2, "arenavm": 3})
         self.assertEqual(data["unregistered"], [{"id": "sio-plugins", "notes": 1}])
 
     def test_backfill_plan_then_apply(self):

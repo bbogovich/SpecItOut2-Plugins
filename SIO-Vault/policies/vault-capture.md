@@ -13,9 +13,9 @@ yours restates it, link them with `extends` if yours adds to it.
 
 | Finding | Command |
 |---|---|
-| Bug and root cause | `sio-vault trouble "<symptom>" --root-cause … --fix … --prevention … [--tried …]` |
-| Decision with rationale | `sio-vault memory "<decision>" --why … --how-to-apply … --project <id>[,<id>]` |
-| Tool behaviour · worked-out fact · concept | `sio-vault capture "<title>" --type toolchain\|derived\|concept --body …` |
+| Bug and root cause | `sio-vault trouble "<symptom>" --root-cause … --fix … --prevention … [--tried …] --keywords …` |
+| Decision with rationale | `sio-vault memory "<decision>" --why … --how-to-apply … --keywords … --project <id>[,<id>]` |
+| Tool behaviour · worked-out fact · concept | `sio-vault capture "<title>" --type toolchain\|derived\|concept --body … --keywords …` |
 | Work log entry | `sio-vault log "<outcome and why it matters>" --tags <project> --links <note>` |
 
 One finding per note. Find link targets with `sio-vault search` before linking (a guessed name is a
@@ -24,9 +24,10 @@ captures check `sio-vault doctor` for dangling links or invalid relations you in
 
 Every capture carries `--confidence` (verified = you ran it and saw it — never overstate it; documented;
 derived; observed; assumed), `--keywords` (the two or three scopes a future search would use, from the existing
-vocabulary — never a new keyword for one note; fix later with `sio-vault meta <note> --add-keywords …`), for a
-note that belongs to project work `--project <id>[,<id>]` (ids from `sio-vault projects`; never a keyword for
-this; when omitted, the working directory's project is used, and `--project none` marks a note as not project
+vocabulary — never a new keyword for one note; fix later with `sio-vault meta <note> --add-keywords …`; a capture
+left without keywords, and a project id given as a keyword, are refused), for a note that belongs to project work
+`--project <id>[,<id>]` (ids from `sio-vault projects`; when omitted, the project most `--link` targets carry is
+used, else the working directory's — `projectInferred` says which; `--project none` marks a note as not project
 work), and at least one `--link "<target>:<relation>:<weight>[:<why>]"`.
 Relations come from the closed vocabulary (`sio-vault vocab`); `relates-to` may not exceed 0.5. Links at
 0.5 or more are reciprocated automatically.
