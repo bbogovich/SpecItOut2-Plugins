@@ -45,7 +45,8 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `_Scope` | `query_search.py` | exclusions, daily logs, keyword scope, hubs skipped (reported in `hubs_skipped`) |
 | `search` / `_search_pass` | `query_search.py` | bm25 AND then OR (or coverage), tag rows, exact file name, score factors (R-VAULT-007) |
 | `_vector_list` | `query_search.py` | the vector candidates and the label `hybrid: full-text <ranking> + chunk vectors, …` that names the ranking; `HybridLabelTests` reads this module, and `query.py` holds no copy of the label |
-| `_hybrid_seeds_one` | `query_context.py` | full-text list (50) + vector list (300 hits, floor) fused by RRF k = 60; weak match; reranker |
+| `_hybrid_seeds_one` | `query_context.py` | full-text list (50) + vector list (300 hits, floor) fused by RRF k = 60; `_fusion_guard`; weak match; reranker |
+| `_fusion_guard` | `query_context.py` | R-VAULT-014.C10–C11 (#35): beside an all-terms full-text match, drops vector-only candidates below the weak level; otherwise returns tiers that put candidates at or above it first (applied after the reranker too) |
 | `neighborhood` | `query_context.py` | best-first expansion, hop decay 0.6, `relates-to` cap 0.5, `--skip` (R-VAULT-009) |
 | `context` | `query_context.py` | recency branch for handoff questions, else hybrid seeds; expansion depth 1, limit 10; `next` |
 | `route` | `query_graph.py` | Dijkstra on `−ln(weight × decay)`, `ROUTE_MIN_LINK` 0.6, `ROUTE_MIN_STRENGTH` 0.02 |
@@ -95,7 +96,7 @@ flowchart LR
 ```
 
 A `context` call: `cli.main` loads the configuration and store → `query.context` → `_hybrid_seeds_one`
-(`search` for the full-text list, `_vector_list` through the embedder for the vector list, RRF, optional
+(`search` for the full-text list, `_vector_list` through the embedder for the vector list, RRF, `_fusion_guard`, optional
 `_rerank`) → `neighborhood` from the seeds → `emit_query` records the transaction, prints the answer (or its
 brief form) and publishes the event. A `capture`: `capture_note` validates links and keywords, routes the
 note, runs `write_check`, writes the file, adds backlinks, marks superseded notes, calls `index_vault` for the
@@ -168,3 +169,4 @@ hooks, the HTTP server's statuses and the watcher have none.
 | 0.2.3 | 2026-12-15 | The evaluation scripts share `eval_common.py` (#22) |
 | 0.2.4 | 2026-12-16 | `query.py` re-exports 45 names instead of 88; stale `query.py` comment in `capture.py` now names `query_graph.py` (#25) |
 | 0.2.5 | 2026-12-21 | Compare actors left out of curation, project scope in feedback reports, baseline set and replay (#34) |
+| 0.2.6 | 2026-12-21 | Hybrid fusion guard beside an all-terms match (#35) |

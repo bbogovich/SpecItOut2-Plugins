@@ -1,6 +1,6 @@
 ---
 title: "SIO-Vault knowledge vault"
-spec_version: 0.10.4
+spec_version: 0.10.5
 status: draft
 updated: 2026-12-21
 page_id: VAULT.1
@@ -195,6 +195,14 @@ signal of the earlier definition (SRC-18).
 
 Rank fusion treats every list's ranks alike, so after a strong full-text match it filled ranks 2–3 with vector neighbours at 0.29–0.35 that nothing supported (VP-8, VP-39: "Psion Series 3a", "QNX Photon", "OS/2 Warp 4"). An all-terms match was never flagged weak, however low its similarity (VP-3). The weak-match level is per model: 0.397 for snowflake-arctic-embed-m-v1.5 with enrichment keys, not the 0.7 earlier texts gave, which was bge-small's.
 
+Since #35 a vector-only candidate below the weak-match level leaves the fusion when full text found a note
+covering every term, and when none did, every candidate at or above the level ranks ahead of the rest, so a
+strong match by meaning is not buried under one-word full-text hits. Notes the query names by title (entity
+links, opt-in) are not vector-only. Pure vector retrieval (`--retrieval vector`) is unchanged. Replay of the
+2026-12-21 baseline set (R-VAULT-030.C9), against the replay before the change: top-1 useful 0.339 → 0.339
+(20 of 59), recall@3 0.605 → 0.621; on "Psion Series 3a", "QNX Photon" and "OS/2 Warp 4 Workplace Shell"
+ranks 2–3 no longer hold vector-only notes at 0.30–0.35.
+
 ---
 
 ### R-VAULT-015 — Enrichment keys from a local model
@@ -387,12 +395,14 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 
 | Version | Date | Change |
 |---|---|---|
+| 0.10.5 | 2026-12-21 | as built (#35): vector-only seeds below the weak level dropped beside an all-terms match (entity-named notes excepted); strong candidates first when none covers every term; TC-5 names the tests |
 | 0.10.4 | 2026-12-21 | as built (#34): baseline set and replay options, defaults and figures; project scope as a list; compare-actor and project-scope tests named; A-VAULT-6 provides the replay |
 | 0.10.0 | 2026-12-20 | #34: compare actors left out of curation, project scope in feedback reports, labelled baseline set and replay (VP-42) |
 | 0.5.1 | 2026-12-14 | audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.10.4 | 2026-12-21 | as built (#34): baseline set and replay options, defaults and figures; project scope as a list; compare-actor and project-scope tests named; A-VAULT-6 provides the replay |
 | 0.10.0 | 2026-12-20 | #34: compare actors left out of curation, project scope in feedback reports, labelled baseline set and replay (VP-42) |
 | 0.5.1 | 2026-12-14 | audit (#12): test cases name the tests that verify them |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |

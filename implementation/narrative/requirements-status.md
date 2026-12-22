@@ -20,27 +20,18 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VAULT-007 | Full-text ranking | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-010 | Handoff questions, brief answers and alternative phrasings | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-013 | Chunk vectors and the optional embedder | 0.2.0 | 0.10.0 | 2026-11-29 |  |
-| R-VAULT-014 | Hybrid seeds and the weak-match signal | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-016 | Capture writes and indexes in one operation | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-022 | Projects: inventory, scope, inference and backfill | 0.2.0 | 0.10.0 | 2026-11-29 |  |
-| R-VAULT-023 | Query ids and relevance feedback | 0.2.0 | 0.10.0 | 2026-11-29 |  |
-| R-VAULT-025 | The curation report and the curator | 0.2.0 | 0.10.0 | 2026-11-29 |  |
+| R-VAULT-023 | Query ids and relevance feedback | 0.10.0 | 0.10.4 | 2026-12-21 | #34 |
+| R-VAULT-025 | The curation report and the curator | 0.10.0 | 0.10.4 | 2026-12-21 | #34 |
 | R-VAULT-026 | Health and inspection commands | 0.2.0 | 0.10.0 | 2026-11-29 |  |
-| R-VAULT-030 | Retrieval changes are measured: proposals and the evaluation harness | 0.2.0 | 0.10.0 | 2026-12-15 | #22 |
+| R-VAULT-030 | Retrieval changes are measured: proposals and the evaluation harness | 0.10.0 | 0.10.4 | 2026-12-21 | #34 |
 | R-VIBE-007 | Run state transitions | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
 | R-VIBE-008 | Choosing the next issue | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
 | R-VIBE-015 | Health: document and process signals | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
+| R-VIBE-025 | Health: screens without a mockup | 0.8.0 | 0.10.3 | 2026-12-20 | #31 |
 
-## Not started (4)
-
-| Requirement | Title | Implemented | Specification | Date | Issue |
-|---|---|---|---|---|---|
-| R-LIFE-029 | A new design tier names its mockup pack | — | 0.9.0 |  |  |
-| R-LIFE-030 | SpecItOut design steps and shared policies: a mockup per screen | — | 0.9.0 |  |  |
-| R-VIBE-025 | Health: screens without a mockup | — | 0.8.0 |  |  |
-| R-VIBE-026 | VibeItOut design steps: a mockup per screen | — | 0.8.0 |  |  |
-
-## Implemented (146)
+## Implemented (150)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -126,6 +117,8 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-LIFE-025 | Host files and setup check | 0.5.0 | 0.5.0 | 2026-12-14 | #10 |
 | R-LIFE-026 | Command routing by project kind | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-LIFE-027 | Publishing the documentation site | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-LIFE-029 | A new design tier names its mockup pack | 0.10.2 | 0.10.2 | 2026-12-20 | #30 |
+| R-LIFE-030 | SpecItOut design steps and shared policies: a mockup per screen | 0.9.0 | 0.9.0 | 2026-12-20 | #32 |
 | R-PLUG-001 | Build sequence and failure handling | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-PLUG-002 | Staging a plugin from its folder and shared/ | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-PLUG-003 | VibeItOut command renaming | 0.5.0 | 0.5.0 | 2026-12-14 | #10 |
@@ -159,6 +152,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VAULT-009 | Graph expansion and the context answer | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-011 | Paths and routes between notes | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-012 | Note text is returned as fenced, untrusted data | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-VAULT-014 | Hybrid seeds and the weak-match signal | 0.10.5 | 0.10.5 | 2026-12-21 | #35 |
 | R-VAULT-015 | Enrichment keys from a local model | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-017 | Links are checked and reciprocated on write | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-018 | Read-only areas are never written | 0.2.0 | 0.2.0 | 2026-11-29 |  |
@@ -190,3 +184,4 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VIBE-022 | Verb routing in bin/vio | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-023 | Output, exit codes and project discovery | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-024 | Skills and agents | 0.5.0 | 0.5.0 | 2026-12-14 | #11 |
+| R-VIBE-026 | VibeItOut design steps: a mockup per screen | 0.8.0 | 0.8.0 | 2026-12-20 | #33 |
