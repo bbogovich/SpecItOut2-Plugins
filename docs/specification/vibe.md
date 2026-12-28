@@ -1,8 +1,8 @@
 ---
 title: "VibeItOut prototyping"
-spec_version: 0.10.3
+spec_version: 0.11.0
 status: draft
-updated: 2026-12-20
+updated: 2026-12-28
 page_id: VIBE.1
 ---
 
@@ -231,10 +231,23 @@ The steps now draw a mockup when the screen is designed, before its issues are f
 gate (R-ISSUE-032) catches any step that forgets. The design audit is the backfill: HackCAD-sized tiers are
 migrated with one bulk exemption (R-DOCS-031), and each audit replaces exemptions with real mockups.
 
+---
+
+### R-VIBE-027 — VibeItOut in OpenCode
+
+**Requires:** R-PLUG-024, R-PLUG-025, R-VIBE-021
+
+VibeItOut had no OpenCode adapter: a prototype opened there had the skills, if installed by hand, but no guard and
+no `vio` commands on the PATH. The installer already handles any plugin with a `hosts/opencode/<name>/` folder, so
+this adds the adapter and its launcher.
+
+The adapter is generated from one source (C2), so a fix to the relay reaches both plugins.
+
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.11.0 | 2026-12-28 | guard failures: protected files stay protected; VibeItOut in OpenCode (#45, #46, #47); New R-VIBE-027: VibeItOut in OpenCode |
 | 0.10.3 | 2026-12-20 | as built (#31): C5, health survives an unreadable design tier with mockups_unavailable; the pack advice is given only with a missing screen |
 | 0.8.0 | 2026-12-19 | New R-VIBE-026: VibeItOut design steps: a mockup per screen |
 | 0.7.0 | 2026-12-15 | import lines are not duplicated code (#21) |
@@ -243,6 +256,7 @@ migrated with one bulk exemption (R-DOCS-031), and each audit replaces exemption
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19); vio commit with one side named commits only that side (SRC-20) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.10.3 | 2026-12-20 | as built (#31): C5, health survives an unreadable design tier with mockups_unavailable; the pack advice is given only with a missing screen |
 | 0.8.0 | 2026-12-19 | New R-VIBE-026: VibeItOut design steps: a mockup per screen |
 | 0.7.0 | 2026-12-15 | import lines are not duplicated code (#21) |
 | 0.6.0 | 2026-12-15 | dup_exclude leaves copies kept on purpose out of the duplicate count (#21) |

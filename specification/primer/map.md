@@ -32,7 +32,7 @@ A-LIFE-7 | architecture | active | 0.2.0 r0 | ARCH.LIFE | Pages publisher
 A-PLUG-1 | architecture | active | 0.7.2 r2 | ARCH.PLUG | Release builder
 A-PLUG-2 | architecture | active | 0.7.2 r2 | ARCH.PLUG | Plugin build steps
 A-PLUG-3 | architecture | active | 0.2.0 r0 | ARCH.PLUG | Launchers
-A-PLUG-4 | architecture | active | 0.2.0 r0 | ARCH.PLUG | Policy guard
+A-PLUG-4 | architecture | active | 0.11.0 r1 | ARCH.PLUG | Policy guard
 A-PLUG-5 | architecture | active | 0.2.0 r0 | ARCH.PLUG | Delegation runner
 A-PLUG-6 | architecture | active | 0.2.0 r0 | ARCH.PLUG | Cost recorder
 A-PLUG-7 | architecture | active | 0.2.0 r0 | ARCH.PLUG | OpenCode installer
@@ -48,7 +48,7 @@ A-VAULT-7 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Session integration
 A-VAULT-8 | architecture | active | 0.2.0 r0 | ARCH.VAULT | HTTP server and watcher
 A-VIBE-1 | architecture | active | 0.5.2 r1 | ARCH.VIBE | Prototype command modules (scripts/vibe.py and vibe_*.py)
 A-VIBE-2 | architecture | active | 0.2.0 r0 | ARCH.VIBE | vio dispatcher (bin/vio)
-A-VIBE-3 | architecture | active | 0.2.0 r0 | ARCH.VIBE | VibeItOut hooks
+A-VIBE-3 | architecture | active | 0.11.0 r1 | ARCH.VIBE | VibeItOut hooks
 A-VIBE-4 | architecture | active | 0.2.0 r0 | ARCH.VIBE | Skills and agents sources
 A-VIBE-5 | architecture | active | 0.2.0 r0 | ARCH.VIBE | VibeItOut policies
 ADR-DOCS-1 | decisions | active | 0.2.0 r0 | ARCH.DOCS | Flat front matter and a standard-library tool
@@ -216,12 +216,14 @@ R-PLUG-014 | requirements | active | 0.2.0 r0 | PLUG.1 | Client output contract
 R-PLUG-015 | requirements | active | 0.5.0 r1 | PLUG.1 | Printing policies on demand
 R-PLUG-016 | requirements | active | 0.5.1 r2 | PLUG.1 | Guarding commands
 R-PLUG-017 | requirements | active | 0.5.0 r1 | PLUG.1 | Guarding edits
-R-PLUG-018 | requirements | active | 0.5.0 r1 | PLUG.1 | Policy markers and hooks
+R-PLUG-018 | requirements | active | 0.11.0 r2 | PLUG.1 | Policy markers and hooks
 R-PLUG-019 | requirements | active | 0.5.1 r2 | PLUG.1 | Policy audit
 R-PLUG-020 | requirements | active | 0.3.0 r1 | PLUG.1 | Delegation modes and model lookup
 R-PLUG-021 | requirements | active | 0.2.0 r0 | PLUG.1 | External delegation runs
 R-PLUG-022 | requirements | active | 0.4.0 r3 | PLUG.1 | Recording and reporting token cost
 R-PLUG-023 | requirements | active | 0.2.0 r0 | PLUG.1 | OpenCode installer
+R-PLUG-024 | requirements | active | 0.11.0 r0 | PLUG.1 | OpenCode adapter: edits and patches reach the guard
+R-PLUG-025 | requirements | active | 0.11.0 r0 | PLUG.1 | Refusals that fail closed
 R-REF-001 | requirements | active | 0.2.0 r0 | REF.1 | Building the library index
 R-REF-002 | requirements | active | 0.2.0 r0 | REF.1 | Sections from EPUB and PDF books
 R-REF-003 | requirements | active | 0.2.0 r0 | REF.1 | Searching sections
@@ -277,9 +279,10 @@ R-VIBE-017 | requirements | active | 0.2.0 r0 | VIBE.1 | Graduation readiness ch
 R-VIBE-018 | requirements | active | 0.2.0 r0 | VIBE.1 | Freezing a prototype
 R-VIBE-019 | requirements | active | 0.2.0 r0 | VIBE.1 | Initializing the SpecItOut repositories
 R-VIBE-020 | requirements | active | 0.2.0 r0 | VIBE.1 | Session-start context line
-R-VIBE-021 | requirements | active | 0.2.0 r0 | VIBE.1 | Worktree guard
+R-VIBE-021 | requirements | active | 0.11.0 r1 | VIBE.1 | Worktree guard
 R-VIBE-022 | requirements | active | 0.2.0 r0 | VIBE.1 | Verb routing in bin/vio
 R-VIBE-023 | requirements | active | 0.2.0 r0 | VIBE.1 | Output, exit codes and project discovery
 R-VIBE-024 | requirements | active | 0.5.0 r2 | VIBE.1 | Skills and agents
 R-VIBE-025 | requirements | active | 0.10.3 r1 | VIBE.1 | Health: screens without a mockup
 R-VIBE-026 | requirements | active | 0.8.0 r0 | VIBE.1 | VibeItOut design steps: a mockup per screen
+R-VIBE-027 | requirements | active | 0.11.0 r0 | VIBE.1 | VibeItOut in OpenCode

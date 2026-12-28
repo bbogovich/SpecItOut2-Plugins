@@ -1,8 +1,8 @@
 ---
 title: "Features: Plugin packaging and shared infrastructure"
-def_version: 0.4.0
+def_version: 0.10.0
 status: draft
-updated: 2026-12-14
+updated: 2026-12-28
 page_id: FEAT.PLUG
 ---
 
@@ -86,7 +86,7 @@ record covers the time since the previous record.
 **Problem.** OpenCode has no plugin bundle: hooks, skills, agents and instructions each live in their own place.
 
 **Change.** One installer, shared by the plugins, writes each part where OpenCode looks for it, and converts
-Claude Code agent definitions to OpenCode's format. VibeItOut has no launcher for it yet.
+Claude Code agent definitions to OpenCode's format.
 
 ### F-PLUG-8 — Generated agents and skills, checked at build
 
@@ -104,8 +104,10 @@ written as shared blocks hold as built; triggers in `sdd.json` and the agent cou
 
 | Version | Date | Change |
 |---|---|---|
+| 0.10.0 | 2026-12-28 | guard failures: protected files stay protected; VibeItOut in OpenCode (#45, #46, #47) |
 | 0.4.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.4.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |

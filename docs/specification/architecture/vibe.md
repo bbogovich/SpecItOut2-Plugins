@@ -1,8 +1,8 @@
 ---
 title: "Architecture: VibeItOut prototyping"
-spec_version: 0.5.2
+spec_version: 0.11.0
 status: draft
-updated: 2026-12-14
+updated: 2026-12-28
 page_id: ARCH.VIBE
 ---
 
@@ -78,7 +78,7 @@ Two small handlers; all of their logic is in `hook()` of `scripts/vibe.py`.
 | P2 | provides: the PreToolUse decision that keeps documents off main, code out of the docs worktree, and a frozen prototype read-only |
 | U1 | uses A-VIBE-1 — `scripts/vibe.py hook session-start&#124;pre-tool` |
 | K1 | The hooks MUST be declared in `hooks/vibe-hooks.json`, referenced by the `hooks` key of `.claude-plugin/plugin.json`; the shared policy guard's `hooks/hooks.json` runs beside them. |
-| K2 | A hook MUST never fail a session: it exits 0 and prints nothing it cannot decide. |
+| K2 | The session-start hook MUST never fail a session: it exits 0 and prints nothing it cannot decide. The pre-tool hook refuses the edit when it fails inside a prototype (R-VIBE-021.C6). |
 
 ---
 
@@ -255,6 +255,8 @@ with the same issue commits the code.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.11.0 | 2026-12-28 | guard failures: protected files stay protected; VibeItOut in OpenCode (#45, #46, #47) |
 | 0.5.2 | 2026-12-14 | as built (#13): the module is split into vibe.py, vibe_init.py, vibe_health.py, vibe_graduate.py and vibe_common.py |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.2 | 2026-12-14 | as built (#13): the module is split into vibe.py, vibe_init.py, vibe_health.py, vibe_graduate.py and vibe_common.py |
 | 0.2.0 | 2026-11-29 | Page created |

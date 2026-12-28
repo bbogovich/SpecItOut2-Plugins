@@ -2,15 +2,15 @@
 id: F-PLUG-4
 title: Policies loaded on demand and enforced by a guard
 status: active
-version: 0.4.0
-rev: 1
+version: 0.10.0
+rev: 2
 page: FEAT.PLUG
 slot: features
 order: 4
-source: [SRC-12, SRC-15, SRC-18, SRC-21]
+source: [SRC-12, SRC-15, SRC-18, SRC-21, SRC-26]
 requires: [F-PLUG-2]
 reverse_engineered: true
-hash: ee6a9b6b29c7
+hash: 2f3168d2d8de
 ---
 
 G1: An agent's context should carry a policy only when its work needs it, yet a governed command or edit must never run without the policy that governs it.
@@ -24,4 +24,6 @@ AC1: In a SpecItOut project, `sio issues comment …` is refused until `sio-poli
 AC2: A repeated `sio-policy need` for topics the context already holds is refused as already present, and allowed again after that context was compacted.
 AC3: A subagent does not inherit its parent's loaded policies.
 AC4: Outside any SpecItOut or VibeItOut project the guard allows everything.
-AC5: The guard never makes a session fail: an internal error allows the call.
+AC5: An internal error while deciding whether a policy must be loaded allows the call; an internal error while deciding a refusal of C3 inside a project refuses the call and says that the guard failed.
+AC6: In OpenCode 2, an edit, a write and a patch of a generated site file are each refused.
+AC7: A shell command that visibly writes to a file C3 protects (a redirection, `tee`, `sed -i`, or a `cp` or `mv` onto it) is refused.

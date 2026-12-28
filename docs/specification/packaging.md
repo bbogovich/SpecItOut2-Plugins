@@ -1,8 +1,8 @@
 ---
 title: "Plugin packaging and shared infrastructure"
-spec_version: 0.5.1
+spec_version: 0.11.0
 status: draft
-updated: 2026-12-14
+updated: 2026-12-28
 page_id: PLUG.1
 ---
 
@@ -230,16 +230,44 @@ their request IDs, so a request found in the session's own file is counted once,
 OpenCode 2.x loads a plugin directory's `server.ts` from `plugins/`; SpecItOut's adapter relays every decision
 to the host-neutral policy guard commands (R-PLUG-016.C6).
 
+---
+
+### R-PLUG-024 — OpenCode adapter: edits and patches reach the guard
+
+**Requires:** R-PLUG-016, R-PLUG-017
+
+OpenCode 2 names the edited file `path`, where OpenCode 1 named it `filePath`, and its `patch` tool carries only
+the patch text. The adapter read `filePath` alone, so no edit reached the guard. The guard's own tests could not
+see this, because they call `policy.py` directly; C6 tests the relay.
+
+C4 makes the next renamed argument visible at once instead of silently turning the guard off.
+
+---
+
+### R-PLUG-025 — Refusals that fail closed
+
+**Requires:** R-PLUG-017
+
+The guard did two jobs with one failure rule. Asking for a policy is help: when it breaks, work should go on.
+Protecting generated files, the ledger and change history has no exceptions, so a broken guard must not lift it.
+They become two hooks, and only the second one blocks when it fails.
+
+Exit code 2 blocks the call in every Claude Code version; `onFailure: "block"` (2.1.295 and later) also covers a
+crash or a timeout. C5 catches the ordinary ways a shell writes a file. It is not a sandbox, and C6 says so: a
+script can still write anywhere, and `sio-docs check` finds a hand-edited file afterwards.
+
 ## Revision history
 
 | Version | Date | Change |
 |---|---|---|
+| 0.11.0 | 2026-12-28 | guard failures: protected files stay protected; VibeItOut in OpenCode (#45, #46, #47); New R-PLUG-025: Refusals that fail closed; New R-PLUG-024: OpenCode adapter: edits and patches reach the guard |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.0 | 2026-12-14 | A record waits for its own command and ignores mentions (SRC-19) |
 | 0.3.1 | 2026-12-14 | as built (#2): the session named by CLAUDE_CODE_SESSION_ID is preferred to the newest file (C2); TC-2 automated |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.0 | 2026-12-14 | A record waits for its own command and ignores mentions (SRC-19) |
 | 0.3.1 | 2026-12-14 | as built (#2): the session named by CLAUDE_CODE_SESSION_ID is preferred to the newest file (C2); TC-2 automated |

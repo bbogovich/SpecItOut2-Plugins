@@ -1,8 +1,8 @@
 ---
 title: "Architecture: Plugin packaging and shared infrastructure"
-spec_version: 0.7.2
+spec_version: 0.11.0
 status: draft
-updated: 2026-12-16
+updated: 2026-12-28
 page_id: ARCH.PLUG
 ---
 
@@ -97,7 +97,7 @@ the PATH while it is enabled, and other hosts use the `~/.local/bin` wrappers.
 | P1 | provides: `sio-policy need&#124;show&#124;list&#124;audit&#124;guard&#124;record&#124;start` and `policy.py hook session-start&#124;pre-tool&#124;post-tool&#124;stop` |
 | P2 | provides: `decide(event)`, the host-neutral decision used by the hooks and the `guard` command |
 | U1 | uses M-PLUG-2 — the plugin's merged registry |
-| K1 | The policy guard MUST NOT make a session fail: an internal error in a hook allows the call. |
+| K1 | An internal error in the policy guard's session-start, pre-tool, post-tool and stop hooks MUST allow the call; one in the protection hook (R-PLUG-025) MUST refuse it. |
 | K2 | The policy guard MUST decide the same way for every host, after mapping the host's tool names. |
 | D1 | owns: the session marks under `policy-sessions/` |
 
@@ -355,10 +355,12 @@ commands in the bundled runtime's messages (R-PLUG-009.C2).
 
 | Version | Date | Change |
 |---|---|---|
+| 0.11.0 | 2026-12-28 | guard failures: protected files stay protected; VibeItOut in OpenCode (#45, #46, #47) |
 | 0.7.2 | 2026-12-16 | as built (#24): the build steps share skill and agent generation, the skill check and the policy audit in build_common.py |
 | 0.5.8 | 2026-12-14 | as built (#18): the plugin build steps share shared/scripts/build_common.py; the one front-matter difference is a parameter |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.7.2 | 2026-12-16 | as built (#24): the build steps share skill and agent generation, the skill check and the policy audit in build_common.py |
 | 0.5.8 | 2026-12-14 | as built (#18): the plugin build steps share shared/scripts/build_common.py; the one front-matter difference is a parameter |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
