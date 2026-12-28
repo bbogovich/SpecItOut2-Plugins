@@ -2,8 +2,8 @@
 id: R-VAULT-014
 title: Hybrid seeds and the weak-match signal
 status: active
-version: 0.10.8
-rev: 3
+version: 0.11.1
+rev: 4
 page: VAULT.1
 slot: reqs
 order: 14
@@ -11,7 +11,7 @@ source: [F-VAULT-4]
 constrained_by: [A-VAULT-3, A-VAULT-5]
 requires: [R-VAULT-007, R-VAULT-013]
 reverse_engineered: true
-hash: b0850481e59f
+hash: d85878cd3bde
 pins: [specification@0.7.1]
 refs: [R-VAULT-030]
 ---
@@ -27,4 +27,4 @@ C8: `VG_FUSION=weighted` (or `fusion: "weighted"`) MUST weight each list's entri
 C9: With `VG_RERANK=1` or `reranker.enabled` and the cross-encoder installed, the top 20 fused candidates of a natural-language question (six or more words, a question word first, or a trailing `?`) MUST be re-ordered by the cross-encoder over each note's title and best section; otherwise no reranker MUST run.
 C10: When the full-text list holds a match covering every term, the hybrid seeds MUST NOT include a vector-only candidate (one without a full-text match and not named by the query's entity links) whose similarity is below the weak-match level.
 C11: A vector-only candidate at or above the weak-match level MUST be kept, and when no full-text match covers every term, every candidate at or above the weak-match level MUST rank ahead of the candidates below it, rank fusion ordering each group.
-C12: The default weak-match level of snowflake-arctic-embed-m-v1.5 MUST be the level that `calibrate_thresholds.py` chooses on the baseline set (R-VAULT-030.C7), with `absent` as the positive label, and the level and its precision and recall MUST be recorded in the requirement's prose.
+C12: The default weak-match level of snowflake-arctic-embed-m-v1.5 MUST stay the measured level of C6; `calibrate_thresholds.py --baseline` MUST report the level it would choose on the baseline set (R-VAULT-030.C7), with `absent` as the positive label, and its precision and recall, and MUST change nothing without `--write`.

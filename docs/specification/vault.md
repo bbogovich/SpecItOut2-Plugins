@@ -1,8 +1,8 @@
 ---
 title: "SIO-Vault knowledge vault"
-spec_version: 0.10.10
+spec_version: 0.11.1
 status: draft
-updated: 2026-12-21
+updated: 2026-12-28
 page_id: VAULT.1
 ---
 
@@ -231,7 +231,8 @@ set gives precision 0.818 and recall 0.064 (9 absent, 2 useful). On this set the
 separates the labels (median 0.612 for absent queries, 0.553 for useful ones): no level raises recall without
 precision falling below the share of absent queries (0.70). A replay at 0.365 keeps top-1 useful at 0.407 but
 lowers recall@3 (0.630 → 0.613) and the replayed weak-flag recall (0.036 → 0.021), so the default was not
-changed in #38; the question went to the developer on #38.
+changed. The developer decided on #38 (2026-12-28) to keep 0.397: best similarity is not a usable absence
+signal on this set, and another signal is a separate issue.
 
 ---
 
@@ -438,6 +439,7 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 
 | Version | Date | Change |
 |---|---|---|
+| 0.11.1 | 2026-12-28 | level stays 0.397; the baseline calibration reports and changes nothing without --write (#38) |
 | 0.10.10 | 2026-12-21 | as built (#41): capture refuses missing keywords (memory and trouble too) and project-id keywords before the existence check; project from links needs a strict majority, projectInferred is {project, source, hint}; tags that are inventory ids are projects followed by the folder's; an inventory id change forces a full pass |
 | 0.10.9 | 2026-12-21 | as built (#40): followed projects (one step, scope.projects/projects_followed), unregistered_projects in doctor, keyword-is-project warning and project handoff daily-log tests named; as built (#40): a brief context answer keeps the answer's scope and warning |
 | 0.10.8 | 2026-12-21 | as built (#38): weak_match by the best similarity alone, an all-terms match included (R-VAULT-014.C4), VG_WEAK removed; calibrate_thresholds.py --baseline (C12, level 0.365 measured, default kept at 0.397 pending the developer); policies name sio-vault vectors status instead of a level (R-VAULT-002.C13) |
@@ -450,6 +452,7 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.10.10 | 2026-12-21 | as built (#41): capture refuses missing keywords (memory and trouble too) and project-id keywords before the existence check; project from links needs a strict majority, projectInferred is {project, source, hint}; tags that are inventory ids are projects followed by the folder's; an inventory id change forces a full pass |
 | 0.10.9 | 2026-12-21 | as built (#40): followed projects (one step, scope.projects/projects_followed), unregistered_projects in doctor, keyword-is-project warning and project handoff daily-log tests named; as built (#40): a brief context answer keeps the answer's scope and warning |
 | 0.10.8 | 2026-12-21 | as built (#38): weak_match by the best similarity alone, an all-terms match included (R-VAULT-014.C4), VG_WEAK removed; calibrate_thresholds.py --baseline (C12, level 0.365 measured, default kept at 0.397 pending the developer); policies name sio-vault vectors status instead of a level (R-VAULT-002.C13) |
 | 0.10.7 | 2026-12-21 | as built (#37): latest-result tie-break in search and hybrid context, within a fusion tier; embedded text without symbol tokens, formula-dense chunks behind heading and summary, hash over the embedded text with a rule version; TC-4 and TC-6 name their tests |

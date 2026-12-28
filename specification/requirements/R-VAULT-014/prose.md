@@ -27,4 +27,5 @@ set gives precision 0.818 and recall 0.064 (9 absent, 2 useful). On this set the
 separates the labels (median 0.612 for absent queries, 0.553 for useful ones): no level raises recall without
 precision falling below the share of absent queries (0.70). A replay at 0.365 keeps top-1 useful at 0.407 but
 lowers recall@3 (0.630 → 0.613) and the replayed weak-flag recall (0.036 → 0.021), so the default was not
-changed in #38; the question went to the developer on #38.
+changed. The developer decided on #38 (2026-12-28) to keep 0.397: best similarity is not a usable absence
+signal on this set, and another signal is a separate issue.
