@@ -9,9 +9,11 @@ static graph cannot, because they depend on what is actually asked:
 - which notes fan out into many results without being labelled as hubs — likely unlabelled
   hubs (tag them `moc`) or topic pages that need their `part-of` children retyped;
 - which queries found nothing — vault gaps, or keywords that are missing — and which were
-  answered only by the any-term fallback (`matchMode: any`), the gaps that look like hits.
+  answered only by the any-term fallback (`matchMode: any`), the gaps that look like hits;
+- which queries were reported `--absent` and never followed by a capture (VP-44), from the
+  query-log database, where feedback, sessions and captures are.
 
-Read-only: it reads log files and the index, and writes nothing.
+Read-only: it reads the logs and the index, and writes nothing.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from collections import Counter, defaultdict
 
 from .db import open_db
 from .query import safe_json
-from .querylog import is_compare_actor
+from .querylog import absent_not_captured, is_compare_actor
 from .semantics import is_hub
 
 _LOG = re.compile(r"^vault-(\d{4}-\d{2}-\d{2})\.jsonl$")
@@ -186,6 +188,7 @@ def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bo
     finally:
         db.close()
 
+    absent = absent_not_captured(cfg, days, limit, include_tests, include_compare)
     top_relates = sorted(relates.items(), key=lambda kv: (-len(kv[1]["queries"]), -kv[1]["count"], kv[0]))[:limit]
     report = {
         "window_days": days,
@@ -200,6 +203,7 @@ def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bo
         "by_command": dict(by_command.most_common()),
         "zero_result_queries": zero,
         "any_term_queries": any_term,
+        "absent_not_captured_queries": absent["count"],
         "approximate_applicable": {
             "likely_applicable": applicable,
             "likely_unrelated": unrelated,
@@ -225,6 +229,8 @@ def curation_report(cfg: dict, days: int = 7, limit: int = 15, include_serve: bo
                         for q, c in zero_queries.most_common(limit)],
         "any_term": [{"query": q, "times": c, "queryIds": query_ids[("any", q)][-EXAMPLES:]}
                      for q, c in any_queries.most_common(limit)],
+        # Reported `--absent`, and no capture in the same session within 120 minutes (R-VAULT-025.C9).
+        "absent_not_captured": absent["queries"],
     }
     if report["hint"] is None:
         del report["hint"]

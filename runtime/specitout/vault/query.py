@@ -6,7 +6,7 @@ The code lives in four modules over a leaf (A-VAULT-3), imported one way only:
     query_util     leaf: database opening, option access, coercions, keyword lists
     query_search   scope, full-text passes, recency and coverage, vector candidates   (util)
     query_read     inventories, note reads, stats, doctor, path resolution            (util)
-    query_context  node detail, neighborhood, hybrid seeds, rerank, `context`          (util, search, read)
+    query_context  node detail, neighborhood, hybrid seeds and search, rerank, `context` (util, search, read)
     query_graph    shortest path and typed-relation routes                             (util, search, read)
 
 Every function returns a plain dict destined for JSON. Ordering, rounding and the tie-break collation are fixed
@@ -56,6 +56,7 @@ from .query_context import (  # noqa: F401
     CONTEXT_LIMIT,
     node_detail,
     neighborhood,
+    hybrid_search,
     entity_mode,
     _entity_list,
     _hybrid_seeds,

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.18 — 2026-12-28
+- **Correction** (issue #39). The feature ids in the 0.13.17 entry; nothing else changed.
+
+## 0.13.17 — 2026-12-28
+- **Feature** (issue #39, F-VAULT-1, F-VAULT-3, F-VAULT-8; R-VAULT-007.C16, R-VAULT-025.C9, R-VAULT-002.C14). The bundled vault runtime: `search --hybrid` ranks by full text and chunk vectors together, with the seeds of a hybrid `context` and the answer shape of `search` (`retrieval.mode` `hybrid`, each note's `similarity`); without vectors it runs full text and says so in `retrieval.note`. Plain `search` is unchanged. The capture policy's check step runs `search "<key phrase>" --hybrid`. `curation` adds `absent_not_captured`: the queries reported `--absent` that no capture in the same session followed within 120 minutes, each with its query id, text and session, and their number in `absent_not_captured_queries`. The 170 `search` queries of the 2026-12-21 baseline set, replayed without and with `--hybrid`: top-1 useful 0.463 in both (19 of 41), recall@3 0.663 → 0.768; the whole set replayed with this release and the one before gives the same answers.
+- Tests: `runtime/tests/test_vault_capture_checks.py` (sixteen tests).
+
 ## 0.13.16 — 2026-12-22
 - **Feature** (issue #41, F-VAULT-5, F-VAULT-7; R-VAULT-016.C7, C8, R-VAULT-022.C11, R-VAULT-005.C8). The bundled vault runtime: `capture`, `memory` and `trouble` refuse (exit 2, nothing written) a note that would be left without keywords once the `KEYWORDS.md` tags have stood in, where they used to warn, and refuse a `--keywords` value that is a project id of the inventory, naming `--project <id>`. Without `--project`, a capture takes the project that more than half of its `--link` targets carry (none on a tie) before the working directory's, and `projectInferred` is now `{project, source, hint}` with `source` `links` or `cwd`. The indexer takes the tags of a note that are inventory ids as its projects when it has no `projects:` or `project:`, followed by its folder's project; a change to the inventory's ids makes the next whole-vault index a full pass, so the first index after this release is a full pass. On the developer's vault 261 notes gain projects from their tags and 36 notes filed under a project folder gain a second one. The capture policy names `--keywords` in every capture command and the project inference from links.
 - Tests: `runtime/tests/test_vault_capture_metadata.py` (eight tests); capture tests that wrote notes without keywords now pass them, and the warnings they checked are refusals.

@@ -191,6 +191,9 @@ def with_scope_notes(db, result, opts, scope=None, projects=True):
     return result
 
 
+READ_HINT = "Read at most the top 1-3 paths. Use `vg neighborhood <path>` to expand context without reading files."
+
+
 def search_signal(db, term, opts, result):
     """VP-21: `search` is what agents run to check "is this already recorded?", so it must say when its
     answer is probably not there. When the all-terms pass found nothing and the any-term fallback filled
@@ -523,7 +526,7 @@ def _search_pass(db, term, opts, limit, window, joiner, keyword_filter, scope, r
         "candidates_considered": len(results),
         "results": top,
         "hint": (_no_match_hint(keyword_filter) if not top else
-                 "Read at most the top 1-3 paths. Use `vg neighborhood <path>` to expand context without reading files."),
+                 READ_HINT),
         "terms": len(terms),
     }
     if weak:

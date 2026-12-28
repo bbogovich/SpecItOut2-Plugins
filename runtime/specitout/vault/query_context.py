@@ -15,7 +15,7 @@ from .query_util import (
     HOP_DECAY, _cfg_of, _opt, _split_paths, js_slice_end, normalise_keywords, safe_json,
 )
 from .query_search import (
-    HUB_HINT, LOG_ONLY, _Scope, _WORD, _eligible_paths, _found_in, _rows_by_path, _vector_list, LATEST_ORDER, latest_first, latest_question, query_terms, recency_question, recency_search, search,
+    HUB_HINT, LOG_ONLY, READ_HINT, _Scope, _terms_per_path, whole_terms, _WORD, _eligible_paths, _found_in, _rows_by_path, _vector_list, LATEST_ORDER, latest_first, latest_question, query_terms, recency_question, recency_search, search, search_signal,
     unknown_keyword_error, with_scope_notes,
 )
 from .query_read import (
@@ -318,6 +318,37 @@ def _hybrid_seeds(db, term, opts, n_seeds):
         info.pop("weak_match", None)
     info["note"] = (info.get("note") or "") + f"; {len(terms)} phrasings fused by reciprocal rank"
     return out, info
+
+
+def hybrid_search(db, term, opts=None):
+    """`search --hybrid` (R-VAULT-007.C16, VP-43): the seeds of a hybrid `context`, without the expansion, in
+    the shape of a `search` answer, so a check "is this already recorded?" finds notes worded differently.
+    Without vectors it is the full-text list and `retrieval.note` says why. A handoff question is answered
+    by `recency_search`, as both `search` and `context` do."""
+    opts = opts or {}
+    if recency_question(term):
+        return search_signal(db, term, opts, recency_search(db, term, opts))
+    limit = coalesce(_opt(opts, "limit"), 12)
+    out, info = _hybrid_seeds(db, term, opts, js_slice_end(limit, max(FUSE_DEPTH, limit)))
+    if "error" in out:
+        return out
+    results = out["results"]
+    unmatched = [r["path"] for r in results if "terms_matched" not in r]
+    if unmatched:   # notes only the vector list found: count the query's terms they hold, as `search` does
+        counts = _terms_per_path(db, query_terms(term), unmatched, whole_terms(term))
+        for r in results:
+            r.setdefault("terms_matched", counts.get(r["path"], 0))
+    if info["mode"] != "full-text":
+        # The full-text pass judged its own list; here the best similarity decides (R-VAULT-014.C4).
+        out.pop("weak_match", None)
+        if results:
+            out["hint"] = READ_HINT
+        if info.get("weak_match"):
+            out["weak_match"] = True
+            out["hint"] = (f"Weak: the closest note by meaning scores {info['best_similarity']:.2f}, below the "
+                           "weak-match level — the vault probably does not hold this. " + out["hint"])
+    out["retrieval"] = info
+    return out
 
 
 def _hybrid_seeds_one(db, term, opts, n_seeds):

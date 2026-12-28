@@ -23,6 +23,7 @@ import os
 import re
 import secrets
 import sqlite3
+from pathlib import Path
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS queries (
@@ -432,6 +433,38 @@ def stats(cfg: dict, days: int = 7, by: str = "retrieval", include_tests: bool =
         return out
     finally:
         con.close()
+
+
+def absent_not_captured(cfg: dict, days: int = 7, limit: int = 15, include_tests: bool = False,
+                        include_compare: bool = False) -> dict:
+    """R-VAULT-025.C9 (VP-44): the queries whose latest report is `--absent` and that no capture in the same
+    session followed within CAPTURE_WINDOW_MIN minutes, newest first: `count` of them all, `queries` the first
+    `limit`. Unlike `_ABSENT_SQL`, any capture counts: the note may be named in other words than the query. A
+    query logged without a session cannot be tied to a capture and is listed. Opened read-only: a missing log,
+    or one from before absences were recorded, is no absences."""
+    path = log_path(cfg)
+    if not os.path.isfile(path):
+        return {"count": 0, "queries": []}
+    since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
+    con = sqlite3.connect(Path(path).absolute().as_uri() + "?mode=ro", uri=True, timeout=5)
+    con.row_factory = sqlite3.Row
+    try:
+        rows = con.execute(f"""
+          SELECT q.id, q.ts, q.query, q.keyword, q.session, q.actor, f.question FROM queries q
+          JOIN feedback f ON f.id = (SELECT MAX(id) FROM feedback g WHERE g.query_id = q.id)
+          WHERE f.absent = 1 AND q.ts >= ? AND NOT (q.session != '' AND EXISTS (
+            SELECT 1 FROM captures c WHERE c.session = q.session AND c.ts >= q.ts
+            AND c.ts <= strftime('%Y-%m-%dT%H:%M:%S', q.ts, '+{CAPTURE_WINDOW_MIN} minutes')))
+          ORDER BY q.ts DESC, q.id DESC""", (since,)).fetchall()
+    except sqlite3.OperationalError:
+        return {"count": 0, "queries": []}
+    finally:
+        con.close()
+    rows = [r for r in rows if (include_tests or not is_test_actor(r["actor"]))
+            and (include_compare or not is_compare_actor(r["actor"]))]
+    return {"count": len(rows),
+            "queries": [{"queryId": r["id"], "query": r["query"] + (f" --keyword {r['keyword']}" if r["keyword"] else ""),
+                         "question": r["question"], "session": r["session"], "ts": r["ts"]} for r in rows[:limit]]}
 
 
 def recent(cfg: dict, limit: int = 50, days: int = 7, include_tests: bool = False) -> dict:

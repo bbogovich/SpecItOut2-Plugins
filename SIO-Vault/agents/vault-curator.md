@@ -48,6 +48,8 @@ rather than by the static graph:
 - `hubs_skipped` — labelled hubs that queries left out. If a note here is really content,
   not a map, report it: it is mislabelled and invisible to search.
 - `zero_result` — queries that found nothing: vault gaps, or notes missing a keyword.
+- `absent_not_captured` — queries a session reported `--absent` and never captured an answer to: report
+  them as open gaps (you do not write the missing notes).
 
 ## Pass 2 — curate links, highest impact first
 

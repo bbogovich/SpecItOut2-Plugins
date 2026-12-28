@@ -18,7 +18,7 @@ from .indexer import index_vault
 from .jscompat import UNDEF, coalesce, dumps, js_str, now_ms, to_number, trim, truthy
 from .query import (
     CONTEXT_DEPTH, CONTEXT_LIMIT, ROUTE_MAX_HOPS, ROUTE_MIN_LINK, ROUTE_MIN_STRENGTH,
-    context, doctor, find_path, list_area, list_keywords, list_recent, list_tags, neighborhood,
+    context, doctor, find_path, hybrid_search, list_area, list_keywords, list_recent, list_tags, neighborhood,
     node_detail, normalise_keywords, read_note, recency_question, recency_search, route, search, search_signal, session_check, stats, with_db,
 )
 from .semantics import NOTE_TYPES, RELATIONS, rel_groups
@@ -36,7 +36,8 @@ READ
                             --entity-links: also seed from notes the query names by title (opt-in)
                             --brief: matches and linked notes only (titles, sections, summaries),
                             without the edge list — about a third of the tokens
-  search <term>             Ranked note search (no bodies returned)
+  search <term>             Ranked note search (no bodies returned); --hybrid ranks by full text and
+                            meaning together, as context does (capture checks)
   node <note>               One note: metadata, typed in/out links
   neighborhood <note...>    Weighted typed expansion from seed notes
   path <src> <dst>          Shortest semantic link path
@@ -134,7 +135,8 @@ MAINTENANCE
                             the project ids notes carry that the inventory does not define)
   session-check             Whether today's work was captured and logged
   curation [--days N]       Curator input from the query logs: busiest relates-to links,
-                            unlabelled hub candidates, zero-result and any-term queries;
+                            unlabelled hub candidates, zero-result and any-term queries, and
+                            queries reported --absent that no capture followed;
                             vg serve replays are left out unless --include-serve, and
                             agent:compare* / bench* actors unless --include-compare
   vocab | config            Vocabulary and effective configuration
@@ -190,7 +192,7 @@ class _Exit(Exception):
 # Switches that never take a value, so `vg link A --replace B:implements:0.8` keeps B as a
 # positional argument instead of reading it as the switch's value.
 SWITCHES = {"replace", "allow-dangling", "allow-similar", "none", "absent", "brief", "entity-links", "keep-links", "neighbours",
-            "project-strict"}
+            "project-strict", "hybrid"}
 
 
 def parse_argv(argv):
@@ -342,6 +344,8 @@ def describe_query(command, args):
     kws = normalise_keywords(g("keyword", None))
     scope = f"; keyword={','.join(kws)}" if kws else ""
     if command == "search":
+        if truthy(g("hybrid", None)):
+            return f"FTS5 MATCH {dumps(g('term', ''))} + chunk vectors, reciprocal rank fusion" + scope
         return (f"FTS5 MATCH {dumps(g('term', ''))} + tag match, ranked by "
                 "fts x confidence x status x typeBoost x recency" + scope)
     if command == "context":
@@ -616,6 +620,7 @@ def main(argv=None) -> int:
             "minRelevance": _num_flag(flags, "min-relevance"),
             "seeds": _num_flag(flags, "seeds"),
             "also": _flag(flags, "also"),
+            "hybrid": truthy(flags.get("hybrid")) or UNDEF,
             "section": _flag(flags, "section"),
             "raw": truthy(flags.get("raw")),
         }
@@ -668,9 +673,11 @@ def main(argv=None) -> int:
         try:
             if command in ("search", "topic"):
                 emit_query("search", {"term": joined, **query_opts},
-                           with_db(cfg, lambda db: search_signal(db, joined, scoped_opts,
-                                                                 (recency_search if recency_question(joined)
-                                                                  else search)(db, joined, scoped_opts))))
+                           with_db(cfg, lambda db: hybrid_search(db, joined, scoped_opts)
+                                   if truthy(flags.get("hybrid")) else
+                                   search_signal(db, joined, scoped_opts,
+                                                 (recency_search if recency_question(joined)
+                                                  else search)(db, joined, scoped_opts))))
             elif command in ("context", "ask"):
                 from .brief import brief_context, wants_brief
                 emit_query("context", {"question": joined, **query_opts},
