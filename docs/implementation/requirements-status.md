@@ -13,20 +13,28 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-LIFE-012 | Change apply | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
 | R-LIFE-028 | Lifecycle policies | 0.5.0 | 0.5.1 | 2026-12-14 | #10 |
 | R-PLUG-016 | Guarding commands | 0.5.0 | 0.5.1 | 2026-12-14 | #8 |
+| R-PLUG-018 | Policy markers and hooks | 0.5.0 | 0.11.0 | 2026-12-14 | #8 |
 | R-PLUG-019 | Policy audit | 0.5.0 | 0.5.1 | 2026-12-14 | #8 |
-| R-VAULT-002 | Policies, skills and agents | 0.10.0 | 0.10.8 | 2026-12-21 | #38 |
 | R-VAULT-006 | Keyword and project scopes narrow; they never boost | 0.10.0 | 0.10.9 | 2026-12-21 | #40 |
 | R-VAULT-010 | Handoff questions, brief answers and alternative phrasings | 0.10.7 | 0.10.9 | 2026-12-21 | #40 |
 | R-VAULT-013 | Chunk vectors and the optional embedder | 0.10.0 | 0.10.7 | 2026-12-21 | #37 |
-| R-VAULT-014 | Hybrid seeds and the weak-match signal | 0.10.5 | 0.10.8 | 2026-12-21 | #38 |
+| R-VAULT-014 | Hybrid seeds and the weak-match signal | 0.10.5 | 0.11.1 | 2026-12-21 | #38 |
 | R-VAULT-023 | Query ids and relevance feedback | 0.10.0 | 0.10.4 | 2026-12-21 | #34 |
-| R-VAULT-025 | The curation report and the curator | 0.10.0 | 0.10.4 | 2026-12-21 | #34 |
 | R-VAULT-026 | Health and inspection commands | 0.2.0 | 0.10.0 | 2026-11-29 |  |
 | R-VAULT-030 | Retrieval changes are measured: proposals and the evaluation harness | 0.10.0 | 0.10.4 | 2026-12-21 | #34 |
 | R-VIBE-007 | Run state transitions | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
 | R-VIBE-008 | Choosing the next issue | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
 | R-VIBE-015 | Health: document and process signals | 0.5.0 | 0.5.1 | 2026-12-14 | #9 |
+| R-VIBE-021 | Worktree guard | 0.2.0 | 0.11.0 | 2026-11-29 |  |
 | R-VIBE-025 | Health: screens without a mockup | 0.8.0 | 0.10.3 | 2026-12-20 | #31 |
+
+## Not started (3)
+
+| Requirement | Title | Implemented | Specification | Date | Issue |
+|---|---|---|---|---|---|
+| R-PLUG-024 | OpenCode adapter: edits and patches reach the guard | — | 0.11.0 |  |  |
+| R-PLUG-025 | Refusals that fail closed | — | 0.11.0 |  |  |
+| R-VIBE-027 | VibeItOut in OpenCode | — | 0.11.0 |  |  |
 
 ## Implemented (153)
 
@@ -132,7 +140,6 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-PLUG-014 | Client output contract | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-PLUG-015 | Printing policies on demand | 0.5.0 | 0.5.0 | 2026-12-14 | #8 |
 | R-PLUG-017 | Guarding edits | 0.5.0 | 0.5.0 | 2026-12-14 | #8 |
-| R-PLUG-018 | Policy markers and hooks | 0.5.0 | 0.5.0 | 2026-12-14 | #8 |
 | R-PLUG-020 | Delegation modes and model lookup | 0.3.0 | 0.3.0 | 2026-12-14 | #7 |
 | R-PLUG-021 | External delegation runs | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-PLUG-022 | Recording and reporting token cost | 0.4.0 | 0.4.0 | 2026-12-14 | #5 |
@@ -143,10 +150,11 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-REF-004 | Catalog, contents and reading | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-REF-005 | Output, statistics and summaries | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-001 | Session-start context and the end-of-turn nudge | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-VAULT-002 | Policies, skills and agents | 0.11.2 | 0.11.2 | 2026-12-28 | #39 |
 | R-VAULT-003 | Every command prints one JSON object | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-004 | Note format and the closed relation vocabulary | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-005 | The index is derived, and incremental | 0.10.10 | 0.10.10 | 2026-12-21 | #41 |
-| R-VAULT-007 | Full-text ranking | 0.10.6 | 0.10.6 | 2026-12-21 | #36 |
+| R-VAULT-007 | Full-text ranking | 0.11.2 | 0.11.2 | 2026-12-28 | #39 |
 | R-VAULT-008 | Hubs, exclusions, daily logs and stale notes are left out | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-009 | Graph expansion and the context answer | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-011 | Paths and routes between notes | 0.2.0 | 0.2.0 | 2026-11-29 |  |
@@ -160,6 +168,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VAULT-021 | Moving, deleting, merging and renaming terms | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-022 | Projects: inventory, scope, inference and backfill | 0.10.10 | 0.10.10 | 2026-12-21 | #41 |
 | R-VAULT-024 | The daily event log and publishing to the app | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-VAULT-025 | The curation report and the curator | 0.11.2 | 0.11.2 | 2026-12-28 | #39 |
 | R-VAULT-027 | The index store: SQLite or PostgreSQL | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-028 | The HTTP API and the watcher | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VAULT-029 | Configuration resolution | 0.2.0 | 0.2.0 | 2026-11-29 |  |
@@ -180,7 +189,6 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VIBE-018 | Freezing a prototype | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-019 | Initializing the SpecItOut repositories | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-020 | Session-start context line | 0.2.0 | 0.2.0 | 2026-11-29 |  |
-| R-VIBE-021 | Worktree guard | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-022 | Verb routing in bin/vio | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-023 | Output, exit codes and project discovery | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-VIBE-024 | Skills and agents | 0.5.0 | 0.5.0 | 2026-12-14 | #11 |

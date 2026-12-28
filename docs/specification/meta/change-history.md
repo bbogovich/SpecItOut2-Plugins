@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.11.2 | 2026-12-28 | `ARCH.VAULT`, `VAULT.1` | As built (#39): search --hybrid for capture checks, absent_not_captured in curation, tests named |
 | 0.11.1 | 2026-12-28 | `VAULT.1` | Weak-match level stays 0.397 after the baseline calibration (#38) |
 | 0.11.0 | 2026-12-28 | `ARCH.PLUG`, `ARCH.VIBE`, `PLUG.1`, `VIBE.1` | OpenCode edits reach the guard, refusals fail closed, VibeItOut in OpenCode |
 | 0.10.10 | 2026-12-21 | `VAULT.1` | As built (#41): capture refuses missing keywords and project-id keywords, project from link targets, tags that are inventory ids are projects (R-VAULT-016.C7-C8, R-VAULT-022.C11, R-VAULT-005.C8) |

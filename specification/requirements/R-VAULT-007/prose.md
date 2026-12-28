@@ -17,3 +17,10 @@ in proportion between (C13). On the labelled baseline 0.4 and 0.6 gave the same 
 length normalisation of C14 is bm25's own (b 0.75 over the row length) and needed no change. A whole-token term
 of C15 is a quoted FTS5 phrase without `*`, so `4.2` is the tokens `4` `2` in order and nothing else; the
 Postgres store builds the same query (`4 <-> 2`, no `:*`).
+
+As built (#39). `search --hybrid` is the seed step of `context` without the expansion: the same fusion, guard and
+weak-match rule, up to `--limit` notes (default 12), each with its `similarity` when the vector list holds it. The
+best similarity alone decides `weak_match`, so a near note clears the flag the any-term pass would have set. On the
+170 `search` queries of the 2026-12-21 baseline set, `--hybrid` left top-1 useful at 0.463 (19 of 41) and raised
+recall@3 from 0.663 to 0.768. A scope still decides first: a note without a project stays out of a `--project`
+check, hybrid or not.

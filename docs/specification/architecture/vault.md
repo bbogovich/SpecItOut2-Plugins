@@ -1,8 +1,8 @@
 ---
 title: "Architecture: SIO-Vault knowledge vault"
-spec_version: 0.10.4
+spec_version: 0.11.2
 status: draft
-updated: 2026-12-21
+updated: 2026-12-28
 page_id: ARCH.VAULT
 ---
 
@@ -106,7 +106,7 @@ The label that names the hybrid ranking (`hybrid: full-text <ranking> + chunk ve
 
 | | Statement |
 |---|---|
-| P1 | provides: `search`, `search_signal`, `recency_search`, `context`, `neighborhood`, `find_path`, `route` (`query_search.py`: `search`, `search_signal`, `recency_search`; `query_context.py`: `context`, `neighborhood`, `node_detail`; `query_graph.py`: `find_path`, `route`; all re-exported by the façade `query.py`, which keeps every public function and the names its importers use, among them `STOPWORDS`, the `CONTEXT_*` and `ROUTE_*` constants and the private `_entity_list`, `_passage` and `_hybrid_seeds`) |
+| P1 | provides: `search`, `search_signal`, `recency_search`, `hybrid_search`, `context`, `neighborhood`, `find_path`, `route` (`query_search.py`: `search`, `search_signal`, `recency_search`; `query_context.py`: `hybrid_search`, `context`, `neighborhood`, `node_detail`; `query_graph.py`: `find_path`, `route`; all re-exported by the façade `query.py`, which keeps every public function and the names its importers use, among them `STOPWORDS`, the `CONTEXT_*` and `ROUTE_*` constants and the private `_entity_list`, `_passage` and `_hybrid_seeds`) |
 | P2 | provides: `read_note`, `list_tags`, `list_keywords`, `list_area`, `list_recent`, `stats`, `doctor`, `session_check`, `resolve_path` (`query_read.py`, also re-exported by `query.py`; `query_util.py` is the leaf the four share) |
 | P3 | provides: `brief_context` and `wants_brief` (`brief.py`) |
 | P4 | provides: `tree`, `schema`, `run_sql` (`inspection.py`) |
@@ -173,7 +173,7 @@ The evaluation harness (R-VAULT-030) lives in `runtime/eval/`, outside the shipp
 
 | | Statement |
 |---|---|
-| P1 | provides: `record`, `feedback`, `record_read`, `record_capture`, `stats`, `recent`, `backfill_captures`, `project_scope`, `is_test_actor`, `is_compare_actor` (`runtime/specitout/vault/querylog.py`) |
+| P1 | provides: `record`, `feedback`, `record_read`, `record_capture`, `stats`, `recent`, `backfill_captures`, `absent_not_captured`, `project_scope`, `is_test_actor`, `is_compare_actor` (`runtime/specitout/vault/querylog.py`) |
 | P2 | provides: `publish_event`, `query_event`, `note_created_event`, `collect_results`, `collect_match` (`telemetry.py`) |
 | P3 | provides: `curation_report` (`curation.py`) and the proposals ledger `add`, `set_status`, `assess`, `listing`, `show`, `runs` (`proposals.py`) |
 | P4 | provides: the evaluation scripts' shared helper `runtime/eval/eval_common.py` (the judge loop, qrels and label files, `dcg`, `fmt`, `boot`, report output) for `stage_eval.py` and `project_eval.py`, which keep their workers, prompts, `per_query` and metric lists; development only, not shipped |
@@ -440,6 +440,7 @@ kept for seven days.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.11.2 | 2026-12-28 | as built (#39): search --hybrid leaves handoff questions to recency; absent_not_captured reads the query-log database, counts and limits; tests named |
 | 0.10.4 | 2026-12-21 | as built (#34): baseline set and replay options, defaults and figures; project scope as a list; compare-actor and project-scope tests named; A-VAULT-6 provides the replay |
 | 0.7.3 | 2026-12-16 | as built (#25): the facades api.py and query.py re-export public names and the private names callers reach, not every helper |
 | 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
@@ -447,6 +448,7 @@ kept for seven days.
 | 0.5.9 | 2026-12-14 | as built (#20): the hybrid label is built in query_search.py; the facade carries no copy |
 | 0.5.7 | 2026-12-14 | as built (#17): the query engine is split into query_search, query_context, query_graph, query_read and a leaf query_util behind the query.py façade |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.10.4 | 2026-12-21 | as built (#34): baseline set and replay options, defaults and figures; project scope as a list; compare-actor and project-scope tests named; A-VAULT-6 provides the replay |
 | 0.7.3 | 2026-12-16 | as built (#25): the facades api.py and query.py re-export public names and the private names callers reach, not every helper |
 | 0.7.1 | 2026-12-16 | as audited (#23): names the module that holds each function after the splits (node_detail in query_context.py; dump_fm in sio_items.py; sio_docs.py an entry point over sibling modules) |
 | 0.6.1 | 2026-12-15 | as built (#22): the evaluation scripts' shared helper eval_common.py |

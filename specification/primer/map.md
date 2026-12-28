@@ -40,10 +40,10 @@ A-PLUG-8 | architecture | active | 0.2.0 r0 | ARCH.PLUG | Client command line
 A-REF-1 | architecture | active | 0.2.0 r0 | ARCH.REF | sio-ref library client
 A-VAULT-1 | architecture | active | 0.2.0 r0 | ARCH.VAULT | sio-vault command-line client
 A-VAULT-2 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Graph index and indexer
-A-VAULT-3 | architecture | active | 0.7.3 r4 | ARCH.VAULT | Query engine
+A-VAULT-3 | architecture | active | 0.11.2 r5 | ARCH.VAULT | Query engine
 A-VAULT-4 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Write path
 A-VAULT-5 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Vector layer, embedder and enrichment
-A-VAULT-6 | architecture | active | 0.10.4 r2 | ARCH.VAULT | Query log, telemetry and curation
+A-VAULT-6 | architecture | active | 0.11.2 r3 | ARCH.VAULT | Query log, telemetry and curation
 A-VAULT-7 | architecture | active | 0.2.0 r0 | ARCH.VAULT | Session integration
 A-VAULT-8 | architecture | active | 0.2.0 r0 | ARCH.VAULT | HTTP server and watcher
 A-VIBE-1 | architecture | active | 0.5.2 r1 | ARCH.VIBE | Prototype command modules (scripts/vibe.py and vibe_*.py)
@@ -230,12 +230,12 @@ R-REF-003 | requirements | active | 0.2.0 r0 | REF.1 | Searching sections
 R-REF-004 | requirements | active | 0.2.0 r0 | REF.1 | Catalog, contents and reading
 R-REF-005 | requirements | active | 0.2.0 r0 | REF.1 | Output, statistics and summaries
 R-VAULT-001 | requirements | active | 0.2.0 r0 | VAULT.1 | Session-start context and the end-of-turn nudge
-R-VAULT-002 | requirements | active | 0.10.8 r5 | VAULT.1 | Policies, skills and agents
+R-VAULT-002 | requirements | active | 0.11.2 r6 | VAULT.1 | Policies, skills and agents
 R-VAULT-003 | requirements | active | 0.2.0 r0 | VAULT.1 | Every command prints one JSON object
 R-VAULT-004 | requirements | active | 0.2.0 r0 | VAULT.1 | Note format and the closed relation vocabulary
 R-VAULT-005 | requirements | active | 0.10.10 r2 | VAULT.1 | The index is derived, and incremental
 R-VAULT-006 | requirements | active | 0.10.9 r2 | VAULT.1 | Keyword and project scopes narrow; they never boost
-R-VAULT-007 | requirements | active | 0.10.6 r2 | VAULT.1 | Full-text ranking
+R-VAULT-007 | requirements | active | 0.11.2 r3 | VAULT.1 | Full-text ranking
 R-VAULT-008 | requirements | active | 0.2.0 r0 | VAULT.1 | Hubs, exclusions, daily logs and stale notes are left out
 R-VAULT-009 | requirements | active | 0.2.0 r0 | VAULT.1 | Graph expansion and the context answer
 R-VAULT-010 | requirements | active | 0.10.9 r4 | VAULT.1 | Handoff questions, brief answers and alternative phrasings
@@ -253,7 +253,7 @@ R-VAULT-021 | requirements | active | 0.2.0 r0 | VAULT.1 | Moving, deleting, mer
 R-VAULT-022 | requirements | active | 0.10.10 r3 | VAULT.1 | Projects: inventory, scope, inference and backfill
 R-VAULT-023 | requirements | active | 0.10.4 r2 | VAULT.1 | Query ids and relevance feedback
 R-VAULT-024 | requirements | active | 0.2.0 r0 | VAULT.1 | The daily event log and publishing to the app
-R-VAULT-025 | requirements | active | 0.10.4 r2 | VAULT.1 | The curation report and the curator
+R-VAULT-025 | requirements | active | 0.11.2 r3 | VAULT.1 | The curation report and the curator
 R-VAULT-026 | requirements | active | 0.10.0 r1 | VAULT.1 | Health and inspection commands
 R-VAULT-027 | requirements | active | 0.2.0 r0 | VAULT.1 | The index store: SQLite or PostgreSQL
 R-VAULT-028 | requirements | active | 0.2.0 r0 | VAULT.1 | The HTTP API and the watcher

@@ -2,8 +2,8 @@
 id: R-VAULT-007
 title: Full-text ranking
 status: active
-version: 0.10.6
-rev: 2
+version: 0.11.2
+rev: 3
 page: VAULT.1
 slot: reqs
 order: 7
@@ -11,9 +11,9 @@ source: [F-VAULT-3]
 constrained_by: [A-VAULT-3]
 decisions: [ADR-VAULT-3]
 reverse_engineered: true
-hash: a873cbfefe97
+hash: 38e465147bdd
 pins: [specification@0.7.1]
-refs: [M-VAULT-3, R-VAULT-014]
+refs: [M-VAULT-3, R-VAULT-010, R-VAULT-014]
 ---
 
 C1: `sio-vault search` MUST rank by bm25 by default: a pass requiring every term (each term matched as a prefix, except the whole-token terms of C15) first, and a pass accepting any term only when the first returns nothing after scope and filters.
@@ -31,4 +31,4 @@ C12: A search without a term MUST be the error `search requires a term`.
 C13: In the all-terms pass, a note whose title or a heading contains every term MUST rank ahead of a note that contains them only in its body, other factors equal.
 C14: The body's bm25 contribution MUST be normalised for note length, so that of two notes matching every term only in the body, with the same term frequency, the shorter ranks first.
 C15: A term of five or fewer characters written with a capital in the query, and a term containing a digit, MUST be matched as whole tokens, not as a prefix; a dotted number such as `4.2` MUST match only that sequence of tokens.
-C16: `search --hybrid` MUST seed as a hybrid `context` does (R-VAULT-014.C1, C10, C11) and return the shape of a `search` answer, with `retrieval.mode` `hybrid`; without vectors it MUST run full text and say so in `retrieval.note`.
+C16: `search --hybrid` MUST seed as a hybrid `context` does (R-VAULT-014.C1, C10, C11) and return the shape of a `search` answer, with `retrieval.mode` `hybrid`; without vectors it MUST run full text and say so in `retrieval.note`. A handoff question MUST be answered as `search` without `--hybrid` answers it (R-VAULT-010).

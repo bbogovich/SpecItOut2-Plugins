@@ -1,6 +1,6 @@
 ---
 title: "SIO-Vault knowledge vault"
-spec_version: 0.11.1
+spec_version: 0.11.2
 status: draft
 updated: 2026-12-28
 page_id: VAULT.1
@@ -119,6 +119,13 @@ in proportion between (C13). On the labelled baseline 0.4 and 0.6 gave the same 
 length normalisation of C14 is bm25's own (b 0.75 over the row length) and needed no change. A whole-token term
 of C15 is a quoted FTS5 phrase without `*`, so `4.2` is the tokens `4` `2` in order and nothing else; the
 Postgres store builds the same query (`4 <-> 2`, no `:*`).
+
+As built (#39). `search --hybrid` is the seed step of `context` without the expansion: the same fusion, guard and
+weak-match rule, up to `--limit` notes (default 12), each with its `similarity` when the vector list holds it. The
+best similarity alone decides `weak_match`, so a near note clears the flag the any-term pass would have set. On the
+170 `search` queries of the 2026-12-21 baseline set, `--hybrid` left top-1 useful at 0.463 (19 of 41) and raised
+recall@3 from 0.663 to 0.768. A scope still decides first: a note without a project stays out of a `--project`
+check, hybrid or not.
 
 ---
 
@@ -383,6 +390,11 @@ than `query_feedback` log lines.
 
 Backend-comparison runs replay the same queries many times: on 2026-12-14 one such run was 533 of the 936 query events curation counted, and filled its zero-result and any-term lists. Left out by default, they no longer pass for real traffic (#34). An absence report that no capture followed is a finding the vault still lacks (#39).
 
+As built (#39). Feedback, sessions and captures are in the query-log database (R-VAULT-024), not in the daily logs,
+so C9 reads it, read-only; a missing database gives an empty list and is not created. Any capture in the session
+within the window answers the absence, whatever its title; the `correct_absence` figure of `feedback stats` asks
+for a shared word instead. A query logged without a session cannot be tied to a capture and is listed.
+
 ---
 
 ### R-VAULT-026 — Health and inspection commands
@@ -439,6 +451,7 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 
 | Version | Date | Change |
 |---|---|---|
+| 0.11.2 | 2026-12-28 | as built (#39): search --hybrid leaves handoff questions to recency; absent_not_captured reads the query-log database, counts and limits; tests named |
 | 0.11.1 | 2026-12-28 | level stays 0.397; the baseline calibration reports and changes nothing without --write (#38) |
 | 0.10.10 | 2026-12-21 | as built (#41): capture refuses missing keywords (memory and trouble too) and project-id keywords before the existence check; project from links needs a strict majority, projectInferred is {project, source, hint}; tags that are inventory ids are projects followed by the folder's; an inventory id change forces a full pass |
 | 0.10.9 | 2026-12-21 | as built (#40): followed projects (one step, scope.projects/projects_followed), unregistered_projects in doctor, keyword-is-project warning and project handoff daily-log tests named; as built (#40): a brief context answer keeps the answer's scope and warning |
@@ -452,6 +465,7 @@ As built (#34), a set's `absent` label records what the vault held when the quer
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.1 | 2026-12-14 | as built (#3): vault agents declare effort (R-VAULT-002 C11) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.11.1 | 2026-12-28 | level stays 0.397; the baseline calibration reports and changes nothing without --write (#38) |
 | 0.10.10 | 2026-12-21 | as built (#41): capture refuses missing keywords (memory and trouble too) and project-id keywords before the existence check; project from links needs a strict majority, projectInferred is {project, source, hint}; tags that are inventory ids are projects followed by the folder's; an inventory id change forces a full pass |
 | 0.10.9 | 2026-12-21 | as built (#40): followed projects (one step, scope.projects/projects_followed), unregistered_projects in doctor, keyword-is-project warning and project handoff daily-log tests named; as built (#40): a brief context answer keeps the answer's scope and warning |
 | 0.10.8 | 2026-12-21 | as built (#38): weak_match by the best similarity alone, an all-terms match included (R-VAULT-014.C4), VG_WEAK removed; calibrate_thresholds.py --baseline (C12, level 0.365 measured, default kept at 0.397 pending the developer); policies name sio-vault vectors status instead of a level (R-VAULT-002.C13) |

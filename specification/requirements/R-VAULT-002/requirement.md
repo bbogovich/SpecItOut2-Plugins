@@ -2,15 +2,15 @@
 id: R-VAULT-002
 title: Policies, skills and agents
 status: active
-version: 0.10.8
-rev: 5
+version: 0.11.2
+rev: 6
 page: VAULT.1
 slot: reqs
 order: 2
 source: [F-VAULT-1, F-REF-2, SRC-21]
 constrained_by: [A-VAULT-7]
 reverse_engineered: true
-hash: 1e80e212b2cb
+hash: 26f8368765cc
 refs: [R-REF-004]
 ---
 

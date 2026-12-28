@@ -53,6 +53,7 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `_vector_list` | `query_search.py` | the vector candidates and the label `hybrid: full-text <ranking> + chunk vectors, …` that names the ranking; `HybridLabelTests` reads this module, and `query.py` holds no copy of the label |
 | `_hybrid_seeds_one` | `query_context.py` | full-text list (50) + vector list (300 hits, floor) fused by RRF k = 60; `_fusion_guard`; weak match when the best similarity is below the weak level, an all-terms match included (R-VAULT-014.C4, #38); reranker |
 | `_fusion_guard` | `query_context.py` | R-VAULT-014.C10–C11 (#35): beside an all-terms full-text match, drops vector-only candidates below the weak level; otherwise returns tiers that put candidates at or above it first (applied after the reranker too) |
+| `hybrid_search` | `query_context.py` | `search --hybrid` (R-VAULT-007.C16, #39): `_hybrid_seeds` with `--limit` seeds (default 12) in the shape of a `search` answer, `terms_matched` counted for vector-only notes too; the best similarity alone sets `weak_match`; a handoff question goes to `recency_search`. The capture policy's check step runs it |
 | `neighborhood` | `query_context.py` | best-first expansion, hop decay 0.6, `relates-to` cap 0.5, `--skip` (R-VAULT-009) |
 | `context` | `query_context.py` | recency branch for handoff questions, else hybrid seeds; expansion depth 1, limit 10; `next` |
 | `latest_question`, `latest_first`, `apply_latest` | `query_search.py` | R-VAULT-010.C7 (#37): a latest-result question (`latest`, `newest`, `most recent`, `current`) refills, within each run of scores within `NEAR_TIE` (10%) of the run's first, the places held by one note type newest `updated` first; `search` applies it to its results (unless `latestOrder: False`, as `_hybrid_seeds_one` asks), `_hybrid_seeds_one` to the fused order within each fusion tier before the seeds are cut (not after the reranker), `_hybrid_seeds` over fused phrasings; the answer carries `recency` |
@@ -73,7 +74,8 @@ standard library only); the plugin's own files are in `SIO-Vault/`.
 | `enrich.run`, `spawn_auto` | `enrich.py` | loopback check, lock, thread pool, append key file, reindex |
 | `querylog.record`, `feedback`, `record_read` | `querylog.py` | `~/.specitout/vault-log.sqlite` (M-VAULT-5) |
 | `publish_event` | `telemetry.py` | `O_APPEND` line + non-daemon thread POST, 250 ms |
-| `curation_report` | `curation.py` | aggregates `viaPath` / `viaRel`, hubs, zero and any-term queries |
+| `curation_report` | `curation.py` | aggregates `viaPath` / `viaRel`, hubs, zero and any-term queries from the daily logs, and `absent_not_captured` |
+| `absent_not_captured` | `querylog.py` | R-VAULT-025.C9 (#39): from the query-log database, opened read-only: queries whose latest report is `--absent` with no capture in the same session within `CAPTURE_WINDOW_MIN` (120) minutes, newest first, with the total count |
 | `is_test_actor`, `is_compare_actor`, `project_scope` | `querylog.py` | actor exclusions (`test…`; `agent:compare…`, `bench…`) and the `--project` ids of a logged query |
 | `replay_argv`, `returned_paths`, `replay_figures`, `replay_compare` | `runtime/eval/run_eval.py` | rebuild the CLI call from logged arguments; rank as the query log does (matches, then graph nodes) |
 
@@ -97,6 +99,7 @@ flowchart LR
   CLI -->|queryId, results| QL[(vault-log.sqlite)]
   CLI -->|query / note_created| EV[logs/vault-YYYY-MM-DD.jsonl]
   EV --> CU[curation.py]
+  QL -->|absences, captures| CU
   CLI -.->|POST /events| APP[desktop app :4721]
   N[(vault Markdown notes)] --> IX
   W --> N
@@ -105,7 +108,7 @@ flowchart LR
   KF --> IX
 ```
 
-A `context` call: `cli.main` loads the configuration and store → `query.context` → `_hybrid_seeds_one`
+A `search --hybrid` call stops after the seeds. A `context` call: `cli.main` loads the configuration and store → `query.context` → `_hybrid_seeds_one`
 (`search` for the full-text list, `_vector_list` through the embedder for the vector list, RRF, `_fusion_guard`, optional
 `_rerank`) → `neighborhood` from the seeds → `emit_query` records the transaction, prints the answer (or its
 brief form) and publishes the event. A `capture`: `capture_note` refuses a project id given as a keyword, validates links, infers the project (links,
@@ -193,3 +196,4 @@ hooks, the HTTP server's statuses and the watcher have none.
 | 0.2.9 | 2026-12-21 | `weak_match` also beside an all-terms match, `VG_WEAK` and `weakMatch` removed; `calibrate_thresholds.py --baseline` calibrates the weak-match level on the baseline set (#38) |
 | 0.2.10 | 2026-12-22 | Followed predecessor and related projects, `--project-strict`, `doctor` `unregistered_projects`, the keyword-is-a-project warning, project handoffs list only logs naming the project (#40) |
 | 0.2.11 | 2026-12-22 | Captures without keywords or with a project id as keyword refused, project from link targets, tags that are inventory ids as projects (#41) |
+| 0.2.12 | 2026-12-28 | `search --hybrid` for capture checks, `absent_not_captured` in curation (#39) |
