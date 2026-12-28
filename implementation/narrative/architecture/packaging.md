@@ -2,14 +2,14 @@
 title: "Plugin packaging and shared infrastructure"
 impl_version: 0.1.0
 status: draft
-updated: 2026-12-16
+updated: 2026-12-28
 page_id: IMPL.PLUG
 ---
 
 # Plugin packaging and shared infrastructure
 
 Realizes **A-PLUG-1** – **A-PLUG-8**, stores **M-PLUG-1** – **M-PLUG-5**; requirements R-PLUG-001 –
-R-PLUG-023; decisions ADR-PLUG-1 – ADR-PLUG-5.
+R-PLUG-024; decisions ADR-PLUG-1 – ADR-PLUG-5.
 
 ## Modules
 
@@ -27,6 +27,7 @@ R-PLUG-023; decisions ADR-PLUG-1 – ADR-PLUG-5.
 | `shared/scripts/delegate.py` | Delegation runner (A-PLUG-5, R-PLUG-020, R-PLUG-021). |
 | `shared/scripts/cost.py` | Cost recorder (A-PLUG-6, R-PLUG-022). |
 | `runtime/specitout/hosts/opencode.py` | OpenCode installer (A-PLUG-7, R-PLUG-023). |
+| `SpecItOut/hosts/opencode/specitout/server.ts` | OpenCode adapter: relays edits, patches and shell commands to the policy guard (A-PLUG-4, A-PLUG-7, R-PLUG-024). |
 | `runtime/specitout/sio.py` | Client command line (A-PLUG-8, R-PLUG-014). |
 | `shared/policies/agent-contract.md`, `delegation.md`, `dependencies.md` | The policies this area maintains: rules every agent run keeps, model allocation and delegation, third-party dependencies. |
 
@@ -78,6 +79,7 @@ flowchart LR
 | `who`, `mode_of`, `build_argv`, `execute`, `read_result` | `delegate.py` | `who` returns the delegate and its `source` (a key in `delegation`, null included, is `config`; an absent key takes `FN_DEFAULTS`); mode selection; argv with `{model}`, `{prompt}`, `{allowed}`, `{session}`; one run and its cost line. |
 | `CMD_POS`, `MARK`, `RECORD`, `current_transcript`, `read_events`, `own_command`, `caller_of`, `windows`, `segments`, `tally`, `usd`, `costs_path` | `cost.py` | transcript discovery (`CLAUDE_CODE_SESSION_ID` first), per-request usage once (a request in the session's file belongs to it), the marks and records of every transcript with their result state, the calling record command (R-PLUG-022 C5: inside Claude Code without `--transcript`, `cmd_record` re-reads the transcripts every 0.25 s for up to 10 s until `own_command` finds a pending record with the same `--issue` and `--dry-run`, else exits 1 recording nothing; elsewhere `caller_of`), marks and records taken only at the start of a simple command (`CMD_POS`, C16), the events a record covers without overlap (C11-C13), splitting at marks, pricing, costs file location. |
 | `convert_agent`, `Installer.plugin_link/agents/config_entries` | `opencode.py` | R-PLUG-023. |
+| `targets`, `absolute`, `inProject`, `before`, `after` | `server.ts` | `targets` reads the files an `edit`, `write` (`path`, then `filePath`) or `patch` (the header lines of `patchText`) names; `absolute` expands `~` and resolves against the session's folder (`ctx.location.directory` in OpenCode 2, `directory` in OpenCode 1); `before` asks `policy.py guard` for each and throws the reason of the first refusal, or refuses an edit that names no file when `inProject` (R-PLUG-024). |
 | `_Parser`, `run(argv)`, `main(argv)` | `sio.py` | usage errors as exceptions; one JSON document per call (R-PLUG-014). |
 
 ## Configuration
@@ -102,7 +104,8 @@ block of the host's global instructions file (only with `check_setup.sh --repair
 ## Error handling
 
 The release builder collects failures and releases nothing until every plugin passes (R-PLUG-001.C7,
-R-PLUG-006.C4). The policy hooks catch every exception and allow the call (R-PLUG-018.C7). The client turns
+R-PLUG-006.C4). The policy hooks catch every exception and allow the call (R-PLUG-018.C7). The OpenCode adapter
+also allows the call when the guard itself fails, but refuses an edit whose input names no file (R-PLUG-024.C4). The client turns
 every error into JSON (R-PLUG-014). The delegation runner records failures in `status.json` rather than
 raising (R-PLUG-021.C4, C5).
 
@@ -115,6 +118,7 @@ raising (R-PLUG-021.C4, C5).
 | `SpecItOut/tests/test_delegate.py` | modes, defaults and their sources, model lookup, alias-only `models`, `config show|check|set`, a background run through needs-input to done with a stand-in harness (R-PLUG-020, R-PLUG-021, R-LIFE-021). |
 | `shared/tests/test_commands.py` | staged into both plugins: every command, option, policy topic and skill the shipped policies, skills and agents name in code, checked against the plugin's own parsers (`<cmd> <verb> --help`; the policy tool's usage text, which has no parser) (R-LIFE-028 C7). Before the fixes it found `sio config --set-token` (SpecItOut) and `vio config set` ×2, `vio plan` and `vio-policy need architecture` (VibeItOut). |
 | `SpecItOut/tests/test_launchers.py` | every staged launcher through a symlink, `route.sh`, `check_setup.sh --repair`, no context block for host `claude`, the template without a personal path, `sio config --set-token` reaching the client (R-PLUG-011 – R-PLUG-013, R-LIFE-025). Runs only in the build's staging folder, where the plugins are siblings. |
+| `SpecItOut/tests/test_opencode_adapter.py` | the shipped `server.ts` loaded in Node or Bun with a stand-in plugin host: OpenCode 2 and 1 inputs, patches, relative and `~` paths, unknown inputs (R-PLUG-024). Prints `SKIPPED` when neither runtime can load it. |
 | `runtime/tests/test_opencode_host.py` | agent conversion, global and project installs, hand-written agents (R-PLUG-023). |
 | `runtime/tests/test_issues_local.py` (`TestCliContract`) | JSON on stdout for success, errors and usage (R-PLUG-014). |
 
@@ -133,8 +137,7 @@ The plugin tests run against the staged plugin during `./build.sh`; `runtime/tes
   `shared/policies/registry.json`'s `_comment` mentions `sync_shared.py`; neither exists any more.
 - `sio config` goes to `scripts/stages.py`, so the client's own `config --set-token` is reachable only through
   `python -m specitout.sio config`.
-- VibeItOut has no OpenCode launcher (`vio-opencode`), and SpecItOut's OpenCode adapter header still names an
-  old `opencode/install.py`.
+- VibeItOut has no OpenCode launcher (`vio-opencode`).
 
 ## Revision history
 
@@ -147,3 +150,4 @@ The plugin tests run against the staged plugin during `./build.sh`; `runtime/tes
 | 0.0.9 | 2026-12-14 | Passages for one plugin, the shared command test, SIO-Vault's own check, no context block for Claude Code (#10) |
 | 0.0.9 | 2026-12-14 | The two plugin build steps share `shared/scripts/build_common.py` (front matter, agent generation, agent checks, runtime bundle); the one front-matter difference is a parameter (#18) |
 | 0.0.10 | 2026-12-16 | The build steps also share generating skills and agents, the skill check and the policy audit; unused `shutil` imports dropped (#24) |
+| 0.0.11 | 2026-12-28 | The OpenCode adapter reads `path` and `patchText`, uses the session's folder and refuses an edit that names no file (#45) |

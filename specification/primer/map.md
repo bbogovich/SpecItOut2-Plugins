@@ -222,7 +222,7 @@ R-PLUG-020 | requirements | active | 0.3.0 r1 | PLUG.1 | Delegation modes and mo
 R-PLUG-021 | requirements | active | 0.2.0 r0 | PLUG.1 | External delegation runs
 R-PLUG-022 | requirements | active | 0.4.0 r3 | PLUG.1 | Recording and reporting token cost
 R-PLUG-023 | requirements | active | 0.2.0 r0 | PLUG.1 | OpenCode installer
-R-PLUG-024 | requirements | active | 0.11.0 r0 | PLUG.1 | OpenCode adapter: edits and patches reach the guard
+R-PLUG-024 | requirements | active | 0.11.3 r1 | PLUG.1 | OpenCode adapter: edits and patches reach the guard
 R-PLUG-025 | requirements | active | 0.11.0 r0 | PLUG.1 | Refusals that fail closed
 R-REF-001 | requirements | active | 0.2.0 r0 | REF.1 | Building the library index
 R-REF-002 | requirements | active | 0.2.0 r0 | REF.1 | Sections from EPUB and PDF books

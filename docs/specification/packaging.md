@@ -1,6 +1,6 @@
 ---
 title: "Plugin packaging and shared infrastructure"
-spec_version: 0.11.0
+spec_version: 0.11.3
 status: draft
 updated: 2026-12-28
 page_id: PLUG.1
@@ -242,6 +242,10 @@ see this, because they call `policy.py` directly; C6 tests the relay.
 
 C4 makes the next renamed argument visible at once instead of silently turning the guard off.
 
+OpenCode 2 runs plugins in a background service whose own folder is not the project's, so the adapter takes the
+session's folder from the plugin context (C3). The same folder is used for shell commands and for recording a
+policy load.
+
 ---
 
 ### R-PLUG-025 — Refusals that fail closed
@@ -260,13 +264,15 @@ script can still write anywhere, and `sio-docs check` finds a hand-edited file a
 
 | Version | Date | Change |
 |---|---|---|
-| 0.11.0 | 2026-12-28 | guard failures: protected files stay protected; VibeItOut in OpenCode (#45, #46, #47); New R-PLUG-025: Refusals that fail closed; New R-PLUG-024: OpenCode adapter: edits and patches reach the guard |
+| 0.11.3 | 2026-12-28 | as built (#45): the session's folder is the location OpenCode reports, and a leading ~ is expanded |
+| 0.11.0 | 2026-12-28 | guard failures: protected files stay protected; VibeItOut in OpenCode (#45, #46, #47); New R-PLUG-025: Refusals that fail closed |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.0 | 2026-12-14 | A record waits for its own command and ignores mentions (SRC-19) |
 | 0.3.1 | 2026-12-14 | as built (#2): the session named by CLAUDE_CODE_SESSION_ID is preferred to the newest file (C2); TC-2 automated |
 | 0.3.0 | 2026-12-14 | Model delegation: models, effort, context caps, defaults and a correct cost ledger (SRC-19) |
 | 0.2.0 | 2026-11-29 | Page created |
+| 0.11.0 | 2026-12-28 | guard failures: protected files stay protected; VibeItOut in OpenCode (#45, #46, #47); New R-PLUG-025: Refusals that fail closed |
 | 0.5.1 | 2026-12-14 | audit (#12): clauses and test cases as built |
 | 0.5.0 | 2026-12-14 | Audit of the plugins: guard, gates, audit cadence, commands and wording (SRC-21) |
 | 0.4.0 | 2026-12-14 | A record waits for its own command and ignores mentions (SRC-19) |

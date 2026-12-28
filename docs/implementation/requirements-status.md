@@ -28,15 +28,14 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-VIBE-021 | Worktree guard | 0.2.0 | 0.11.0 | 2026-11-29 |  |
 | R-VIBE-025 | Health: screens without a mockup | 0.8.0 | 0.10.3 | 2026-12-20 | #31 |
 
-## Not started (3)
+## Not started (2)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
-| R-PLUG-024 | OpenCode adapter: edits and patches reach the guard | — | 0.11.0 |  |  |
 | R-PLUG-025 | Refusals that fail closed | — | 0.11.0 |  |  |
 | R-VIBE-027 | VibeItOut in OpenCode | — | 0.11.0 |  |  |
 
-## Implemented (153)
+## Implemented (154)
 
 | Requirement | Title | Implemented | Specification | Date | Issue |
 |---|---|---|---|---|---|
@@ -144,6 +143,7 @@ Specification .. A requirement is **outdated** when the specification changed it
 | R-PLUG-021 | External delegation runs | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-PLUG-022 | Recording and reporting token cost | 0.4.0 | 0.4.0 | 2026-12-14 | #5 |
 | R-PLUG-023 | OpenCode installer | 0.2.0 | 0.2.0 | 2026-11-29 |  |
+| R-PLUG-024 | OpenCode adapter: edits and patches reach the guard | 0.11.3 | 0.11.3 | 2026-12-28 | #45 |
 | R-REF-001 | Building the library index | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-REF-002 | Sections from EPUB and PDF books | 0.2.0 | 0.2.0 | 2026-11-29 |  |
 | R-REF-003 | Searching sections | 0.2.0 | 0.2.0 | 2026-11-29 |  |

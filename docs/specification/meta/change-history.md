@@ -12,6 +12,7 @@ Every version, newest first, with every page it changed. Generated from `changes
 
 | Version | Date | Pages | Summary |
 |---|---|---|---|
+| 0.11.3 | 2026-12-28 | `PLUG.1` | As built (#45): the OpenCode adapter works from the session's folder that OpenCode reports, and expands ~ (R-PLUG-024.C3) |
 | 0.11.2 | 2026-12-28 | `ARCH.VAULT`, `VAULT.1` | As built (#39): search --hybrid for capture checks, absent_not_captured in curation, tests named |
 | 0.11.1 | 2026-12-28 | `VAULT.1` | Weak-match level stays 0.397 after the baseline calibration (#38) |
 | 0.11.0 | 2026-12-28 | `ARCH.PLUG`, `ARCH.VIBE`, `PLUG.1`, `VIBE.1` | OpenCode edits reach the guard, refusals fail closed, VibeItOut in OpenCode |
