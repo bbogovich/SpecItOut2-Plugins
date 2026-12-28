@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-proposal.77 — 2026-12-28
+- **Fix** (issue #45, F-PLUG-4, F-PLUG-7; R-PLUG-024). In OpenCode 2 no edit reached the policy guard: the adapter read `filePath`, while OpenCode 2 passes `path` for `edit` and `write` and only `patchText` for `patch`. The adapter now takes the target from `path` or `filePath`, and from every `Add File`, `Update File`, `Delete File` and `Move to` line of a patch, refusing the whole patch when one of its files is refused. An `edit`, `write` or `patch` in a project that names no file is refused with the tool and the input keys it received. Relative paths, shell commands and policy loads are judged from the session's folder as OpenCode reports it; the adapter used the folder of the OpenCode process, which is not the project when OpenCode runs as a background service.
+- Tests: `SpecItOut/tests/test_opencode_adapter.py` loads the shipped `server.ts` with a stand-in plugin host (skipped with a note when neither Node nor Bun can load it).
+
 ## 2.0.0-proposal.76 — 2026-12-28
 - **Correction** (issue #39). The feature ids in the 2.0.0-proposal.75 entry; nothing else changed.
 
