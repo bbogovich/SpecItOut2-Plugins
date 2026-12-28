@@ -1,7 +1,7 @@
 {
   "project": "SpecItOut Plugins",
   "kind": "prototype",
-  "forge": "none",
+  "forge": "github",
   "docs": {
     "branch": "docs",
     "worktree": "../Plugins.docs",
@@ -37,7 +37,10 @@
   "health": {
     "audit_every": 10,
     "thresholds": "defaults",
-    "dup_exclude": ["shared/templates/implementation/*", "*/_py.sh"],
+    "dup_exclude": [
+      "shared/templates/implementation/*",
+      "*/_py.sh"
+    ],
     "large_file_limits": {
       "runtime/specitout/vault/cli.py": 950,
       "runtime/specitout/issues/sync.py": 900,
@@ -70,5 +73,6 @@
       "worktree": "../Plugins.docs"
     }
   },
-  "forgeChoice": "declined"
+  "owner": "bbogovich",
+  "repo": "SpecItOut2-Plugins"
 }
